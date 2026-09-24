@@ -13,7 +13,7 @@ Epic project description goes here
   
 #### With Git CLI:  
 
-- `git clone -r https://github.com/AquasCodes/Games-For-Good-Stroke-Rehab.git`  
+- `git clone --recursive https://github.com/AquasCodes/Games-For-Good-Stroke-Rehab.git`  
 - (You may need to authenticate with GitHub and/or generate SSH keys)  
   
 #### With GitHub Desktop:  
