@@ -1,1 +1,1 @@
-Code and assets used by multiple games or the main system will be contained in \_Common, with game specific code and assets contained in their own dedicated folder.
+Code and assets used by multiple games or the main system will be contained in \_Common, with game specific code and assets contained in their own dedicated folder. Folders not associated with a specific game in the root directory should be prefixed with "\_".
