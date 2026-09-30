@@ -1122,7 +1122,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MouseLook
   mouseSensitivity: 100
-  playerBody: {fileID: 0}
+  playerBody: {fileID: 311917350}
 --- !u!114 &1042951425
 MonoBehaviour:
   m_ObjectHideFlags: 0
