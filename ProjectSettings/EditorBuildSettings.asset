@@ -6,6 +6,15 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/HubScene.unity
+    guid: 104d6e867e3b73646bbd00e3437f9fe2
+  - enabled: 1
+    path: Assets/Scenes/FishingMiniGameScene.unity
+    guid: f06cad8cfef9b58479563a2a8f2a949e
+  - enabled: 1
+    path: Assets/Scenes/GolfMiniGameScene.unity
+    guid: 79480781168524349a2fa6f9ce28c3db
+  - enabled: 1
     path: Assets/_Captury/CapturyDemoScene.unity
     guid: 99c9720ab356a0642a771bea13969a05
   m_configObjects:

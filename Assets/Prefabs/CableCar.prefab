@@ -1676,7 +1676,7 @@ MonoBehaviour:
           m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
           m_IntArgument: 0
           m_FloatArgument: 0
-          m_StringArgument: GolfMiniGameScene
+          m_StringArgument: FishingMiniGameScene
           m_BoolArgument: 0
         m_CallState: 2
 --- !u!1 &8039058918089385736
