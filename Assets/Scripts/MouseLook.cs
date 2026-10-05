@@ -11,6 +11,12 @@ public class MouseLook : MonoBehaviour
 
     private float xRotation = 0f;
 
+    public void ResetPitch()
+    {
+        xRotation = 0f;
+        transform.localRotation = Quaternion.Euler(xRotation, 0f, 0f);
+    }
+
     private void Start()
     {
         // Lock and hide the cursor for smooth first-person control

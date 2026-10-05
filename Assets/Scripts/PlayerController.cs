@@ -10,9 +10,15 @@ public class PlayerController : MonoBehaviour
     private CharacterController controller;
     private Vector3 velocity;
 
+    /// <summary>When false, movement input is ignored (gravity still applies).</summary>
+    public bool InputEnabled { get; set; } = true;
+
+    public static PlayerController Instance { get; private set; }
+
     private void Awake()
     {
         controller = GetComponent<CharacterController>();
+        Instance = this;
     }
 
     private void Update()
@@ -24,8 +30,8 @@ public class PlayerController : MonoBehaviour
         }
 
         // Standard Button/Axis Inputs (WASD / Arrow Keys / Controller Stick)
-        float horizontal = Input.GetAxis("Horizontal");
-        float vertical = Input.GetAxis("Vertical");
+        float horizontal = InputEnabled ? Input.GetAxis("Horizontal") : 0f;
+        float vertical = InputEnabled ? Input.GetAxis("Vertical") : 0f;
 
         Vector3 moveDirection = transform.right * horizontal + transform.forward * vertical;
         controller.Move(moveDirection * moveSpeed * Time.deltaTime);
