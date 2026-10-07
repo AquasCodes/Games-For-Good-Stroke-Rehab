@@ -3,7 +3,7 @@ using UnityEngine;
 public class MouseLook : MonoBehaviour
 {
     [Header("Sensitivity Settings")]
-    [SerializeField] private float mouseSensitivity = 100f;
+    [SerializeField] private float mouseSensitivity = 150f;
 
     [Header("Player Body Reference")]
     [Tooltip("Drag the parent Player capsule object here.")]
