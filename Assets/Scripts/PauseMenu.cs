@@ -124,10 +124,16 @@ public class PauseMenu : MonoBehaviour
 
         // Sidle the panel in/out. Time.deltaTime still works because hardPause is off
         // by default; when hardPause is on, the slide runs unscaled so it still animates.
-        if (panelRt != null)
+        // Skip if the object is inactive (e.g. during scene teardown) - StartCoroutine
+        // would throw. Snap state instead.
+        if (panelRt != null && isActiveAndEnabled)
         {
             if (slideRoutine != null) StopCoroutine(slideRoutine);
             slideRoutine = StartCoroutine(SlidePanel(paused));
+        }
+        else if (panelRt != null)
+        {
+            panelRt.anchoredPosition = paused ? panelShownPos : panelHiddenPos;
         }
         else if (dimGroup != null)
         {
