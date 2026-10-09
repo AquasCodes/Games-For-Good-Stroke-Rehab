@@ -889,14 +889,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5896b868e17a60a4c8313738690794ea, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FishingMinigame
+  reelMinInterval: 0.25
   biteMinWait: 5
   biteMaxWait: 15
   fishPool:
-  - Trout
-  - Bass
-  - Carp
-  - Pike
-  - Golden Fish
+  - {fileID: 11400000, guid: 4c3e365a455d33f4981d35635d11cf42, type: 2}
+  - {fileID: 11400000, guid: ed575153be38b1f4db7bbb84bd1990fa, type: 2}
+  - {fileID: 11400000, guid: 468cf91d7a9db254fb975c420e757cb2, type: 2}
+  - {fileID: 11400000, guid: 4e6d7bed23b1803448110258b6f7eb99, type: 2}
+  generateFishIfPoolEmpty: 1
   uiCanvas: {fileID: 0}
   uiText: {fileID: 0}
   resultFadeIn: 0.8

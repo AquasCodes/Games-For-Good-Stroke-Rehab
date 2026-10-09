@@ -32,23 +32,12 @@ public class FishingMinigame : MonoBehaviour
     [SerializeField] private float biteMinWait = 5f;
     [Tooltip("Max seconds after cast completes before a fish bites.")]
     [SerializeField] private float biteMaxWait = 15f;
-    [Tooltip("Fish options; one is picked uniformly when a fish bites. requiredPresses = reel presses needed to land it.")]
-    [SerializeField] private FishDef[] fishPool =
-    {
-        new FishDef { fishName = "Trout", requiredPresses = 6, fightTimeSeconds = 4f },
-        new FishDef { fishName = "Bass", requiredPresses = 7, fightTimeSeconds = 4.5f },
-        new FishDef { fishName = "Carp", requiredPresses = 8, fightTimeSeconds = 5f },
-        new FishDef { fishName = "Pike", requiredPresses = 9, fightTimeSeconds = 5.5f },
-        new FishDef { fishName = "Golden Fish", requiredPresses = 10, fightTimeSeconds = 6f },
-    };
+    [Header("Fish Pool")]
+    [Tooltip("Fish species available here; one is picked uniformly when a bite starts. Create assets via Assets > Create > Fish.")]
+    [SerializeField] private Fish[] fishPool = { };
 
-    [Serializable]
-    public class FishDef
-    {
-        public string fishName;
-        [Min(1)] public int requiredPresses = 6;
-        [Min(1f)] public float fightTimeSeconds = 5f;
-    }
+    [Tooltip("When the pool is empty, fish are generated at runtime with randomized stats instead.")]
+    [SerializeField] private bool generateFishIfPoolEmpty = true;
 
     [Header("UI")]
     [SerializeField] private GameObject uiCanvas;
@@ -66,7 +55,7 @@ public class FishingMinigame : MonoBehaviour
     private CanvasGroup textFader;
     private bool fishCaught;
     private string caughtFish;
-    private FishDef currentFish;
+    private Fish currentFish;
     private int reelPressesRemaining;
     private bool reelAwaitingRelease;
     private float lastCountedReelTime = -999f;
@@ -86,6 +75,8 @@ public class FishingMinigame : MonoBehaviour
 
     public string CaughtFish => caughtFish;
     public bool LastFishCaught => fishCaught;
+    /// <summary>The fish currently hooked (or just caught); null while idle. Use its modelPrefab/texture to update displays.</summary>
+    public Fish CurrentFish => currentFish;
 
     /// <summary>Result data for UI/reader consumption; null while idle.</summary>
     public ResultData CurrentResult { get; private set; }
@@ -118,8 +109,18 @@ public class FishingMinigame : MonoBehaviour
     {
         if (state != State.WaitingForBite) return;
 
+        if (currentFish == null)
+        {
+            // External bite signal with no fish pre-picked (e.g. called outside BiteTimer); pick now.
+            currentFish = PickFish();
+            if (currentFish == null)
+            {
+                Debug.LogWarning("[FishingMinigame] No fish pool and generation disabled - bite ignored.");
+                return;
+            }
+        }
+
         SetState(State.FishOnLine);
-        currentFish = fishPool[UnityEngine.Random.Range(0, fishPool.Length)];
         reelPressesRemaining = Mathf.Max(1, currentFish.requiredPresses);
         reelAwaitingRelease = false;
         ShowText($"Fish on! A {currentFish.fishName} took the bait!\nReel it in! ({reelPressesRemaining})");
@@ -152,12 +153,46 @@ public class FishingMinigame : MonoBehaviour
 
     private IEnumerator BiteTimer()
     {
-        yield return new WaitForSeconds(UnityEngine.Random.Range(biteMinWait, biteMaxWait));
+        Fish fish = PickFish();
+        // Use the fish's own bite time when available (it is the "time to get on the hook");
+        // fall back to min/max waits so a generic pool without per-fish times still behaves.
+        float wait = fish != null && fish.biteTimeSeconds > 0f
+            ? fish.biteTimeSeconds
+            : UnityEngine.Random.Range(biteMinWait, biteMaxWait);
+        yield return new WaitForSeconds(wait);
         biteRoutine = null;
         if (state == State.WaitingForBite)
         {
+            currentFish = fish;
             OnFishOnLine();
         }
+    }
+
+    /// <summary>Picks the fish that bites: uniformly from the pool, or generates a random one.</summary>
+    private Fish PickFish()
+    {
+        if (fishPool != null && fishPool.Length > 0)
+        {
+            return fishPool[UnityEngine.Random.Range(0, fishPool.Length)];
+        }
+
+        if (generateFishIfPoolEmpty)
+        {
+            return GenerateRandomFish();
+        }
+
+        return null;
+    }
+
+    /// <summary>Runtime random fish generation hook - customize stat ranges here or replace later.</summary>
+    private Fish GenerateRandomFish()
+    {
+        Fish fish = ScriptableObject.CreateInstance<Fish>();
+        fish.fishName = $"Mystery Fish #{UnityEngine.Random.Range(100, 1000)}";
+        fish.biteTimeSeconds = UnityEngine.Random.Range(biteMinWait, biteMaxWait);
+        fish.fightTimeSeconds = UnityEngine.Random.Range(4f, 6f);
+        fish.requiredPresses = UnityEngine.Random.Range(6, 11);
+        return fish;
     }
 
     private IEnumerator FightTimer(float seconds)
@@ -345,6 +380,8 @@ public class FishingMinigame : MonoBehaviour
         SetState(State.Idle);
         CurrentResult = null;
         caughtFish = null;
+        currentFish = null;
+        reelAwaitingRelease = false;
         SetPlayerMovement(true);
         HideUI();
         Ended?.Invoke();
