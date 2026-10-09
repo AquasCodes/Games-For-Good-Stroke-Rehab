@@ -27,6 +27,9 @@ public class FishingMinigame : MonoBehaviour
     [Tooltip("Seconds required between counted reel presses (arm must come back down and up).")]
     [SerializeField] private float reelMinInterval = 0.25f;
 
+    [Tooltip("Seconds after a fish bites before it breaks off if the player never starts reeling.")]
+    [SerializeField] private float biteIdleBreakOff = 3f;
+
     [Header("Bite Timing (debug, until Fish script exists)")]
     [Tooltip("Min seconds after cast completes before a fish bites.")]
     [SerializeField] private float biteMinWait = 5f;
@@ -57,6 +60,7 @@ public class FishingMinigame : MonoBehaviour
     private string caughtFish;
     private Fish currentFish;
     private int reelPressesRemaining;
+    private bool hasStartedReeling;
     private bool reelAwaitingRelease;
     private float lastCountedReelTime = -999f;
     private Coroutine castRoutine;
@@ -123,11 +127,14 @@ public class FishingMinigame : MonoBehaviour
         SetState(State.FishOnLine);
         reelPressesRemaining = Mathf.Max(1, currentFish.requiredPresses);
         reelAwaitingRelease = false;
+        hasStartedReeling = false;
         ShowText($"Fish on! A {currentFish.fishName} took the bait!\nReel it in! ({reelPressesRemaining})");
         BiteStarted?.Invoke();
 
         if (biteRoutine != null) StopCoroutine(biteRoutine);
-        biteRoutine = StartCoroutine(FightTimer(Mathf.Max(1f, currentFish.fightTimeSeconds)));
+        // 3s idle timeout until the player starts reeling; then the per-fish fight timer
+        // (started on first press) governs landing it.
+        biteRoutine = StartCoroutine(IdleBreakOffTimer());
     }
 
     /// <summary>Signal that the fish got away (e.g. bobber script decides, or catch window passed).</summary>
@@ -195,6 +202,16 @@ public class FishingMinigame : MonoBehaviour
         return fish;
     }
 
+    private IEnumerator IdleBreakOffTimer()
+    {
+        yield return new WaitForSeconds(biteIdleBreakOff);
+        biteRoutine = null;
+        if (state == State.FishOnLine && !hasStartedReeling)
+        {
+            ResolveCatch(false, $"The {currentFish?.fishName ?? "fish"} broke off the line...");
+        }
+    }
+
     private IEnumerator FightTimer(float seconds)
     {
         yield return new WaitForSeconds(seconds);
@@ -223,6 +240,15 @@ public class FishingMinigame : MonoBehaviour
 
             reelAwaitingRelease = true;
             lastCountedReelTime = Time.unscaledTime;
+
+            if (!hasStartedReeling)
+            {
+                hasStartedReeling = true;
+                // First press switches from the idle timeout to the per-fish fight timer.
+                if (biteRoutine != null) StopCoroutine(biteRoutine);
+                biteRoutine = StartCoroutine(FightTimer(Mathf.Max(1f, currentFish.fightTimeSeconds)));
+            }
+
             reelPressesRemaining--;
             if (reelPressesRemaining > 0)
             {
