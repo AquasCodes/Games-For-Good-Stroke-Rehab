@@ -312,11 +312,11 @@ public class PauseMenu : MonoBehaviour
 
         VerticalLayoutGroup layout = go.AddComponent<VerticalLayoutGroup>();
         layout.childAlignment = TextAnchor.MiddleCenter;
-        layout.childControlWidth = false;
-        layout.childControlHeight = false;
+        layout.childControlWidth = true;
+        layout.childControlHeight = true;
         layout.childForceExpandWidth = false;
         layout.childForceExpandHeight = false;
-        layout.spacing = 30f;
+        layout.spacing = 24f;
 
         RectTransform rt = go.GetComponent<RectTransform>();
         rt.anchorMin = new Vector2(0f, 0.25f);   // below title
@@ -357,16 +357,32 @@ public class PauseMenu : MonoBehaviour
         img.color = new Color(0.25f, 0.25f, 0.3f, 1f);
 
         Button btn = go.AddComponent<Button>();
+
+        // Rectangular, full-width buttons sized by the VerticalLayoutGroup;
+        // minHeight guarantees a comfortable clickable height.
         LayoutElement le = go.AddComponent<LayoutElement>();
-        le.preferredWidth = 240f;
-        le.preferredHeight = 50f;
+        le.minHeight = 58f;
+        le.preferredHeight = 58f;
+        le.flexibleWidth = 1f;
+
+        // Horizontal layout padding keeps the label away from the button edges.
+        HorizontalLayoutGroup lg = go.AddComponent<HorizontalLayoutGroup>();
+        lg.childAlignment = TextAnchor.MiddleCenter;
+        lg.childControlWidth = true;
+        lg.childControlHeight = true;
+        lg.padding = new RectOffset(16, 16, 10, 10);
 
         GameObject labelGo = new GameObject("Text");
         labelGo.transform.SetParent(go.transform, false);
         Text t = labelGo.AddComponent<Text>();
         t.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        t.fontSize = 22;
+        t.fontSize = 26;
+        t.fontStyle = FontStyle.Bold;
         t.alignment = TextAnchor.MiddleCenter;
+        t.horizontalOverflow = HorizontalWrapMode.Overflow;
+        t.verticalOverflow = VerticalWrapMode.Overflow;
+        t.resizeTextMaxSize = 26;
+        t.resizeTextMinSize = 14;
         t.color = Color.white;
         t.text = label;
         t.rectTransform.anchorMin = Vector2.zero;
