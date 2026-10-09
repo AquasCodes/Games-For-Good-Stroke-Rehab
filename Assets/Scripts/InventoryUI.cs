@@ -53,6 +53,7 @@ public class InventoryUI : MonoBehaviour
     private CaughtFishEntry selectedEntry;
     private int selectedIndex = -1;
     private Text emptyMessage;
+    private Transform emptyMessageArea;
     private readonly List<Outline> cellOutlines = new List<Outline>();
 
     private void Awake()
@@ -196,20 +197,24 @@ public class InventoryUI : MonoBehaviour
     {
         if (gridContent == null) return;
 
-        if (catches.Count > 0)
+        bool empty = catches.Count == 0;
+
+        if (!empty)
         {
-            if (emptyMessage != null)
-            {
-                Destroy(emptyMessage.gameObject);
-                emptyMessage = null;
-            }
+            if (emptyMessage != null) emptyMessage.gameObject.SetActive(false);
             return;
         }
 
         if (emptyMessage == null)
         {
+            // Lives in the grid area (NOT inside GridContent, which is rebuilt on
+            // every refresh - that's why it flickered on alternate opens), and
+            // spans the grid half so the text centers over the fish grid only.
+            Transform parentGo = emptyMessageArea != null ? emptyMessageArea
+                : (panel != null ? panel.transform : gridContent.parent);
+
             GameObject go = new GameObject("EmptyMessage");
-            go.transform.SetParent(gridContent, false);
+            go.transform.SetParent(parentGo, false);
             go.AddComponent<RectTransform>();
             emptyMessage = go.AddComponent<Text>();
             emptyMessage.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -217,6 +222,7 @@ public class InventoryUI : MonoBehaviour
             emptyMessage.alignment = TextAnchor.MiddleCenter;
             emptyMessage.color = new Color(0.8f, 0.8f, 0.85f, 1f);
             emptyMessage.raycastTarget = false;
+            emptyMessage.gameObject.transform.SetAsLastSibling(); // on top of the scroll grid
 
             RectTransform rt = emptyMessage.rectTransform;
             rt.anchorMin = Vector2.zero;
@@ -224,6 +230,7 @@ public class InventoryUI : MonoBehaviour
             rt.sizeDelta = Vector2.zero;
         }
         emptyMessage.text = "Inventory is empty.\nGo catch some fish!";
+        emptyMessage.gameObject.SetActive(true);
     }
 
     private void ShowEmptyDetail()
@@ -407,7 +414,7 @@ public class InventoryUI : MonoBehaviour
             rt.anchoredPosition = new Vector2(-20f, 20f);
         }
 
-        // Right-side sliding panel
+        // Right-side sliding panel — vertically centered, compact (not full height)
         if (panel == null)
         {
             panel = new GameObject("InventoryPanel");
@@ -416,10 +423,10 @@ public class InventoryUI : MonoBehaviour
             panelImg.color = new Color(0.08f, 0.09f, 0.11f, 0.95f);
 
             panelRt = panel.GetComponent<RectTransform>();
-            panelRt.anchorMin = new Vector2(1f, 0f);
-            panelRt.anchorMax = new Vector2(1f, 1f);
+            panelRt.anchorMin = new Vector2(1f, 0.5f);
+            panelRt.anchorMax = new Vector2(1f, 0.5f);
             panelRt.pivot = new Vector2(1f, 0.5f);
-            panelRt.sizeDelta = new Vector2(720f, 0f);
+            panelRt.sizeDelta = new Vector2(560f, 480f);
             panelRt.anchoredPosition = Vector2.zero;
         }
         else
@@ -436,7 +443,7 @@ public class InventoryUI : MonoBehaviour
         detailRt.anchorMin = new Vector2(0f, 0f);
         detailRt.anchorMax = new Vector2(0.38f, 1f);
         detailRt.offsetMin = new Vector2(12f, 12f);
-        detailRt.offsetMax = new Vector2(0f, -60f);
+        detailRt.offsetMax = new Vector2(0f, -50f);
 
         if (detailIcon == null)
         {
@@ -447,14 +454,14 @@ public class InventoryUI : MonoBehaviour
             ir.anchorMin = new Vector2(0.5f, 1f);
             ir.anchorMax = new Vector2(0.5f, 1f);
             ir.pivot = new Vector2(0.5f, 1f);
-            ir.sizeDelta = new Vector2(140f, 140f);
-            ir.anchoredPosition = new Vector2(0f, -20f);
+            ir.sizeDelta = new Vector2(110f, 110f);
+            ir.anchoredPosition = new Vector2(0f, -16f);
         }
 
-        if (detailName == null) detailName = CreateDetailText("DetailName", 26, detailGo.transform, 190f);
-        if (detailWeight == null) detailWeight = CreateDetailText("DetailWeight", 20, detailGo.transform, 240f);
-        if (detailSize == null) detailSize = CreateDetailText("DetailSize", 20, detailGo.transform, 275f);
-        if (detailRarity == null) detailRarity = CreateDetailText("DetailRarity", 20, detailGo.transform, 310f);
+        if (detailName == null) detailName = CreateDetailText("DetailName", 24, detailGo.transform, 175f);
+        if (detailWeight == null) detailWeight = CreateDetailText("DetailWeight", 18, detailGo.transform, 215f);
+        if (detailSize == null) detailSize = CreateDetailText("DetailSize", 18, detailGo.transform, 245f);
+        if (detailRarity == null) detailRarity = CreateDetailText("DetailRarity", 18, detailGo.transform, 275f);
 
         // Right side: scrollable grid
         GameObject gridGo = new GameObject("GridArea");
@@ -465,7 +472,8 @@ public class InventoryUI : MonoBehaviour
         gridAreaRt.anchorMin = new Vector2(0.38f, 0f);
         gridAreaRt.anchorMax = new Vector2(1f, 1f);
         gridAreaRt.offsetMin = new Vector2(4f, 12f);
-        gridAreaRt.offsetMax = new Vector2(-12f, -60f);
+        gridAreaRt.offsetMax = new Vector2(-12f, -50f);
+        emptyMessageArea = gridGo.transform;
 
         GameObject scrollGo = new GameObject("Scroll");
         scrollGo.transform.SetParent(gridGo.transform, false);
@@ -489,11 +497,11 @@ public class InventoryUI : MonoBehaviour
         gridContent.sizeDelta = Vector2.zero;
 
         GridLayoutGroup grid = contentGo.AddComponent<GridLayoutGroup>();
-        grid.cellSize = new Vector2(110f, 110f);
-        grid.spacing = new Vector2(12f, 12f);
-        grid.padding = new RectOffset(12, 12, 12, 12);
+        grid.cellSize = new Vector2(96f, 96f);
+        grid.spacing = new Vector2(10f, 10f);
+        grid.padding = new RectOffset(10, 10, 10, 10);
         grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-        grid.constraintCount = 4;
+        grid.constraintCount = 3;
         grid.childAlignment = TextAnchor.UpperLeft;
 
         scroll.content = gridContent;
@@ -502,7 +510,7 @@ public class InventoryUI : MonoBehaviour
         scroll.movementType = ScrollRect.MovementType.Clamped;
 
         // Title + close button
-        Text title = CreateAnchoredText("Title", "INVENTORY", 30, panel.transform, 50f);
+        Text title = CreateAnchoredText("Title", "INVENTORY", 24, panel.transform, 44f);
         title.alignment = TextAnchor.UpperCenter;
 
         if (closeButton == null)
@@ -512,8 +520,8 @@ public class InventoryUI : MonoBehaviour
             crt.anchorMin = new Vector2(1f, 1f);
             crt.anchorMax = new Vector2(1f, 1f);
             crt.pivot = new Vector2(1f, 1f);
-            crt.sizeDelta = new Vector2(44f, 44f);
-            crt.anchoredPosition = new Vector2(-12f, -12f);
+            crt.sizeDelta = new Vector2(36f, 36f);
+            crt.anchoredPosition = new Vector2(-10f, -10f);
         }
     }
 
