@@ -217,7 +217,15 @@ public class PauseMenu : MonoBehaviour
         Canvas canvas = canvasGo.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 100;
-        canvasGo.AddComponent<CanvasScaler>();
+
+        // Scale UI proportionally with window size so the layout (and button
+        // centering) holds at any resolution.
+        CanvasScaler scaler = canvasGo.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+        scaler.matchWidthOrHeight = 0.5f;
+
         canvasGo.AddComponent<GraphicRaycaster>();
 
         // Soft dim overlay behind the sidebar (immersive, not a hard block)
@@ -244,14 +252,18 @@ public class PauseMenu : MonoBehaviour
         panelRt.sizeDelta = new Vector2(320f, 0f);    // full height column
         panelRt.anchoredPosition = Vector2.zero;      // flush with left edge
 
-        // Title at the top of the sidebar
-        Text title = CreateText("Title", "PAUSED", 34, pausePanel.transform, new Vector2(0f, -60f), 260f, 50f);
+        // Title at the top of the sidebar (anchored, stays at top at any size)
+        Text title = CreateAnchoredText("Title", "PAUSED", 34, pausePanel.transform, 0.15f, 50f);
         title.alignment = TextAnchor.UpperCenter;
 
-        // Buttons stacked down the sidebar
-        backButton = CreateButton("BackToGameButton", "Back to Game", pausePanel.transform, -140f);
-        optionsButton = CreateButton("OptionsButton", "Options", pausePanel.transform, -210f);
-        saveQuitButton = CreateButton("SaveQuitButton", "Save and Quit", pausePanel.transform, -280f);
+        // Buttons: horizontal centering is anchor-based (stretch x, centered),
+        // so they stay centered regardless of window size. VerticalLayoutGroup
+        // spaces them evenly in the stretch area below the title.
+        RectTransform buttonArea = CreateButtonArea(pausePanel.transform);
+
+        backButton = CreateButton("BackToGameButton", "Back to Game", buttonArea);
+        optionsButton = CreateButton("OptionsButton", "Options", buttonArea);
+        saveQuitButton = CreateButton("SaveQuitButton", "Save and Quit", buttonArea);
 
         if (optionsPanel == null)
         {
@@ -285,8 +297,31 @@ public class PauseMenu : MonoBehaviour
         options.BuildDefaults();
     }
 
-    private static Text CreateText(string name, string msg, int size, Transform parent,
-        Vector2 pos, float w, float h)
+    /// <summary>Stretch-x area under the title with a VerticalLayoutGroup that
+    /// evenly spaces and horizontally centers the menu buttons at any window size.</summary>
+    private static RectTransform CreateButtonArea(Transform parent)
+    {
+        GameObject go = new GameObject("ButtonArea");
+        go.transform.SetParent(parent, false);
+
+        VerticalLayoutGroup layout = go.AddComponent<VerticalLayoutGroup>();
+        layout.childAlignment = TextAnchor.MiddleCenter;
+        layout.childControlWidth = false;
+        layout.childControlHeight = false;
+        layout.childForceExpandWidth = false;
+        layout.childForceExpandHeight = false;
+        layout.spacing = 30f;
+
+        RectTransform rt = go.GetComponent<RectTransform>();
+        rt.anchorMin = new Vector2(0f, 0.25f);   // below title
+        rt.anchorMax = new Vector2(1f, 0.75f);   // stretch region, full sidebar width
+        rt.offsetMin = new Vector2(30f, 0f);
+        rt.offsetMax = new Vector2(-30f, 0f);
+        return rt;
+    }
+
+    private static Text CreateAnchoredText(string name, string msg, int size, Transform parent,
+        float yAnchor, float height)
     {
         GameObject go = new GameObject(name);
         go.transform.SetParent(parent, false);
@@ -301,12 +336,14 @@ public class PauseMenu : MonoBehaviour
         outline.effectColor = Color.black;
 
         RectTransform rt = t.rectTransform;
-        rt.sizeDelta = new Vector2(w, h);
-        rt.anchoredPosition = pos;
+        rt.anchorMin = new Vector2(0f, 1f);
+        rt.anchorMax = new Vector2(1f, 1f);
+        rt.pivot = new Vector2(0.5f, 1f);
+        rt.sizeDelta = new Vector2(0f, height);
         return t;
     }
 
-    internal static Button CreateButton(string name, string label, Transform parent, float yPos)
+    internal static Button CreateButton(string name, string label, Transform parent)
     {
         GameObject go = new GameObject(name);
         go.transform.SetParent(parent, false);
@@ -314,6 +351,10 @@ public class PauseMenu : MonoBehaviour
         img.color = new Color(0.25f, 0.25f, 0.3f, 1f);
 
         Button btn = go.AddComponent<Button>();
+        LayoutElement le = go.AddComponent<LayoutElement>();
+        le.preferredWidth = 240f;
+        le.preferredHeight = 50f;
+
         GameObject labelGo = new GameObject("Text");
         labelGo.transform.SetParent(go.transform, false);
         Text t = labelGo.AddComponent<Text>();
@@ -326,10 +367,13 @@ public class PauseMenu : MonoBehaviour
         t.rectTransform.anchorMax = Vector2.one;
         t.rectTransform.sizeDelta = Vector2.zero;
 
-        RectTransform rt = go.GetComponent<RectTransform>();
-        rt.sizeDelta = new Vector2(240f, 50f);
-        rt.anchoredPosition = new Vector2(0f, yPos);
         return btn;
+    }
+
+    // Kept for compatibility with any external calls (old signature).
+    internal static Button CreateButton(string name, string label, Transform parent, float yPos)
+    {
+        return CreateButton(name, label, parent);
     }
 
     #endregion
