@@ -35,11 +35,11 @@ public class FishingMinigame : MonoBehaviour
     [Tooltip("Fish options; one is picked uniformly when a fish bites. requiredPresses = reel presses needed to land it.")]
     [SerializeField] private FishDef[] fishPool =
     {
-        new FishDef { fishName = "Trout", requiredPresses = 6 },
-        new FishDef { fishName = "Bass", requiredPresses = 7 },
-        new FishDef { fishName = "Carp", requiredPresses = 8 },
-        new FishDef { fishName = "Pike", requiredPresses = 9 },
-        new FishDef { fishName = "Golden Fish", requiredPresses = 10 },
+        new FishDef { fishName = "Trout", requiredPresses = 6, fightTimeSeconds = 4f },
+        new FishDef { fishName = "Bass", requiredPresses = 7, fightTimeSeconds = 4.5f },
+        new FishDef { fishName = "Carp", requiredPresses = 8, fightTimeSeconds = 5f },
+        new FishDef { fishName = "Pike", requiredPresses = 9, fightTimeSeconds = 5.5f },
+        new FishDef { fishName = "Golden Fish", requiredPresses = 10, fightTimeSeconds = 6f },
     };
 
     [Serializable]
@@ -47,6 +47,7 @@ public class FishingMinigame : MonoBehaviour
     {
         public string fishName;
         [Min(1)] public int requiredPresses = 6;
+        [Min(1f)] public float fightTimeSeconds = 5f;
     }
 
     [Header("UI")]
@@ -120,8 +121,12 @@ public class FishingMinigame : MonoBehaviour
         SetState(State.FishOnLine);
         currentFish = fishPool[UnityEngine.Random.Range(0, fishPool.Length)];
         reelPressesRemaining = Mathf.Max(1, currentFish.requiredPresses);
+        reelAwaitingRelease = false;
         ShowText($"Fish on! A {currentFish.fishName} took the bait!\nReel it in! ({reelPressesRemaining})");
         BiteStarted?.Invoke();
+
+        if (biteRoutine != null) StopCoroutine(biteRoutine);
+        biteRoutine = StartCoroutine(FightTimer(Mathf.Max(1f, currentFish.fightTimeSeconds)));
     }
 
     /// <summary>Signal that the fish got away (e.g. bobber script decides, or catch window passed).</summary>
@@ -152,6 +157,16 @@ public class FishingMinigame : MonoBehaviour
         if (state == State.WaitingForBite)
         {
             OnFishOnLine();
+        }
+    }
+
+    private IEnumerator FightTimer(float seconds)
+    {
+        yield return new WaitForSeconds(seconds);
+        biteRoutine = null;
+        if (state == State.FishOnLine)
+        {
+            ResolveCatch(false, $"The {currentFish?.fishName ?? "fish"} broke off the line...");
         }
     }
 
@@ -268,7 +283,7 @@ public class FishingMinigame : MonoBehaviour
         castRoutine = null;
     }
 
-    private void ResolveCatch(bool caught)
+    private void ResolveCatch(bool caught, string escapeMessage = "Too early! Reeling cancelled...")
     {
         if (castRoutine != null)
         {
@@ -295,7 +310,7 @@ public class FishingMinigame : MonoBehaviour
         }
         else
         {
-            ShowTextFading(caught ? "The fish got away..." : "Too early! Reeling cancelled...");
+            ShowTextFading(escapeMessage);
             FishEscaped?.Invoke();
         }
 
