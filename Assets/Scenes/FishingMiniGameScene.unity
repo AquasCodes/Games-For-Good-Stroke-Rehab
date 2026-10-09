@@ -765,7 +765,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1664453389
+--- !u!1 &1846769171
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -773,8 +773,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1664453391}
-  - component: {fileID: 1664453390}
+  - component: {fileID: 1846769173}
+  - component: {fileID: 1846769172}
   m_Layer: 0
   m_Name: PauseMenu
   m_TagString: Untagged
@@ -782,13 +782,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1664453390
+--- !u!114 &1846769172
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1664453389}
+  m_GameObject: {fileID: 1846769171}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b382fe307dda33748a2318d45eac397d, type: 3}
@@ -800,16 +800,42 @@ MonoBehaviour:
   backButton: {fileID: 0}
   optionsButton: {fileID: 0}
   saveQuitButton: {fileID: 0}
---- !u!4 &1664453391
+  slideDuration: 0.25
+  slideCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  hardPause: 0
+--- !u!4 &1846769173
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1664453389}
+  m_GameObject: {fileID: 1846769171}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -360.8281, y: 0, z: -38.17228}
+  m_LocalPosition: {x: -360.8281, y: 0, z: -38.17231}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -997,4 +1023,4 @@ SceneRoots:
   - {fileID: 988569962}
   - {fileID: 2018288940}
   - {fileID: 488042190}
-  - {fileID: 1664453391}
+  - {fileID: 1846769173}

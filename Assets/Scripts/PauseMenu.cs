@@ -53,7 +53,9 @@ public class PauseMenu : MonoBehaviour
 
         if (inputActions != null)
         {
-            InputActionMap map = inputActions.FindActionMap("PauseMenu", false);
+            // Prefer PlayerControls/Movement:Pause; fall back to a PauseMenu map if one is added later.
+            InputActionMap map = inputActions.FindActionMap("Movement", false)
+                               ?? inputActions.FindActionMap("PauseMenu", false);
             pauseAction = map != null ? map.FindAction("Pause", false) : null;
         }
 
