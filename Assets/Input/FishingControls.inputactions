@@ -29,7 +29,7 @@
                     "id": "a3f1c2d4-0000-0000-0000-000000000004",
                     "expectedControlType": "Button",
                     "processors": "",
-                    "interactions": "Press",
+                    "interactions": "",
                     "initialStateCheck": false
                 },
                 {
@@ -69,7 +69,7 @@
                     "name": "",
                     "id": "a3f1c2d4-0000-0000-0000-000000000012",
                     "path": "<Keyboard>/r",
-                    "interactions": "Press",
+                    "interactions": "",
                     "processors": "",
                     "groups": "",
                     "action": "Reel",
