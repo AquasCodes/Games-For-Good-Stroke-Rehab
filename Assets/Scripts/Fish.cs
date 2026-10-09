@@ -25,4 +25,19 @@ public class Fish : ScriptableObject
 
     [Tooltip("Reel presses needed to land it (one press = one arm lift).")]
     [Min(1)] public int requiredPresses = 6;
+
+    [Header("Inventory Display")]
+    [Tooltip("Icon shown in the inventory grid and detail pane.")]
+    public Sprite icon;
+
+    [Tooltip("Default weight (kg) shown in the inventory for this fish.")]
+    public float weight = 1f;
+
+    [Tooltip("Default size (cm) shown in the inventory for this fish.")]
+    public float size = 30f;
+
+    public enum Rarity { Common, Uncommon, Rare, Epic, Legendary }
+
+    [Tooltip("Cosmetic rarity tier shown in the inventory.")]
+    public Rarity rarity = Rarity.Common;
 }
