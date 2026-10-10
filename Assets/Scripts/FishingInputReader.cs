@@ -50,6 +50,7 @@ public class FishingInputReader : MonoBehaviour
         startAction.performed += OnStart;
         castAction.performed += OnCast;
         reelAction.performed += OnReel;
+        reelAction.canceled += OnReelRelease;
         confirmAction.performed += OnConfirm;
 
         inputActions.Enable();
@@ -62,6 +63,7 @@ public class FishingInputReader : MonoBehaviour
         startAction.performed -= OnStart;
         castAction.performed -= OnCast;
         reelAction.performed -= OnReel;
+        reelAction.canceled -= OnReelRelease;
         confirmAction.performed -= OnConfirm;
 
         inputActions.Disable();
@@ -100,6 +102,14 @@ public class FishingInputReader : MonoBehaviour
 
         FishingMinigame minigame = ResolveMinigame();
         if (minigame != null && minigame.IsPlaying) minigame.OnReelInput();
+    }
+
+    private void OnReelRelease(InputAction.CallbackContext _)
+    {
+        if (logActions) Debug.Log("[FishingInput] Reel release");
+
+        FishingMinigame minigame = ResolveMinigame();
+        if (minigame != null) minigame.OnReelRelease();
     }
 
     private void OnConfirm(InputAction.CallbackContext _)

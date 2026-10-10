@@ -1,20 +1,47 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class MouseLook : MonoBehaviour
 {
     [Header("Sensitivity Settings")]
     [SerializeField] private float mouseSensitivity = 150f;
+    [Tooltip("Sensitivity multiplier for gamepad right-stick look.")]
+    [SerializeField] private float gamepadLookSensitivity = 100f;
 
     [Header("Player Body Reference")]
     [Tooltip("Drag the parent Player capsule object here.")]
     [SerializeField] private Transform playerBody;
 
+    [Header("Input")]
+    [Tooltip("PlayerControls asset (Movement/Look). Falls back to legacy Input axes if not assigned.")]
+    [SerializeField] private InputActionAsset inputActions;
+
+    private InputAction lookAction;
     private float xRotation = 0f;
 
     public void ResetPitch()
     {
         xRotation = 0f;
         transform.localRotation = Quaternion.Euler(xRotation, 0f, 0f);
+    }
+
+    private void Awake()
+    {
+        if (inputActions != null)
+        {
+            InputActionMap map = inputActions.FindActionMap("Movement", true);
+            lookAction = map.FindAction("Look", true);
+        }
+    }
+
+    private void OnEnable()
+    {
+        lookAction?.Enable();
+    }
+
+    private void OnDisable()
+    {
+        lookAction?.Disable();
     }
 
     private void Start()
@@ -26,9 +53,35 @@ public class MouseLook : MonoBehaviour
 
     private void Update()
     {
-        // Read mouse movement input
-        float mouseX = Input.GetAxis("Mouse X") * mouseSensitivity * Time.deltaTime;
-        float mouseY = Input.GetAxis("Mouse Y") * mouseSensitivity * Time.deltaTime;
+        float mouseX;
+        float mouseY;
+
+        if (lookAction != null && lookAction.enabled)
+        {
+            // New Input System: Mouse/delta drives Look. Mouse delta is per-frame
+            // (already frame-relative), so it is NOT multiplied by Time.deltaTime.
+            Vector2 delta = lookAction.ReadValue<Vector2>();
+            mouseX = delta.x * mouseSensitivity * 0.1f;
+            mouseY = delta.y * mouseSensitivity * 0.1f;
+
+            // Gamepad right-stick look (additive)
+            var gamepad = Gamepad.current;
+            if (gamepad != null)
+            {
+                Vector2 stick = gamepad.rightStick.ReadValue();
+                if (stick.sqrMagnitude > 0.01f)
+                {
+                    mouseX += stick.x * gamepadLookSensitivity * Time.deltaTime;
+                    mouseY += stick.y * gamepadLookSensitivity * Time.deltaTime;
+                }
+            }
+        }
+        else
+        {
+            // Legacy fallback (previous behavior)
+            mouseX = Input.GetAxis("Mouse X") * mouseSensitivity * Time.deltaTime;
+            mouseY = Input.GetAxis("Mouse Y") * mouseSensitivity * Time.deltaTime;
+        }
 
         // Vertical pitch (Up/Down) — clamped to avoid flipping upside down
         xRotation -= mouseY;

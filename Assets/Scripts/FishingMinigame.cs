@@ -23,13 +23,24 @@ public class FishingMinigame : MonoBehaviour
         Result            // showing caught/ran-away result, waiting for confirm
     }
 
+    [Header("Reel Press Requirements")]
+    [Tooltip("Seconds required between counted reel presses (arm must come back down and up).")]
+    [SerializeField] private float reelMinInterval = 0.25f;
+
+    [Tooltip("Seconds after a fish bites before it breaks off if the player never starts reeling.")]
+    [SerializeField] private float biteIdleBreakOff = 3f;
+
     [Header("Bite Timing (debug, until Fish script exists)")]
     [Tooltip("Min seconds after cast completes before a fish bites.")]
     [SerializeField] private float biteMinWait = 5f;
     [Tooltip("Max seconds after cast completes before a fish bites.")]
     [SerializeField] private float biteMaxWait = 15f;
-    [Tooltip("Fish names; one is picked uniformly when a fish is caught.")]
-    [SerializeField] private string[] fishPool = { "Trout", "Bass", "Carp", "Pike", "Golden Fish" };
+    [Header("Fish Pool")]
+    [Tooltip("Fish species available here; one is picked uniformly when a bite starts. Create assets via Assets > Create > Fish.")]
+    [SerializeField] private Fish[] fishPool = { };
+
+    [Tooltip("When the pool is empty, fish are generated at runtime with randomized stats instead.")]
+    [SerializeField] private bool generateFishIfPoolEmpty = true;
 
     [Header("UI")]
     [SerializeField] private GameObject uiCanvas;
@@ -47,6 +58,11 @@ public class FishingMinigame : MonoBehaviour
     private CanvasGroup textFader;
     private bool fishCaught;
     private string caughtFish;
+    private Fish currentFish;
+    private int reelPressesRemaining;
+    private bool hasStartedReeling;
+    private bool reelAwaitingRelease;
+    private float lastCountedReelTime = -999f;
     private Coroutine castRoutine;
     private Coroutine biteRoutine;
     private Coroutine resultRoutine;
@@ -63,6 +79,8 @@ public class FishingMinigame : MonoBehaviour
 
     public string CaughtFish => caughtFish;
     public bool LastFishCaught => fishCaught;
+    /// <summary>The fish currently hooked (or just caught); null while idle. Use its modelPrefab/texture to update displays.</summary>
+    public Fish CurrentFish => currentFish;
 
     /// <summary>Result data for UI/reader consumption; null while idle.</summary>
     public ResultData CurrentResult { get; private set; }
@@ -95,9 +113,28 @@ public class FishingMinigame : MonoBehaviour
     {
         if (state != State.WaitingForBite) return;
 
+        if (currentFish == null)
+        {
+            // External bite signal with no fish pre-picked (e.g. called outside BiteTimer); pick now.
+            currentFish = PickFish();
+            if (currentFish == null)
+            {
+                Debug.LogWarning("[FishingMinigame] No fish pool and generation disabled - bite ignored.");
+                return;
+            }
+        }
+
         SetState(State.FishOnLine);
-        ShowText("Fish on! Perform the catch action!");
+        reelPressesRemaining = Mathf.Max(1, currentFish.requiredPresses);
+        reelAwaitingRelease = false;
+        hasStartedReeling = false;
+        ShowText($"Fish on! A {currentFish.fishName} took the bait!\nReel it in! ({reelPressesRemaining})");
         BiteStarted?.Invoke();
+
+        if (biteRoutine != null) StopCoroutine(biteRoutine);
+        // 3s idle timeout until the player starts reeling; then the per-fish fight timer
+        // (started on first press) governs landing it.
+        biteRoutine = StartCoroutine(IdleBreakOffTimer());
     }
 
     /// <summary>Signal that the fish got away (e.g. bobber script decides, or catch window passed).</summary>
@@ -123,12 +160,72 @@ public class FishingMinigame : MonoBehaviour
 
     private IEnumerator BiteTimer()
     {
-        yield return new WaitForSeconds(UnityEngine.Random.Range(biteMinWait, biteMaxWait));
+        Fish fish = PickFish();
+        // Use the fish's own bite time when available (it is the "time to get on the hook");
+        // fall back to min/max waits so a generic pool without per-fish times still behaves.
+        float wait = fish != null && fish.biteTimeSeconds > 0f
+            ? fish.biteTimeSeconds
+            : UnityEngine.Random.Range(biteMinWait, biteMaxWait);
+        yield return new WaitForSeconds(wait);
         biteRoutine = null;
         if (state == State.WaitingForBite)
         {
+            currentFish = fish;
             OnFishOnLine();
         }
+    }
+
+    /// <summary>Picks the fish that bites: uniformly from the pool, or generates a random one.</summary>
+    private Fish PickFish()
+    {
+        if (fishPool != null && fishPool.Length > 0)
+        {
+            return fishPool[UnityEngine.Random.Range(0, fishPool.Length)];
+        }
+
+        if (generateFishIfPoolEmpty)
+        {
+            return GenerateRandomFish();
+        }
+
+        return null;
+    }
+
+    /// <summary>Runtime random fish generation hook - customize stat ranges here or replace later.</summary>
+    private Fish GenerateRandomFish()
+    {
+        Fish fish = ScriptableObject.CreateInstance<Fish>();
+        fish.fishName = $"Mystery Fish #{UnityEngine.Random.Range(100, 1000)}";
+        fish.biteTimeSeconds = UnityEngine.Random.Range(biteMinWait, biteMaxWait);
+        fish.fightTimeSeconds = UnityEngine.Random.Range(4f, 6f);
+        fish.requiredPresses = UnityEngine.Random.Range(6, 11);
+        return fish;
+    }
+
+    private IEnumerator IdleBreakOffTimer()
+    {
+        yield return new WaitForSeconds(biteIdleBreakOff);
+        biteRoutine = null;
+        if (state == State.FishOnLine && !hasStartedReeling)
+        {
+            ResolveCatch(false, $"The {currentFish?.fishName ?? "fish"} broke off the line...");
+        }
+    }
+
+    private IEnumerator FightTimer(float seconds)
+    {
+        yield return new WaitForSeconds(seconds);
+        biteRoutine = null;
+        if (state == State.FishOnLine)
+        {
+            ResolveCatch(false, $"The {currentFish?.fishName ?? "fish"} broke off the line...");
+        }
+    }
+
+    /// <summary>The player released the reel input (needed between presses so holding doesn't count).</summary>
+    public void OnReelRelease()
+    {
+        reelAwaitingRelease = false;
     }
 
     /// <summary>The player performed the catch action while a fish was on the line.</summary>
@@ -136,6 +233,28 @@ public class FishingMinigame : MonoBehaviour
     {
         if (state == State.FishOnLine)
         {
+            // Ignore held/auto-repeated inputs: require release between presses
+            // and a minimum spacing so each press represents one full arm lift.
+            if (reelAwaitingRelease) return;
+            if (Time.unscaledTime - lastCountedReelTime < reelMinInterval) return;
+
+            reelAwaitingRelease = true;
+            lastCountedReelTime = Time.unscaledTime;
+
+            if (!hasStartedReeling)
+            {
+                hasStartedReeling = true;
+                // First press switches from the idle timeout to the per-fish fight timer.
+                if (biteRoutine != null) StopCoroutine(biteRoutine);
+                biteRoutine = StartCoroutine(FightTimer(Mathf.Max(1f, currentFish.fightTimeSeconds)));
+            }
+
+            reelPressesRemaining--;
+            if (reelPressesRemaining > 0)
+            {
+                ShowText($"Reel it in! ({reelPressesRemaining})");
+                return;
+            }
             ResolveCatch(true);
         }
     }
@@ -225,7 +344,7 @@ public class FishingMinigame : MonoBehaviour
         castRoutine = null;
     }
 
-    private void ResolveCatch(bool caught)
+    private void ResolveCatch(bool caught, string escapeMessage = "Too early! Reeling cancelled...")
     {
         if (castRoutine != null)
         {
@@ -240,7 +359,7 @@ public class FishingMinigame : MonoBehaviour
         }
 
         fishCaught = caught;
-        caughtFish = caught ? fishPool[UnityEngine.Random.Range(0, fishPool.Length)] : null;
+        caughtFish = caught && currentFish != null ? currentFish.fishName : null;
         CurrentResult = new ResultData { fishCaught = caught, fishName = caughtFish };
 
         SetState(State.Result);
@@ -252,7 +371,7 @@ public class FishingMinigame : MonoBehaviour
         }
         else
         {
-            ShowTextFading(caught ? "The fish got away..." : "Too early! Reeling cancelled...");
+            ShowTextFading(escapeMessage);
             FishEscaped?.Invoke();
         }
 
@@ -287,6 +406,8 @@ public class FishingMinigame : MonoBehaviour
         SetState(State.Idle);
         CurrentResult = null;
         caughtFish = null;
+        currentFish = null;
+        reelAwaitingRelease = false;
         SetPlayerMovement(true);
         HideUI();
         Ended?.Invoke();
