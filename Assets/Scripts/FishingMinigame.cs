@@ -24,49 +24,59 @@ public class FishingMinigame : MonoBehaviour
     }
 
     [Header("Reel Press Requirements")]
+    // Min seconds between counted reel presses (prevents rapid-fire spam)
     [Tooltip("Seconds required between counted reel presses (arm must come back down and up).")]
     [SerializeField] private float reelMinInterval = 0.25f;
 
+    // Seconds a hooked fish breaks off if the player never starts reeling
     [Tooltip("Seconds after a fish bites before it breaks off if the player never starts reeling.")]
     [SerializeField] private float biteIdleBreakOff = 3f;
 
     [Header("Bite Timing (debug, until Fish script exists)")]
+    // Fallback min seconds before a bite, when a pool fish has no bite time
     [Tooltip("Min seconds after cast completes before a fish bites.")]
     [SerializeField] private float biteMinWait = 5f;
+    // Fallback max seconds before a bite, when a pool fish has no bite time
     [Tooltip("Max seconds after cast completes before a fish bites.")]
     [SerializeField] private float biteMaxWait = 15f;
     [Header("Fish Pool")]
+    // Species available at this spot; one is picked uniformly when a bite starts
     [Tooltip("Fish species available here; one is picked uniformly when a bite starts. Create assets via Assets > Create > Fish.")]
     [SerializeField] private Fish[] fishPool = { };
 
+    // When the pool is empty, fish are generated at runtime with random stats
     [Tooltip("When the pool is empty, fish are generated at runtime with randomized stats instead.")]
     [SerializeField] private bool generateFishIfPoolEmpty = true;
 
     [Header("UI")]
+    // Canvas showing the status text (auto-built if empty)
     [SerializeField] private GameObject uiCanvas;
+    // Text label showing prompts/results (auto-built if empty)
     [SerializeField] private Text uiText;
 
     [Header("Result Text Fade")]
+    // Seconds the result text takes to fade in
     [Tooltip("Seconds the result text takes to fade in.")]
     [SerializeField] private float resultFadeIn = 0.8f;
+    // Seconds the result stays up before auto-confirming
     [Tooltip("Seconds after fade-in completes before the result times out / confirms itself.")]
     [SerializeField] private float resultHold = 3f;
-    [Tooltip("Confirms within this many seconds of the result appearing are ignored (prevents one key press triggering reel + confirm).")]
+    // Window after the result appears in which confirms are ignored (stops reel+confirm double-presses)
     [SerializeField] private float confirmGateTime = 0.4f;
 
-    private State state = State.Idle;
-    private CanvasGroup textFader;
-    private bool fishCaught;
-    private string caughtFish;
-    private Fish currentFish;
-    private int reelPressesRemaining;
-    private bool hasStartedReeling;
-    private bool reelAwaitingRelease;
-    private float lastCountedReelTime = -999f;
-    private Coroutine castRoutine;
-    private Coroutine biteRoutine;
-    private Coroutine resultRoutine;
-    private float resultEnteredAt;
+    private State state = State.Idle;       // current minigame phase (see enum above)
+    private CanvasGroup textFader;          // fades the status text via alpha
+    private bool fishCaught;                // last result: true if the fish was landed
+    private string caughtFish;              // name of the last caught fish (null if escaped)
+    private Fish currentFish;               // the hooked/just-landed fish, null while idle
+    private int reelPressesRemaining;       // presses left to land the hooked fish
+    private bool hasStartedReeling;         // whether the first press has been counted this bite
+    private bool reelAwaitingRelease;       // waiting for reel release before counting the next press
+    private float lastCountedReelTime = -999f; // time of the last counted press (reel interval check)
+    private Coroutine castRoutine;          // running CastFallback coroutine, if any
+    private Coroutine biteRoutine;          // running bite/idle/fight timer coroutine, if any
+    private Coroutine resultRoutine;        // running ResultTimeout coroutine, if any
+    private float resultEnteredAt;          // time the result screen appeared (confirm gate)
 
     public bool IsPlaying => state != State.Idle;
 
@@ -108,7 +118,7 @@ public class FishingMinigame : MonoBehaviour
 
     #region Public API - drive the minigame from animations / external systems
 
-    /// <summary>Signal to the minigame that a fish is on the line (triggered by bobber animation/timeout script).</summary>
+    /// <summary>Signal: a fish is on the line (from bite timer or bobber script). Picks the fish, shows the reel prompt, starts the idle break-off timer.</summary>
     public void OnFishOnLine()
     {
         if (state != State.WaitingForBite) return;
@@ -138,6 +148,7 @@ public class FishingMinigame : MonoBehaviour
     }
 
     /// <summary>Signal that the fish got away (e.g. bobber script decides, or catch window passed).</summary>
+    /// <summary>Signal: the fish got away (bobber script or catch window passed). Resolves the catch as failed.</summary>
     public void OnFishEscaped()
     {
         if (state != State.FishOnLine && state != State.WaitingForBite) return;
@@ -146,6 +157,7 @@ public class FishingMinigame : MonoBehaviour
     }
 
     /// <summary>Signal that the cast animation finished; minigame now waits for a bite.</summary>
+    /// <summary>Signal: cast animation finished (from animation event or fallback). Switches to waiting for a bite and starts the bite timer.</summary>
     public void OnCastComplete()
     {
         if (state != State.Casting) return;
@@ -158,6 +170,7 @@ public class FishingMinigame : MonoBehaviour
         biteRoutine = StartCoroutine(BiteTimer());
     }
 
+    /// <summary>Coroutine: waits up to the fish's bite time, then calls OnFishOnLine. Skipped if the state moved on.</summary>
     private IEnumerator BiteTimer()
     {
         Fish fish = PickFish();
@@ -175,7 +188,7 @@ public class FishingMinigame : MonoBehaviour
         }
     }
 
-    /// <summary>Picks the fish that bites: uniformly from the pool, or generates a random one.</summary>
+    /// <summary>Picks a random fish from the pool; generates a random one at runtime when generateFishIfPoolEmpty and the pool is empty.</summary>
     private Fish PickFish()
     {
         if (fishPool != null && fishPool.Length > 0)
@@ -191,7 +204,7 @@ public class FishingMinigame : MonoBehaviour
         return null;
     }
 
-    /// <summary>Runtime random fish generation hook - customize stat ranges here or replace later.</summary>
+    /// <summary>Runtime random-fish generator; tweak stat ranges here. Replaced by pool fish once a pool is configured.</summary>
     private Fish GenerateRandomFish()
     {
         Fish fish = ScriptableObject.CreateInstance<Fish>();
@@ -202,6 +215,7 @@ public class FishingMinigame : MonoBehaviour
         return fish;
     }
 
+    /// <summary>Timer that breaks off the hooked fish if the player never starts reeling within biteIdleBreakOff seconds.</summary>
     private IEnumerator IdleBreakOffTimer()
     {
         yield return new WaitForSeconds(biteIdleBreakOff);
@@ -212,6 +226,7 @@ public class FishingMinigame : MonoBehaviour
         }
     }
 
+    /// <summary>Per-fish fight timer started on the first reel press; breaks off the fish if it isn't landed in time.</summary>
     private IEnumerator FightTimer(float seconds)
     {
         yield return new WaitForSeconds(seconds);
@@ -222,13 +237,17 @@ public class FishingMinigame : MonoBehaviour
         }
     }
 
-    /// <summary>The player released the reel input (needed between presses so holding doesn't count).</summary>
+    /// <summary>Reports that the reel input was released, allowing the next press to count (prevents holds counting as multiple).</summary>
     public void OnReelRelease()
     {
         reelAwaitingRelease = false;
     }
 
-    /// <summary>The player performed the catch action while a fish was on the line.</summary>
+    /// <summary>
+    /// A reel/detection press while a fish is on the line. Counts one press
+    /// (decrementing requiredPresses) after debounce checks; on the first valid
+    /// press starts the FightTimer; lands the fish at zero remaining presses.
+    /// </summary>
     public void OnCatchAttempt()
     {
         if (state == State.FishOnLine)
@@ -259,7 +278,7 @@ public class FishingMinigame : MonoBehaviour
         }
     }
 
-    /// <summary>The player confirmed / dismissed the result.</summary>
+    /// <summary>Confirm/dismiss the result screen (gated briefly after it appears so reel presses don't double-trigger).</summary>
     public void OnConfirm()
     {
         if (state != State.Result) return;
@@ -272,8 +291,9 @@ public class FishingMinigame : MonoBehaviour
     }
 
     /// <summary>
-    /// Force-ends the minigame from any state (e.g. the player walked out of
+    /// Force-ends the minigame from any active state (e.g. the player walked out of
     /// the trigger area). Fires Ended so external systems (rod, movement) reset.
+    /// Silently ignored while Idle or when a result is already showing.
     /// </summary>
     public void CancelMinigame()
     {
@@ -286,6 +306,7 @@ public class FishingMinigame : MonoBehaviour
 
     #region Input wiring (call these from FishingInputReader, UI buttons, or tests)
 
+    /// <summary>Starts the session: disables player movement, prompts for cast, moves to WaitForCast. Fires Started so the trigger equips the rod.</summary>
     public void StartMinigame()
     {
         if (IsPlaying) return;
@@ -296,6 +317,7 @@ public class FishingMinigame : MonoBehaviour
         Started?.Invoke();
     }
 
+    /// <summary>Cast input: moves to Casting state, fires CastRequested, starts the fallback timer in case no animation signals OnCastComplete.</summary>
     public void OnCastInput()
     {
         if (state != State.WaitForCast) return;
@@ -308,6 +330,10 @@ public class FishingMinigame : MonoBehaviour
         castRoutine = StartCoroutine(CastFallback());
     }
 
+    /// <summary>
+    /// Reel input routing: counts as an attempt when a fish is on the line,
+    /// or cancels the whole session as "too early" while still waiting on a bite.
+    /// </summary>
     public void OnReelInput()
     {
         if (state == State.FishOnLine)
@@ -337,6 +363,7 @@ public class FishingMinigame : MonoBehaviour
         }
     }
 
+    /// <summary>Convenience passthrough to OnConfirm; bound by FishingInputReader.</summary>
     public void OnConfirmInput()
     {
         OnConfirm();
@@ -344,6 +371,7 @@ public class FishingMinigame : MonoBehaviour
 
     #endregion
 
+    /// <summary>Debug fallback: auto-completes the cast if nothing signals OnCastComplete within 2s.</summary>
     private IEnumerator CastFallback()
     {
         // If a bobber animation never signals OnCastComplete, auto-complete after 2 seconds (debug only).
@@ -355,6 +383,11 @@ public class FishingMinigame : MonoBehaviour
         castRoutine = null;
     }
 
+    /// <summary>
+    /// Ends a bite attempt: stops both timers, fills result data (fishCaught,
+    /// caughtFish, CurrentResult), shows caught/escape text, fires FishCaught or
+    /// FishEscaped, and schedules the result timeout.
+    /// </summary>
     private void ResolveCatch(bool caught, string escapeMessage = "Too early! Reeling cancelled...")
     {
         if (castRoutine != null)
@@ -390,6 +423,7 @@ public class FishingMinigame : MonoBehaviour
         resultRoutine = StartCoroutine(ResultTimeout());
     }
 
+    /// <summary>Auto-confirms the result after fade-in + hold time; the session ends by itself if the player ignores it.</summary>
     private IEnumerator ResultTimeout()
     {
         yield return new WaitForSeconds(resultFadeIn + resultHold);
@@ -400,6 +434,11 @@ public class FishingMinigame : MonoBehaviour
         resultRoutine = null;
     }
 
+    /// <summary>
+    /// Tears down the session: stops all timers, resets state/data to Idle,
+    /// re-enables player movement via PlayerController, hides the UI, fires
+    /// Ended (FishingTrigger puts the rod back on this event).
+    /// </summary>
     private void EndMinigame()
     {
         if (resultRoutine != null)
@@ -424,12 +463,14 @@ public class FishingMinigame : MonoBehaviour
         Ended?.Invoke();
     }
 
+    /// <summary>Enables/disables movement input while the session runs; used by StartMinigame and EndMinigame.</summary>
     private void SetPlayerMovement(bool enabled)
     {
         PlayerController player = PlayerController.Instance;
         if (player != null) player.InputEnabled = enabled;
     }
 
+    /// <summary>Sets the current state machine state; single place to change it for future side-effects/debugging.</summary>
     private void SetState(State newState)
     {
         state = newState;
@@ -437,6 +478,7 @@ public class FishingMinigame : MonoBehaviour
 
     #region UI
 
+    /// <summary>Shows the status canvas with the message at full opacity (instant, for prompts).</summary>
     private void ShowText(string message)
     {
         if (uiCanvas != null) uiCanvas.SetActive(true);
@@ -444,6 +486,7 @@ public class FishingMinigame : MonoBehaviour
         if (uiText != null) uiText.text = message;
     }
 
+    /// <summary>Shows the message with a fade-in via the FadeIn component (results/escapes), over resultFadeIn seconds.</summary>
     private void ShowTextFading(string message)
     {
         if (uiCanvas != null) uiCanvas.SetActive(true);
@@ -456,11 +499,13 @@ public class FishingMinigame : MonoBehaviour
         fadeIn.Begin(resultFadeIn);
     }
 
+    /// <summary>Deactivates the status canvas between sessions.</summary>
     private void HideUI()
     {
         if (uiCanvas != null) uiCanvas.SetActive(false);
     }
 
+    /// <summary>Ensures the status text has a CanvasGroup used to fade it; used by ShowText/ShowTextFading.</summary>
     private void EnsureTextFader()
     {
         if (uiText != null && textFader == null)
@@ -470,6 +515,7 @@ public class FishingMinigame : MonoBehaviour
         }
     }
 
+    /// <summary>Builds a fallback status canvas and text at runtime when none are assigned in the Inspector.</summary>
     private void BuildDefaultUI()
     {
         if (uiCanvas == null)

@@ -3,16 +3,29 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
+/// <summary>
+/// Singleton that handles quick travel from the cable car map: fades the screen
+/// to black, loads the requested scene, then fades back in. The fade overlay
+/// (FadeCanvas/FadeImage + FadeClickBlocker) is created in code and also persists.
+/// </summary>
 public class FastTravelManager : MonoBehaviour
 {
+    // The surviving instance; created in Awake, survives scene loads
     public static FastTravelManager Instance { get; private set; }
 
     [Header("Transition Settings")]
+    // Duration of the fade-out and fade-in effects, in seconds
     [Tooltip("Duration of the fade-out and fade-in effects, in seconds.")]
     [SerializeField] private float fadeDuration = 0.5f;
 
+    // The full-screen black image whose alpha is animated by Fade()
     private Image fadeImage;
 
+    /// <summary>
+    /// Sets up the singleton: first instance detaches from the CableCar prefab
+    /// (DontDestroyOnLoad only works on root objects) so its coroutines survive
+    /// scene loads; duplicates destroy themselves.
+    /// </summary>
     private void Awake()
     {
         // Singleton pattern to persist across scene loads
@@ -32,6 +45,10 @@ public class FastTravelManager : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Builds the persistent screen-space overlay: a full-screen invisible black
+    /// Image used by Fade(), plus FadeClickBlocker to stop clicks while it is visible.
+    /// </summary>
     private void CreateFadeOverlay()
     {
         GameObject canvasObj = new GameObject("FadeCanvas");
@@ -59,13 +76,18 @@ public class FastTravelManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Call this from a UI Button's OnClick event by passing the exact target scene name.
+    /// Entry point used by cable car map buttons: fades out, loads the scene, fades in.
+    /// Safe to call from UI Button OnClick with the exact target scene name.
     /// </summary>
     public void TravelToScene(string sceneName)
     {
         StartCoroutine(LoadSceneRoutine(sceneName));
     }
 
+    /// <summary>
+    /// The full transition: fade to black (input blocked), load the scene
+    /// asynchronously with SceneManager, then fade back in and unblock input.
+    /// </summary>
     private IEnumerator LoadSceneRoutine(string sceneName)
     {
         // Fade to black, blocking input while fading
@@ -83,6 +105,7 @@ public class FastTravelManager : MonoBehaviour
         fadeImage.raycastTarget = false;
     }
 
+    /// <summary>Animates the overlay's alpha from `from` to `to` over fadeDuration; unscaled so pauses don't freeze the fade.</summary>
     private IEnumerator Fade(float from, float to)
     {
         float elapsed = 0f;

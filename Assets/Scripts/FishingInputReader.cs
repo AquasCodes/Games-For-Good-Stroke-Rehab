@@ -8,25 +8,33 @@ using UnityEngine.InputSystem;
 /// </summary>
 public class FishingInputReader : MonoBehaviour
 {
+    // The FishingControls input asset containing the "Fishing" action map
     [Header("Asset")]
     [SerializeField] private InputActionAsset inputActions;
 
+    // FishingTrigger that receives the Start action; others resolve a FishingMinigame
+    // via the trigger or by scene search
     [Header("Target")]
     [Tooltip("Optional: FishingTrigger that receives the Start action. " +
              "Other actions resolve a FishingMinigame via the trigger or by scene search.")]
     [SerializeField] private FishingTrigger trigger;
 
+    // Prints each action to the console when enabled (debugging)
     [Header("Debug")]
     [SerializeField] private bool logActions;
 
+    // The "Fishing" map's four actions, found in Awake
     private InputAction startAction, castAction, reelAction, confirmAction;
+    // Input routing target; resolved once via ResolveMinigame and reused
     private FishingMinigame cachedMinigame;
 
+    // Fired on each raw action press so other systems (animation, motion controls) can listen
     public event Action StartPressed;
     public event Action CastPressed;
     public event Action ReelPressed;
     public event Action ConfirmPressed;
 
+    /// <summary>Finds the "Fishing" action map and the Start/Cast/Reel/Confirm actions once.</summary>
     private void Awake()
     {
         if (inputActions == null)
@@ -43,6 +51,7 @@ public class FishingInputReader : MonoBehaviour
         confirmAction = map.FindAction("Confirm", true);
     }
 
+    /// <summary>Enables the Fishing map and hooks the action callbacks for this reader's lifetime.</summary>
     private void OnEnable()
     {
         if (startAction == null) return;
@@ -56,6 +65,7 @@ public class FishingInputReader : MonoBehaviour
         inputActions.Enable();
     }
 
+    /// <summary>Unhooks callbacks and disables the Fishing map so nothing fires while inactive.</summary>
     private void OnDisable()
     {
         if (startAction == null) return;
@@ -69,6 +79,10 @@ public class FishingInputReader : MonoBehaviour
         inputActions.Disable();
     }
 
+    /// <summary>
+    /// "Start" action ([E]): starts the minigame only if a trigger was resolved
+    /// and the player is inside it. Fires the StartPressed event for listeners.
+    /// </summary>
     private void OnStart(InputAction.CallbackContext _)
     {
         if (logActions) Debug.Log("[FishingInput] Start");
@@ -86,6 +100,7 @@ public class FishingInputReader : MonoBehaviour
         }
     }
 
+    /// <summary>"Cast" action: forwards to the resolved minigame (valid only in WaitForCast state there).</summary>
     private void OnCast(InputAction.CallbackContext _)
     {
         if (logActions) Debug.Log("[FishingInput] Cast");
@@ -95,6 +110,7 @@ public class FishingInputReader : MonoBehaviour
         if (minigame != null && minigame.IsPlaying) minigame.OnCastInput();
     }
 
+    /// <summary>"Reel" action (button down): counts a reel attempt / cancelled-early reel via the minigame.</summary>
     private void OnReel(InputAction.CallbackContext _)
     {
         if (logActions) Debug.Log("[FishingInput] Reel");
@@ -104,6 +120,7 @@ public class FishingInputReader : MonoBehaviour
         if (minigame != null && minigame.IsPlaying) minigame.OnReelInput();
     }
 
+    /// <summary>"Reel" action released: lets the minigame accept the next press.</summary>
     private void OnReelRelease(InputAction.CallbackContext _)
     {
         if (logActions) Debug.Log("[FishingInput] Reel release");
@@ -112,6 +129,7 @@ public class FishingInputReader : MonoBehaviour
         if (minigame != null) minigame.OnReelRelease();
     }
 
+    /// <summary>"Confirm" action: confirms/dismisses the result screen via the minigame.</summary>
     private void OnConfirm(InputAction.CallbackContext _)
     {
         if (logActions) Debug.Log("[FishingInput] Confirm");
@@ -121,6 +139,10 @@ public class FishingInputReader : MonoBehaviour
         if (minigame != null && minigame.IsPlaying) minigame.OnConfirmInput();
     }
 
+    /// <summary>
+    /// Returns the minigame to route inputs to: first via FishingTrigger.Minigame
+    /// (cached after the first successful lookup), then a scene-wide search.
+    /// </summary>
     private FishingMinigame ResolveMinigame()
     {
         if (cachedMinigame != null) return cachedMinigame;

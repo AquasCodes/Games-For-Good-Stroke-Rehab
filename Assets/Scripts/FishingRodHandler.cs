@@ -9,34 +9,46 @@ using UnityEngine;
 public class FishingRodHandler : MonoBehaviour
 {
     [Header("Rod")]
+    // The rod object inside the barrel; can be left empty (auto-found below)
     [Tooltip("Optional: the rod object inside the barrel. Auto-found in children if not assigned.")]
     [SerializeField] private GameObject rod;
 
+    // Rod's rest position relative to the camera while held (grip pose)
     [Tooltip("Where the rod sits relative to the camera while held.")]
     [SerializeField] private Vector3 heldLocalPosition = new Vector3(0.35f, -0.3f, 0.55f);
+    // Rod's tilt while held: pitch, yaw, roll in degrees
     [Tooltip("Rod tilt while held (pitch, yaw, roll in degrees).")]
     [SerializeField] private Vector3 heldLocalEulerAngles = new Vector3(25f, 0f, 30f);
+    // Extra scale multiplier while held, for rods sized differently than the grip pose
     [Tooltip("Scale the rod is set to while held (barrel rods vary in size).")]
     [SerializeField] private float heldScale = 1f;
 
     [Header("Orientation")]
+    // World direction the player turns to face when the minigame starts (-X = the water)
     [Tooltip("World direction the player turns to face when the minigame starts (normalized).")]
     [SerializeField] private Vector3 lookDirection = new Vector3(-1f, 0f, 0f);
+    // Seconds the smooth turn animation takes
     [Tooltip("Seconds the smooth turn towards the water takes.")]
     [SerializeField] private float faceWaterDuration = 0.5f;
 
+    // Optional scene target to turn towards; overrides lookDirection when set
     [Tooltip("Target in the scene whose position is looked at when the minigame starts. Overrides lookDirection if set.")]
     [SerializeField] private Transform waterLookTarget;
 
-    private Transform cameraTransform;
-    private MouseLook mouseLook;
+    private Transform cameraTransform;   // the first-person camera the rod is parented to
+    private MouseLook mouseLook;         // used to reset the camera pitch after the turn
     private Transform barrelSlot;      // rod's original parent in the barrel
-    private Vector3 barrelLocalPos;
-    private Quaternion barrelLocalRot;
-    private Vector3 barrelLocalScale;
-    private bool rodOut;
-    private Coroutine faceRoutine;
+    private Vector3 barrelLocalPos;      // rod's local position inside the barrel (for PutAway)
+    private Quaternion barrelLocalRot;   // rod's local rotation inside the barrel (for PutAway)
+    private Vector3 barrelLocalScale;    // rod's local scale inside the barrel (for PutAway)
+    private bool rodOut;                 // true while the rod is parented to the camera
+    private Coroutine faceRoutine;       // the running FaceWater turn coroutine, if any
 
+    /// <summary>
+    /// Resolves references once: finds the rod (Inspector field, first child, or any
+    /// child named "rod"), locates the player camera via MouseLook, then snapshots
+    /// the rod's barrel pose so PutAway can restore it later.
+    /// </summary>
     private void Start()
     {
         if (rod == null)
@@ -72,6 +84,7 @@ public class FishingRodHandler : MonoBehaviour
             Debug.LogWarning("[FishingRodHandler] No rod assigned and none found as a child of " + name + ". Rod pickup disabled.");
         }
 
+        // Camera the rod is held by: MouseLook's transform (the first-person camera)
         GameObject player = GameObject.FindGameObjectWithTag("Player");
         if (player != null)
         {
@@ -93,6 +106,10 @@ public class FishingRodHandler : MonoBehaviour
         CacheBarrelPose();
     }
 
+    /// <summary>
+    /// Stores the rod's parent, position, rotation, and scale as currently seen in
+    /// the barrel, so the rod can be returned to this exact pose by PutAway.
+    /// </summary>
     private void CacheBarrelPose()
     {
         if (rod == null) return;
@@ -102,6 +119,10 @@ public class FishingRodHandler : MonoBehaviour
         barrelLocalScale = rod.transform.localScale;
     }
 
+    /// <summary>
+    /// Attaches the rod to the player camera at the held pose (heldLocalPosition/
+    /// EulerAngles/Scale). Called by FishingTrigger when the minigame starts.
+    /// </summary>
     public void PickUp()
     {
         if (rod == null || cameraTransform == null) return;
@@ -115,11 +136,13 @@ public class FishingRodHandler : MonoBehaviour
         rodOut = true;
     }
 
+    /// <summary>
+    /// Re-parents the rod back to the barrel and restores its original pose cached
+    /// by CacheBarrelPose. Called by FishingTrigger when the minigame ends.
+    /// </summary>
     public void PutAway()
     {
         if (rod == null) return;
-
-        // Return to the exact spot it occupied in the barrel
 
         // Return to the exact spot it occupied in the barrel
         if (barrelSlot != null)
@@ -132,6 +155,11 @@ public class FishingRodHandler : MonoBehaviour
         rodOut = false;
     }
 
+    /// <summary>
+    /// Starts the smooth turn coroutine that rotates the player body towards the
+    /// water (waterLookTarget if set, otherwise lookDirection, default -X).
+    /// Pitch is levelled at the end so the view faces the water.
+    /// </summary>
     public void FaceWater()
     {
         GameObject player = GameObject.FindGameObjectWithTag("Player");
@@ -141,6 +169,10 @@ public class FishingRodHandler : MonoBehaviour
         faceRoutine = StartCoroutine(FaceWaterRoutine(player.transform));
     }
 
+    /// <summary>
+    /// Slerps the player's rotation towards the water direction over
+    /// faceWaterDuration with an ease, then resets camera pitch via MouseLook.
+    /// </summary>
     private IEnumerator FaceWaterRoutine(Transform player)
     {
         // Direction to face: the target (if set) or the configured world direction (-X by default)
@@ -171,5 +203,6 @@ public class FishingRodHandler : MonoBehaviour
         faceRoutine = null;
     }
 
+    /// <summary>True while the rod is parented to the camera (in the player's hands).</summary>
     public bool RodOut => rodOut;
 }

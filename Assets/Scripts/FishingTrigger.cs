@@ -1,25 +1,40 @@
 using UnityEngine;
 using UnityEngine.UI;
 
+/// <summary>
+/// Trigger zone for a fishing spot. Shows the "Press [E] to start fishing" prompt
+/// while the player is inside and acts as the bridge between the FishingMinigame
+/// events and the FishingRodHandler (rod pickup, camera orientation).
+/// Attach to the trigger collider object.
+/// </summary>
 public class FishingTrigger : MonoBehaviour
 {
     [Header("Minigame")]
+    // The minigame this spot starts; auto-found in the scene if left empty
     [SerializeField] private FishingMinigame minigame;
 
+    // Prompt panel shown while the player stands in the trigger area (auto-built if empty)
     [Header("UI")]
     [Tooltip("Panel shown while the player stands in the trigger area.")]
     [SerializeField] private GameObject promptPanel;
 
+    // Handles rod pickup/return and turning to the water (auto-found in scene)
     [Header("Rod & Camera")]
     [Tooltip("Handles rod pickup and facing the water. Auto-found on this object if not assigned.")]
     [SerializeField] private FishingRodHandler rodHandler;
 
-    private Text promptText;
-    private bool playerInside;
+    private Text promptText;     // label inside the auto-built prompt panel (runtime only)
+    private bool playerInside;   // true while the player is standing in the trigger
 
     public FishingMinigame Minigame => minigame;
     public bool PlayerInside => playerInside;
 
+    /// <summary>
+    /// Resolves unassigned references in this order: minigame (scene search),
+    /// rod handler (this object, then any object in the scene), prompt panel
+    /// (built at runtime if missing). Subscribes to the minigame's Started/Ended
+    /// events to drive the rod and prompt.
+    /// </summary>
     private void Start()
     {
         if (minigame == null)
@@ -54,6 +69,7 @@ public class FishingTrigger : MonoBehaviour
         }
     }
 
+    /// <summary>Unsubscribes from the minigame events so no calls leak to destroyed objects.</summary>
     private void OnDestroy()
     {
         if (minigame != null)
@@ -63,6 +79,10 @@ public class FishingTrigger : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Minigame start: hides the prompt, turns the player to face the water
+    /// (FaceWater), and takes the rod out of the barrel (PickUp).
+    /// </summary>
     private void OnMinigameStarted()
     {
         if (promptPanel != null)
@@ -77,6 +97,10 @@ public class FishingTrigger : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Minigame end: returns the rod to the barrel (PutAway) and, if the player
+    /// is still inside the trigger, shows the prompt again.
+    /// </summary>
     private void OnMinigameEnded()
     {
         if (rodHandler != null)
@@ -90,6 +114,10 @@ public class FishingTrigger : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Builds the fallback prompt UI at runtime (screen-space canvas with a
+    /// centered label) when no promptPanel is assigned in the Inspector.
+    /// </summary>
     private void BuildDefaultPrompt()
     {
         GameObject canvasGo = new GameObject("FishingPromptUI");
@@ -120,6 +148,7 @@ public class FishingTrigger : MonoBehaviour
         canvasGo.SetActive(false);
     }
 
+    /// <summary>Player entered the fishing spot: marks them inside, shows the prompt while the minigame is idle.</summary>
     private void OnTriggerEnter(Collider other)
     {
         if (!other.CompareTag("Player")) return;
@@ -131,6 +160,11 @@ public class FishingTrigger : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Player left the fishing spot: hides the prompt and cancels an in-progress
+    /// minigame. Walking away cancels the fishing session; the rod is put back in
+    /// the barrel via the minigame's Ended event.
+    /// </summary>
     private void OnTriggerExit(Collider other)
     {
         if (!other.CompareTag("Player")) return;
