@@ -271,6 +271,17 @@ public class FishingMinigame : MonoBehaviour
         EndMinigame();
     }
 
+    /// <summary>
+    /// Force-ends the minigame from any state (e.g. the player walked out of
+    /// the trigger area). Fires Ended so external systems (rod, movement) reset.
+    /// </summary>
+    public void CancelMinigame()
+    {
+        if (state == State.Idle || state == State.Result) return;
+
+        EndMinigame();
+    }
+
     #endregion
 
     #region Input wiring (call these from FishingInputReader, UI buttons, or tests)

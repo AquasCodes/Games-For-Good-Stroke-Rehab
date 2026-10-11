@@ -10,6 +10,10 @@ public class FishingTrigger : MonoBehaviour
     [Tooltip("Panel shown while the player stands in the trigger area.")]
     [SerializeField] private GameObject promptPanel;
 
+    [Header("Rod & Camera")]
+    [Tooltip("Handles rod pickup and facing the water. Auto-found on this object if not assigned.")]
+    [SerializeField] private FishingRodHandler rodHandler;
+
     private Text promptText;
     private bool playerInside;
 
@@ -23,10 +27,21 @@ public class FishingTrigger : MonoBehaviour
             minigame = FindAnyObjectByType<FishingMinigame>();
         }
 
+        if (rodHandler == null)
+        {
+            rodHandler = GetComponent<FishingRodHandler>();
+        }
+
+        // The handler usually lives on the barrel object; search the whole scene
+        if (rodHandler == null)
+        {
+            rodHandler = FindAnyObjectByType<FishingRodHandler>();
+        }
+
         if (minigame != null)
         {
-            minigame.Ended += OnMinigameEnded;
             minigame.Started += OnMinigameStarted;
+            minigame.Ended += OnMinigameEnded;
         }
 
         if (promptPanel == null)
@@ -43,6 +58,7 @@ public class FishingTrigger : MonoBehaviour
     {
         if (minigame != null)
         {
+            minigame.Started -= OnMinigameStarted;
             minigame.Ended -= OnMinigameEnded;
         }
     }
@@ -53,10 +69,21 @@ public class FishingTrigger : MonoBehaviour
         {
             promptPanel.SetActive(false);
         }
+
+        if (rodHandler != null)
+        {
+            rodHandler.FaceWater();
+            rodHandler.PickUp();
+        }
     }
 
     private void OnMinigameEnded()
     {
+        if (rodHandler != null)
+        {
+            rodHandler.PutAway();
+        }
+
         if (playerInside && promptPanel != null)
         {
             promptPanel.SetActive(true);
@@ -112,6 +139,13 @@ public class FishingTrigger : MonoBehaviour
         if (promptPanel != null)
         {
             promptPanel.SetActive(false);
+        }
+
+        // Walking away cancels the fishing session; the rod is put back in the
+        // barrel via the minigame's Ended event.
+        if (minigame != null && minigame.IsPlaying)
+        {
+            minigame.CancelMinigame();
         }
     }
 }
