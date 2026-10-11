@@ -24,7 +24,9 @@ public class FastTravelManager : MonoBehaviour
     /// <summary>
     /// Sets up the singleton: first instance detaches from the CableCar prefab
     /// (DontDestroyOnLoad only works on root objects) so its coroutines survive
-    /// scene loads; duplicates destroy themselves.
+    /// scene loads; later duplicates stay alive as proxies that forward
+    /// TravelToScene calls to the real instance (their scene's buttons are
+    /// wired to them).
     /// </summary>
     private void Awake()
     {
@@ -38,10 +40,6 @@ public class FastTravelManager : MonoBehaviour
             transform.SetParent(null);
             DontDestroyOnLoad(gameObject);
             CreateFadeOverlay();
-        }
-        else
-        {
-            Destroy(gameObject);
         }
     }
 
@@ -78,9 +76,16 @@ public class FastTravelManager : MonoBehaviour
     /// <summary>
     /// Entry point used by cable car map buttons: fades out, loads the scene, fades in.
     /// Safe to call from UI Button OnClick with the exact target scene name.
+    /// Duplicates forward the call to the persistent instance.
     /// </summary>
     public void TravelToScene(string sceneName)
     {
+        if (Instance != null && Instance != this)
+        {
+            Instance.TravelToScene(sceneName);
+            return;
+        }
+
         StartCoroutine(LoadSceneRoutine(sceneName));
     }
 
