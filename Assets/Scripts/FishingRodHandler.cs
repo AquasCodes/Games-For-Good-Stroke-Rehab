@@ -24,9 +24,9 @@ public class FishingRodHandler : MonoBehaviour
     [SerializeField] private float heldScale = 1f;
 
     [Header("Orientation")]
-    // World direction the player turns to face when the minigame starts (-X = the water)
+    // World direction the player turns to face when the minigame starts (diagonal between +X and +Z = the water)
     [Tooltip("World direction the player turns to face when the minigame starts (normalized).")]
-    [SerializeField] private Vector3 lookDirection = new Vector3(-1f, 0f, 0f);
+    [SerializeField] private Vector3 lookDirection = new Vector3(0.7071f, 0f, 0.7071f);
     // Seconds the smooth turn animation takes
     [Tooltip("Seconds the smooth turn towards the water takes.")]
     [SerializeField] private float faceWaterDuration = 0.5f;
@@ -175,7 +175,7 @@ public class FishingRodHandler : MonoBehaviour
     /// </summary>
     private IEnumerator FaceWaterRoutine(Transform player)
     {
-        // Direction to face: the target (if set) or the configured world direction (-X by default)
+        // Direction to face: the target (if set) or the configured world direction (diagonal +X/+Z by default)
         Vector3 targetForward = lookDirection;
         if (waterLookTarget != null)
         {
@@ -198,8 +198,8 @@ public class FishingRodHandler : MonoBehaviour
         }
         player.rotation = endRot;
 
-        // Reset camera pitch so the view is level with the water
-        if (mouseLook != null) mouseLook.ResetPitch();
+        // Left intentionally untouched: camera pitch stays under MouseLook control
+        // during and after the turn, so the player keeps looking up/down freely.
         faceRoutine = null;
     }
 
