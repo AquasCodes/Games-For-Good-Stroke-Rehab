@@ -53,22 +53,18 @@ public class UserBodyInterface : MonoBehaviour
     private static GameObject SearchLimbRecursive(string limbName, GameObject currentLimb)
     {
         // Return this limb if name ends with search key
+        // if (currentLimb.name.EndsWith(limbName)) Debug.Log(currentLimb);
         if (currentLimb.name.EndsWith(limbName)) return currentLimb;
         
         // Recursively search all children
         foreach (Transform childTransform in currentLimb.transform)
         {
             var child = childTransform.gameObject;
-            SearchLimbRecursive(limbName, child);
+            var result = SearchLimbRecursive(limbName, child);
+            if (result) return result;
         }
 
         // Return null if no limb with that name exists
         return null;
-    }
-
-    void Update()
-    {
-        var headObject = GetLimb("Head");
-        Debug.Log(headObject);
     }
 }
