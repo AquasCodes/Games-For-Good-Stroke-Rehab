@@ -259,6 +259,10 @@ public class SwimmingFish : MonoBehaviour
         if (phaseRoutine != null) StopCoroutine(phaseRoutine);
         state = State.Reeling;
 
+        // Aim at the far end of the rod FIRST, so the fish travels to the
+        // correct end rather than the stale scene-load marker position.
+        area.RefreshRodTipToFarEnd();
+
         // Unparent so the fish moves in world space up the line
         transform.SetParent(null, true);
 

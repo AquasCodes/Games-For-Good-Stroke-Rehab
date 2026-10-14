@@ -60,6 +60,9 @@ public class FishSwimmingArea : MonoBehaviour
     [SerializeField] private Transform rodTip;
 
     private Transform rodRoot;              // the rod object itself (for live tip refresh)
+    private Vector3 rodEndLocalA;           // cached mesh end (rod-local space) for live tip re-pick
+    private Vector3 rodEndLocalB;           // cached mesh end (rod-local space) for live tip re-pick
+    private bool hasRodMeshEnds;            // whether rodEndLocalA/B are valid
     // Bob amplitude while the bobber floats on the water
     [Tooltip("How far the bobber bobs up and down while floating after landing.")]
     [SerializeField] private float floatBobAmplitude = 0.05f;
@@ -153,6 +156,12 @@ public class FishSwimmingArea : MonoBehaviour
         }
         rodRoot = rod;
 
+        // Cache both mesh end points (used at catch time to re-pick the far end)
+        if (TryGetRodMeshEnds(rod, out rodEndLocalA, out rodEndLocalB))
+        {
+            hasRodMeshEnds = true;
+        }
+
         // Prefer a child explicitly named like a tip (set up in the model)
         foreach (Transform child in rod.GetComponentsInChildren<Transform>(true))
         {
@@ -163,11 +172,18 @@ public class FishSwimmingArea : MonoBehaviour
             }
         }
 
-        // No named tip: find the mesh end farthest from the player and mark it
-        // with a child transform so it follows the rod when it is held.
-        Vector3 localTip;
-        if (TryGetRodMeshTipLocal(rod, out localTip))
+        // No named tip: resolve the rod mesh's two end points once, cache them,
+        // and create a marker child at the end farthest from the player. The
+        // cached ends also let RefreshRodTipToFarEnd re-pick correctly at
+        // catch time (the marker alone can't be flipped).
+        if (hasRodMeshEnds)
         {
+            Vector3 playerPos = GetPlayerPos();
+            Vector3 worldA = rod.TransformPoint(rodEndLocalA);
+            Vector3 worldB = rod.TransformPoint(rodEndLocalB);
+            Vector3 localTip = (playerPos - worldA).sqrMagnitude >= (playerPos - worldB).sqrMagnitude
+                ? rodEndLocalA : rodEndLocalB;
+
             GameObject tipGo = new GameObject("Tip");
             tipGo.transform.SetParent(rod, false);
             tipGo.transform.localPosition = localTip;
@@ -189,12 +205,13 @@ public class FishSwimmingArea : MonoBehaviour
     }
 
     /// <summary>
-    /// Finds the rod's local-space tip point: the end of its longest mesh axis,
-    /// oriented away from the player. Returns false when no mesh is available.
+    /// Finds the rod mesh's two end points (rod-local space) along its longest
+    /// axis. Returns false when no mesh is available.
     /// </summary>
-    private bool TryGetRodMeshTipLocal(Transform rod, out Vector3 localTip)
+    private bool TryGetRodMeshEnds(Transform rod, out Vector3 endALocal, out Vector3 endBLocal)
     {
-        localTip = Vector3.zero;
+        endALocal = Vector3.zero;
+        endBLocal = Vector3.zero;
 
         Renderer rend = rod.GetComponentInChildren<Renderer>();
         if (rend == null) return false;
@@ -213,59 +230,67 @@ public class FishSwimmingArea : MonoBehaviour
         if (size.y >= size.x && size.y >= size.z) axis = 1;
         else if (size.z >= size.x && size.z >= size.y) axis = 2;
 
-        // Both ends of that axis, converted to world through the mesh's transform
-        Transform meshT = rend.transform;
+        // Both ends of that axis, in the mesh transform's local space
         Vector3 endA = meshBounds.center;
         Vector3 endB = meshBounds.center;
         endA[axis] += meshBounds.extents[axis];
         endB[axis] -= meshBounds.extents[axis];
-        Vector3 worldA = meshT.TransformPoint(endA);
-        Vector3 worldB = meshT.TransformPoint(endB);
 
-        // Pick which end of the mesh is the tip (farther from the player)
-        Vector3 playerPos = GetPlayerPos();
-        float distA = (playerPos - worldA).sqrMagnitude;
-        float distB = (playerPos - worldB).sqrMagnitude;
-        Vector3 worldTip = distB > distA ? worldB : worldA;
-
-        // Back into the rod's local space so the marker child follows the rod
-        localTip = rod.InverseTransformPoint(worldTip);
+        // Convert to the rod root's local space so we can re-evaluate later
+        Transform meshT = rend.transform;
+        endALocal = rod.InverseTransformPoint(meshT.TransformPoint(endA));
+        endBLocal = rod.InverseTransformPoint(meshT.TransformPoint(endB));
         return true;
     }
 
     /// <summary>
-    /// Called at catch time: moves the tip marker to the rod point FARTHEST
-    /// from the camera right now (live, from the rod's world bounds), so the
-    /// caught fish always lands on the far end of the rod. No-op without a rod.
+    /// Called at catch time: moves the tip marker to the rod mesh end FARTHEST
+    /// from the camera right now (using the cached exact mesh end points), so
+    /// the caught fish always lands on the far end of the rod.
     /// </summary>
     public void RefreshRodTipToFarEnd()
     {
         if (rodRoot == null) return;
 
-        Renderer rend = rodRoot.GetComponentInChildren<Renderer>();
         Camera cam = Camera.main;
-        if (rend == null || cam == null) return;
+        if (cam == null) return;
 
-        // The rod's world AABB corners; the one farthest from the camera is the far end
-        Bounds b = rend.bounds;
-        Vector3 best = b.center;
-        float bestSqr = -1f;
-        for (int i = 0; i < 8; i++)
+        // Exact mesh end points cached at start, lifted to world with the rod's
+        // current pose (which may be held at the camera);
+        // falls back to the world AABB far corner when no mesh was found.
+        Vector3 best;
+        if (hasRodMeshEnds)
         {
-            Vector3 corner = b.center;
-            corner.x += ((i & 1) == 0 ? -1f : 1f) * b.extents.x;
-            corner.y += ((i & 2) == 0 ? -1f : 1f) * b.extents.y;
-            corner.z += ((i & 4) == 0 ? -1f : 1f) * b.extents.z;
-            float d = (corner - cam.transform.position).sqrMagnitude;
-            if (d > bestSqr)
+            Vector3 worldA = rodRoot.TransformPoint(rodEndLocalA);
+            Vector3 worldB = rodRoot.TransformPoint(rodEndLocalB);
+            best = (cam.transform.position - worldA).sqrMagnitude >=
+                   (cam.transform.position - worldB).sqrMagnitude ? worldA : worldB;
+        }
+        else
+        {
+            Renderer rend = rodRoot.GetComponentInChildren<Renderer>();
+            if (rend == null) return;
+
+            Bounds b = rend.bounds;
+            best = b.center;
+            float bestSqr = -1f;
+            for (int i = 0; i < 8; i++)
             {
-                bestSqr = d;
-                best = corner;
+                Vector3 corner = b.center;
+                corner.x += ((i & 1) == 0 ? -1f : 1f) * b.extents.x;
+                corner.y += ((i & 2) == 0 ? -1f : 1f) * b.extents.y;
+                corner.z += ((i & 4) == 0 ? -1f : 1f) * b.extents.z;
+                float d = (corner - cam.transform.position).sqrMagnitude;
+                if (d > bestSqr)
+                {
+                    bestSqr = d;
+                    best = corner;
+                }
             }
         }
 
         // Ensure the tip marker is a child of the rod (create it if the rod
-        // itself was used as the tip), then move it to the far corner.
+        // itself was used as the tip), then move it to the far end.
         if (rodTip == null || rodTip == rodRoot || rodTip.parent != rodRoot)
         {
             GameObject tipGo = new GameObject("Tip");
