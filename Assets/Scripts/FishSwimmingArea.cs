@@ -64,6 +64,8 @@ public class FishSwimmingArea : MonoBehaviour
     // Rod tip the cast flies from (falls back to the rod, then the player camera)
     [Tooltip("Rod tip the cast flies from. Auto-found via the FishingRodHandler's rod if empty.")]
     [SerializeField] private Transform rodTip;
+
+    private Transform rodRoot;              // the rod object itself (for live tip refresh)
     // Bob amplitude while the bobber floats on the water
     [Tooltip("How far the bobber bobs up and down while floating after landing.")]
     [SerializeField] private float floatBobAmplitude = 0.05f;
@@ -85,6 +87,7 @@ public class FishSwimmingArea : MonoBehaviour
     private Coroutine castRoutine;          // running cast flight coroutine, if any
     private Coroutine floatRoutine;         // running floating-bob coroutine, if any
     private bool bobberVisible;             // true while the bobber is landed and floating
+    private bool sessionOver;               // true once the minigame has ended (confirm/timeout/cancel)
 
     private void Awake()
     {
@@ -138,45 +141,152 @@ public class FishSwimmingArea : MonoBehaviour
         SpawnFish();
     }
 
-    /// <summary>Finds the rod tip the cast launches from: explicit override, a child named "Tip", or the rod from the FishingRodHandler.</summary>
+    /// <summary>
+    /// Finds the rod tip the cast launches from: explicit override, a child
+    /// named "Tip", or the end of the rod's mesh (farthest from the player),
+    /// auto-marked with a child transform for later reuse.
+    /// </summary>
     private void ResolveRodTip()
     {
         if (rodTip != null) return;
 
         FishingRodHandler handler = FindAnyObjectByType<FishingRodHandler>();
         Transform rod = handler != null ? handler.RodTransform : null;
-
-        if (rod != null)
+        if (rod == null)
         {
-            // Prefer a child explicitly named like a tip (highest child as fallback)
-            Transform best = null;
-            foreach (Transform child in rod.GetComponentsInChildren<Transform>())
-            {
-                if (child == rod) continue;
-                if (child.name.ToLower().Contains("tip"))
-                {
-                    best = child;
-                    break;
-                }
-            }
-            if (best == null)
-            {
-                foreach (Transform child in rod)
-                {
-                    if (best == null || child.position.y > best.position.y)
-                    {
-                        best = child;
-                    }
-                }
-            }
+            rodTip = null; // fallback: casts use the camera front instead
+            return;
+        }
+        rodRoot = rod;
 
-            rodTip = best != null ? best : rod;
+        // Prefer a child explicitly named like a tip (set up in the model)
+        foreach (Transform child in rod.GetComponentsInChildren<Transform>(true))
+        {
+            if (child != rod && child.name.ToLower().Contains("tip"))
+            {
+                rodTip = child;
+                return;
+            }
+        }
+
+        // No named tip: find the mesh end farthest from the player and mark it
+        // with a child transform so it follows the rod when it is held.
+        Vector3 localTip;
+        if (TryGetRodMeshTipLocal(rod, out localTip))
+        {
+            GameObject tipGo = new GameObject("Tip");
+            tipGo.transform.SetParent(rod, false);
+            tipGo.transform.localPosition = localTip;
+            rodTip = tipGo.transform;
         }
         else
         {
-            // No rod anywhere: fall back to the player camera position
-            rodTip = null;
+            // Fallback: highest child of the rod (better than the pivot for most rods)
+            Transform best = null;
+            foreach (Transform child in rod)
+            {
+                if (best == null || child.position.y > best.position.y)
+                {
+                    best = child;
+                }
+            }
+            rodTip = best != null ? best : rod;
         }
+    }
+
+    /// <summary>
+    /// Finds the rod's local-space tip point: the end of its longest mesh axis,
+    /// oriented away from the player. Returns false when no mesh is available.
+    /// </summary>
+    private bool TryGetRodMeshTipLocal(Transform rod, out Vector3 localTip)
+    {
+        localTip = Vector3.zero;
+
+        Renderer rend = rod.GetComponentInChildren<Renderer>();
+        if (rend == null) return false;
+
+        Mesh mesh = null;
+        MeshFilter mf = rend.GetComponent<MeshFilter>();
+        if (mf != null) mesh = mf.sharedMesh;
+        SkinnedMeshRenderer smr = rend as SkinnedMeshRenderer;
+        if (smr != null && smr.sharedMesh != null) mesh = smr.sharedMesh;
+        if (mesh == null) return false;
+
+        // Longest axis of the rod mesh (local space) = its length
+        Bounds meshBounds = mesh.bounds;
+        Vector3 size = meshBounds.size;
+        int axis = 0;
+        if (size.y >= size.x && size.y >= size.z) axis = 1;
+        else if (size.z >= size.x && size.z >= size.y) axis = 2;
+
+        // Both ends of that axis, converted to world through the mesh's transform
+        Transform meshT = rend.transform;
+        Vector3 endA = meshBounds.center;
+        Vector3 endB = meshBounds.center;
+        endA[axis] += meshBounds.extents[axis];
+        endB[axis] -= meshBounds.extents[axis];
+        Vector3 worldA = meshT.TransformPoint(endA);
+        Vector3 worldB = meshT.TransformPoint(endB);
+
+        // Pick which end of the mesh is the tip (farther from the player)
+        Vector3 playerPos = GetPlayerPos();
+        float distA = (playerPos - worldA).sqrMagnitude;
+        float distB = (playerPos - worldB).sqrMagnitude;
+        Vector3 worldTip = distB > distA ? worldB : worldA;
+
+        // Back into the rod's local space so the marker child follows the rod
+        localTip = rod.InverseTransformPoint(worldTip);
+        return true;
+    }
+
+    /// <summary>
+    /// Called at catch time: moves the tip marker to the rod point FARTHEST
+    /// from the camera right now (live, from the rod's world bounds), so the
+    /// caught fish always lands on the far end of the rod. No-op without a rod.
+    /// </summary>
+    public void RefreshRodTipToFarEnd()
+    {
+        if (rodRoot == null) return;
+
+        Renderer rend = rodRoot.GetComponentInChildren<Renderer>();
+        Camera cam = Camera.main;
+        if (rend == null || cam == null) return;
+
+        // The rod's world AABB corners; the one farthest from the camera is the far end
+        Bounds b = rend.bounds;
+        Vector3 best = b.center;
+        float bestSqr = -1f;
+        for (int i = 0; i < 8; i++)
+        {
+            Vector3 corner = b.center;
+            corner.x += ((i & 1) == 0 ? -1f : 1f) * b.extents.x;
+            corner.y += ((i & 2) == 0 ? -1f : 1f) * b.extents.y;
+            corner.z += ((i & 4) == 0 ? -1f : 1f) * b.extents.z;
+            float d = (corner - cam.transform.position).sqrMagnitude;
+            if (d > bestSqr)
+            {
+                bestSqr = d;
+                best = corner;
+            }
+        }
+
+        // Ensure the tip marker is a child of the rod (create it if the rod
+        // itself was used as the tip), then move it to the far corner.
+        if (rodTip == null || rodTip == rodRoot || rodTip.parent != rodRoot)
+        {
+            GameObject tipGo = new GameObject("Tip");
+            tipGo.transform.SetParent(rodRoot, false);
+            rodTip = tipGo.transform;
+        }
+        rodTip.position = best;
+    }
+
+    /// <summary>Player position for tip orientation checks (camera, then tag, then zero).</summary>
+    private Vector3 GetPlayerPos()
+    {
+        if (Camera.main != null) return Camera.main.transform.position;
+        GameObject player = GameObject.FindGameObjectWithTag("Player");
+        return player != null ? player.transform.position : Vector3.zero;
     }
 
     /// <summary>World position the cast launches from: rod tip, or camera if no rod was found.</summary>
@@ -218,6 +328,7 @@ public class FishSwimmingArea : MonoBehaviour
     /// <summary>Minigame begins with the rod in hand: show the bobber waiting on the rod tip.</summary>
     private void OnMinigameStarted()
     {
+        sessionOver = false;
         if (bobber == null) return;
         ResetBobberToHome();
         bobber.gameObject.SetActive(true);
@@ -422,6 +533,11 @@ public class FishSwimmingArea : MonoBehaviour
     public Transform Bobber => bobber;
     public float HookSwimSpeed => hookSwimSpeed;
     public float ApproachSpeed => approachSpeed;
+    /// <summary>The rod tip transform the caught fish travels to; null when no rod was found.</summary>
+    public Transform RodTip => rodTip;
+
+    /// <summary>True once the minigame ended - the caught fish may release itself.</summary>
+    public bool IsSessionOver => sessionOver;
     public float CatchReelDuration => catchReelDuration;
     public Vector3 CaughtShowOffset => caughtShowOffset;
     public float CaughtShowDuration => caughtShowDuration;
@@ -452,10 +568,17 @@ public class FishSwimmingArea : MonoBehaviour
         fishRef.HookToBobber();
     }
 
-    /// <summary>Catch success: the fish reels up the line and is shown to the player.</summary>
+    /// <summary>Catch success: hide the bobber (line pulled in) and send the fish up to the rod tip.</summary>
     private void OnFishCaught(string fishName)
     {
         if (activeFish == null) return;
+
+        sessionOver = false;
+        if (bobber != null)
+        {
+            ResetBobberToHome();
+            bobber.gameObject.SetActive(false);
+        }
         activeFish.ReelUp();
     }
 
@@ -470,9 +593,15 @@ public class FishSwimmingArea : MonoBehaviour
         ReleaseActiveFish();
     }
 
-    /// <summary>Minigame over: pull the line in (bobber back on the rod, then hidden), release fish, respawn the caught one.</summary>
+    /// <summary>
+    /// Minigame over (confirm, result timeout, or cancel): hide the bobber. A
+    /// caught fish is allowed to finish travelling and dangles at the rod tip
+    /// until this point, then is consumed; escaped fish flee as usual.
+    /// </summary>
     private void OnMinigameEnded()
     {
+        sessionOver = true;
+
         if (bobber != null)
         {
             ResetBobberToHome();
@@ -481,41 +610,59 @@ public class FishSwimmingArea : MonoBehaviour
 
         if (activeFish != null)
         {
-            activeFish.StopShowing();
+            if (activeFish.WasCaught)
+            {
+                // Already displayed: consume now. Still traveling: let it arrive;
+                // its display routine sees sessionOver and releases itself.
+                if (activeFish.IsShown)
+                {
+                    ConsumeCaughtFish();
+                    activeFish = null;
+                }
+            }
+            else
+            {
+                activeFish.StopShowing();
+                ReleaseActiveFish();
+            }
         }
-        ReleaseActiveFish();
     }
 
-    /// <summary>Detaches the active fish and sends it back to wander; respawns a replacement if a catch consumed it.</summary>
+    /// <summary>Detaches the active fish; a caught fish is destroyed+replaced, an escaped one swims back.</summary>
     private void ReleaseActiveFish()
     {
         if (activeFish == null) return;
 
-        bool consumed = activeFish.WasCaught;
-        activeFish.FleeBackToArea();
-        activeFish = null;
-
-        if (consumed)
+        if (activeFish.WasCaught)
         {
-            // A caught fish is gone; top the area back up so it stays lively
-            if (fishPool != null && fishPool.Length > 0)
-            {
-                SpawnOneFish(fishPool[Random.Range(0, fishPool.Length)]);
-            }
+            ConsumeCaughtFish();
+        }
+        else
+        {
+            activeFish.FleeBackToArea();
+        }
+        activeFish = null;
+    }
+
+    /// <summary>Removes the caught fish from the area (destroyed) and spawns a fresh one to keep the count up.</summary>
+    private void ConsumeCaughtFish()
+    {
+        fish.Remove(activeFish);
+        Destroy(activeFish.gameObject);
+
+        if (fishPool != null && fishPool.Length > 0)
+        {
+            SpawnOneFish(fishPool[Random.Range(0, fishPool.Length)]);
         }
     }
 
-    /// <summary>Called by a fish when it finishes being shown after a catch, so it stops being referenced.</summary>
+    /// <summary>Called by a fish when it finishes being shown after a catch - it is consumed and replaced.</summary>
     public void NotifyShownFinished(SwimmingFish fishRef)
     {
         if (fishRef == activeFish)
         {
-            fishRef.FleeBackToArea();
+            ConsumeCaughtFish();
             activeFish = null;
-            if (fishPool != null && fishPool.Length > 0)
-            {
-                SpawnOneFish(fishPool[Random.Range(0, fishPool.Length)]);
-            }
         }
     }
 }

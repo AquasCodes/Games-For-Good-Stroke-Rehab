@@ -30,8 +30,8 @@ public class SwimmingFish : MonoBehaviour
     private bool wasCaught;               // consumed by a successful catch
     private Coroutine phaseRoutine;       // running seek/reel/show coroutine
     private Transform visual;             // the model root that gets wiggled
-    private Quaternion hookParentRot;     // bobber-relative rotation while hooked
     private Transform hookParent;
+    private Quaternion hookRotationBase;  // world-space facing when attached (bobber/rod tip)
     private float danglePhase;            // accumulated time for the dangle wiggle
     private float interestTimer;          // seconds left until the curious fish commits to the bobber
 
@@ -42,11 +42,14 @@ public class SwimmingFish : MonoBehaviour
     // Pendulum swing and struggle wiggle (degrees) while hooked
     private const float hookSwingDegrees = 12f;
     private const float hookWiggleDegrees = 6f;
+    // Travel speed of a caught fish being reeled toward the rod tip
+    private const float reelTravelSpeed = 4f;
     // Seconds before the beeline during which the fish swims straight to the bobber
     private const float interestBuffer = 2f;
 
     public bool IsWandering => state == State.Wander;
     public bool WasCaught => wasCaught;
+    public bool IsShown => state == State.Shown;
     public Fish Species => species;
 
     /// <summary>Wires up the fish with its area and species; must be called before any behavior starts.</summary>
@@ -192,30 +195,40 @@ public class SwimmingFish : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Attaches to an anchor WITHOUT parenting: parenting to the rod would let
+    /// its non-uniform hierarchy scale warp the fish. Instead the fish stays in
+    /// world space and tracks the anchor each frame in the dangle routine.
+    /// </summary>
+    private void AttachToAnchor(Transform anchor)
+    {
+        // Make sure we are not parented to anything (bobber/rod) that could warp us
+        if (transform.parent != null)
+        {
+            transform.SetParent(null, true);
+        }
+        hookParent = anchor;
+
+        Vector3 outward = transform.position - anchor.position;
+        outward.y = 0f;
+        if (outward.sqrMagnitude < 0.01f)
+        {
+            outward = transform.forward;
+            outward.y = 0f;
+        }
+        hookRotationBase = Quaternion.LookRotation(outward.normalized, Vector3.up);
+    }
+
     /// <summary>Attaches to the bobber; the fish hangs just under it, like a hooked fish on a line.</summary>
     public void HookToBobber()
     {
         state = State.Hooked;
-        hookParent = area.Bobber;
         danglePhase = 0f;
-        if (hookParent != null)
-        {
-            transform.SetParent(hookParent, true);
-            // Hang below the bobber, facing outward horizontally
-            transform.localPosition = new Vector3(0f, -hookAttachDepth, 0f);
-            Vector3 outward = transform.position - hookParent.position;
-            outward.y = 0f;
-            if (outward.sqrMagnitude < 0.01f)
-            {
-                outward = transform.forward; // keep current heading if dead center
-                outward.y = 0f;
-            }
-            hookParentRot = Quaternion.Inverse(hookParent.rotation) * Quaternion.LookRotation(outward.normalized, Vector3.up);
-        }
+        AttachToAnchor(area.Bobber);
         StartDangle();
     }
 
-    /// <summary>Pendulum swing below the bobber so it looks hooked, not circling.</summary>
+    /// <summary>Pendulum swing below the anchor so it looks hooked, not circling.</summary>
     private void StartDangle()
     {
         if (phaseRoutine != null) StopCoroutine(phaseRoutine);
@@ -224,15 +237,18 @@ public class SwimmingFish : MonoBehaviour
 
     private IEnumerator DangleRoutine()
     {
-        while (state == State.Hooked)
+        while (state == State.Hooked || state == State.Shown)
         {
             danglePhase += Time.deltaTime;
             if (hookParent != null)
             {
-                // Swing like a pendulum from the line, plus a small body struggle
+                // World-space tracking: hang straight down from the anchor and
+                // swing like a pendulum, plus a small body struggle.
+                // (No parenting, so no hierarchy scale can warp the fish.)
                 float swing = Mathf.Sin(danglePhase * 2.2f) * hookSwingDegrees;
-                transform.localPosition = new Vector3(0f, -hookAttachDepth, 0f);
-                transform.localRotation = hookParentRot * Quaternion.Euler(0f, Mathf.Sin(danglePhase * 3.1f) * hookWiggleDegrees, swing);
+                transform.position = hookParent.position + Vector3.down * hookAttachDepth;
+                transform.rotation = hookRotationBase *
+                    Quaternion.Euler(0f, Mathf.Sin(danglePhase * 3.1f) * hookWiggleDegrees, swing);
             }
             yield return null;
         }
@@ -252,68 +268,88 @@ public class SwimmingFish : MonoBehaviour
         phaseRoutine = StartCoroutine(ReelUpRoutine());
     }
 
-    /// <summary>Moves the fish from the bobber to a hover point in front of the camera, then holds it there.</summary>
+    /// <summary>
+    /// The fish is caught and travels along the line to the rod tip with the
+    /// same steady movement it used to bite, then dangles from the tip.
+    /// </summary>
     private IEnumerator ReelUpRoutine()
     {
+        Transform tip = area.RodTip;
         Camera cam = Camera.main;
-        if (cam == null)
+        if (tip == null && cam == null)
         {
             ShowFinish();
             yield break;
         }
 
-        Vector3 startPos = transform.position;
-        Quaternion startRot = transform.rotation;
-
-        float duration = Mathf.Max(0.1f, area.CatchReelDuration);
-        float elapsed = 0f;
-
-        while (elapsed < duration)
+        // March toward the rod tip (or camera front as fallback), like the bite
+        // approach. Speed is distance-based so it always arrives inside the
+        // result window, then stays dangling until the minigame ends.
+        while (state == State.Reeling)
         {
-            elapsed += Time.deltaTime;
-            float t = Mathf.SmoothStep(0f, 1f, elapsed / duration);
+            Vector3 target = tip != null
+                ? tip.position
+                : cam.transform.TransformPoint(area.CaughtShowOffset);
+            Vector3 toTarget = target - transform.position;
+            float distance = toTarget.magnitude;
 
-            Vector3 showPoint = cam.transform.TransformPoint(area.CaughtShowOffset);
-            transform.position = Vector3.Lerp(startPos, showPoint, t);
+            // Lock straight onto the tip (no slerp turning at speed - that arcs
+            // the fish into an orbit around the tip instead of a straight run).
+            if (toTarget.sqrMagnitude > 0.0001f)
+            {
+                transform.rotation = Quaternion.LookRotation(toTarget.normalized, Vector3.up);
+            }
+            float speed = Mathf.Max(reelTravelSpeed, distance / 1.5f);
+            float step = Mathf.Min(speed * Time.deltaTime, distance); // never overshoot the tip
+            transform.position += transform.forward * step;
 
-            // Face the camera as it arrives so the player sees what they caught
-            Quaternion faceCam = Quaternion.LookRotation(
-                (cam.transform.position - transform.position).normalized, Vector3.up);
-            transform.rotation = Quaternion.Slerp(startRot, faceCam, t);
-
-            Wiggle(elapsed * 8f, 20f);
+            if (distance <= hookAttachDistance)
+            {
+                break;
+            }
             yield return null;
         }
 
         ShowFinish();
     }
 
-    /// <summary>Holds the caught fish in front of the camera (camera-space) then reports done.</summary>
+    /// <summary>
+    /// The fish has arrived: it dangles from the rod tip (pendulum) for the
+    /// display duration, then is reported back to the area.
+    /// </summary>
     private void ShowFinish()
     {
         state = State.Shown;
-        if (phaseRoutine != null) StopCoroutine(phaseRoutine);
+
+        if (area.RodTip != null)
+        {
+            // Move the tip marker to the rod's far end (live, away from the camera)
+            area.RefreshRodTipToFarEnd();
+            AttachToAnchor(area.RodTip);
+
+            // Caught look: the fish hangs VERTICALLY from the rod tip (head
+            // down, like held by the lip), not facing outward horizontally.
+            Vector3 outward = transform.position - hookParent.position;
+            outward.y = 0f;
+            if (outward.sqrMagnitude < 0.01f) outward = transform.forward;
+            outward.y = 0f;
+            hookRotationBase = Quaternion.LookRotation(Vector3.down, outward.normalized);
+
+            danglePhase = 0f;
+            StartDangle();
+        }
+
         phaseRoutine = StartCoroutine(ShownRoutine());
     }
 
     private IEnumerator ShownRoutine()
     {
-        Camera cam = Camera.main;
-        float elapsed = 0f;
-        while (elapsed < area.CaughtShowDuration)
+        // Hang at the rod tip until the result screen closes (player confirm or
+        // the result timeout ends the minigame - signaled via IsSessionOver).
+        while (state == State.Shown && !area.IsSessionOver)
         {
-            elapsed += Time.deltaTime;
-            if (cam != null)
-            {
-                transform.position = cam.transform.TransformPoint(area.CaughtShowOffset);
-                Quaternion faceCam = Quaternion.LookRotation(
-                    (cam.transform.position - transform.position).normalized, Vector3.up);
-                transform.rotation = faceCam;
-                Wiggle(elapsed * 8f, 20f); // little celebratory wiggle
-            }
             yield return null;
         }
-
         phaseRoutine = null;
         if (state == State.Shown)
         {

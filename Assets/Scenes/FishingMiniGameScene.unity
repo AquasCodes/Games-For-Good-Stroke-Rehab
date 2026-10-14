@@ -660,13 +660,14 @@ MonoBehaviour:
   - {fileID: 11400000, guid: ed575153be38b1f4db7bbb84bd1990fa, type: 2}
   - {fileID: 11400000, guid: 468cf91d7a9db254fb975c420e757cb2, type: 2}
   - {fileID: 11400000, guid: 4e6d7bed23b1803448110258b6f7eb99, type: 2}
-  minFish: 3
-  maxFish: 5
+  minFish: 5
+  maxFish: 8
   swimSpeed: 1.5
   turnSpeed: 90
   wanderPointInterval: {x: 2, y: 5}
   bobber: {fileID: 1220458809}
   hookSwimSpeed: 6
+  approachSpeed: 1.7
   catchReelDuration: 1.5
   caughtShowOffset: {x: 0, y: -0.1, z: 0.9}
   caughtShowDuration: 4
@@ -676,6 +677,7 @@ MonoBehaviour:
   rodTip: {fileID: 0}
   floatBobAmplitude: 0.05
   floatBobSpeed: 1.5
+  fallbackInterestDelay: {x: 5, y: 12}
 --- !u!1 &345059812
 GameObject:
   m_ObjectHideFlags: 0
