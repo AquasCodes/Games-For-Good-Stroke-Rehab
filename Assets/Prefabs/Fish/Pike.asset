@@ -13,8 +13,12 @@ MonoBehaviour:
   m_Name: Pike
   m_EditorClassIdentifier: Assembly-CSharp::Fish
   fishName: Pike
-  modelPrefab: {fileID: 0}
+  modelPrefab: {fileID: 919132149155446097, guid: ca0a3549d15989640955bf67bc820526, type: 3}
   texture: {fileID: 0}
   biteTimeSeconds: 7
   fightTimeSeconds: 4
   requiredPresses: 10
+  icon: {fileID: 0}
+  weight: 1
+  size: 30
+  rarity: 0
