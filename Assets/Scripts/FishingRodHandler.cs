@@ -205,4 +205,7 @@ public class FishingRodHandler : MonoBehaviour
 
     /// <summary>True while the rod is parented to the camera (in the player's hands).</summary>
     public bool RodOut => rodOut;
+
+    /// <summary>The rod transform while held (world-space); null if no rod was found. Use for bobber/line visuals.</summary>
+    public Transform RodTransform => rod != null ? rod.transform : null;
 }
