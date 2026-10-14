@@ -178,11 +178,9 @@ public class FishSwimmingArea : MonoBehaviour
         // catch time (the marker alone can't be flipped).
         if (hasRodMeshEnds)
         {
-            Vector3 playerPos = GetPlayerPos();
-            Vector3 worldA = rod.TransformPoint(rodEndLocalA);
-            Vector3 worldB = rod.TransformPoint(rodEndLocalB);
-            Vector3 localTip = (playerPos - worldA).sqrMagnitude >= (playerPos - worldB).sqrMagnitude
-                ? rodEndLocalA : rodEndLocalB;
+            // Tip = the mesh end highest in the rod's LOCAL Y direction, so the
+            // result is stable no matter how the rod is held or where you look.
+            Vector3 localTip = rodEndLocalA.y >= rodEndLocalB.y ? rodEndLocalA : rodEndLocalB;
 
             GameObject tipGo = new GameObject("Tip");
             tipGo.transform.SetParent(rod, false);
@@ -255,16 +253,14 @@ public class FishSwimmingArea : MonoBehaviour
         Camera cam = Camera.main;
         if (cam == null) return;
 
-        // Exact mesh end points cached at start, lifted to world with the rod's
-        // current pose (which may be held at the camera);
-        // falls back to the world AABB far corner when no mesh was found.
+        // Exact mesh end points cached at start; the "tip" is the end highest
+        // in the rod's local Y direction (stable while held). Falls back to the
+        // world AABB far corner when no mesh was found.
         Vector3 best;
         if (hasRodMeshEnds)
         {
-            Vector3 worldA = rodRoot.TransformPoint(rodEndLocalA);
-            Vector3 worldB = rodRoot.TransformPoint(rodEndLocalB);
-            best = (cam.transform.position - worldA).sqrMagnitude >=
-                   (cam.transform.position - worldB).sqrMagnitude ? worldA : worldB;
+            Vector3 localTip = rodEndLocalA.y >= rodEndLocalB.y ? rodEndLocalA : rodEndLocalB;
+            best = rodRoot.TransformPoint(localTip);
         }
         else
         {
@@ -298,14 +294,6 @@ public class FishSwimmingArea : MonoBehaviour
             rodTip = tipGo.transform;
         }
         rodTip.position = best;
-    }
-
-    /// <summary>Player position for tip orientation checks (camera, then tag, then zero).</summary>
-    private Vector3 GetPlayerPos()
-    {
-        if (Camera.main != null) return Camera.main.transform.position;
-        GameObject player = GameObject.FindGameObjectWithTag("Player");
-        return player != null ? player.transform.position : Vector3.zero;
     }
 
     /// <summary>World position the cast launches from: rod tip, or camera if no rod was found.</summary>
