@@ -18,8 +18,7 @@ public class SwimmingFish : MonoBehaviour
         SeekBobber,   // biting: swimming straight toward the bobber
         Hooked,       // attached to the bobber/line
         Reeling,      // being reeled up the line to the camera
-        Shown,        // hovering in front of the player after being caught
-        CatchAwaiting // caught and waiting for the result screen to close
+        Shown,        // hovering at the rod tip after being caught
     }
 
     private State state = State.Spawning;
@@ -29,8 +28,7 @@ public class SwimmingFish : MonoBehaviour
     private float nextWanderPick;         // time to pick a new wander target
     private bool wasCaught;               // consumed by a successful catch
     private Coroutine phaseRoutine;       // running seek/reel/show coroutine
-    private Transform visual;             // the model root that gets wiggled
-    private Transform hookParent;
+    private Transform hookParent;         // the bobber/rod-tip anchor the fish tracks while attached
     private Quaternion hookRotationBase;  // world-space facing when attached (bobber/rod tip)
     private float danglePhase;            // accumulated time for the dangle wiggle
     private float interestTimer;          // seconds left until the curious fish commits to the bobber
@@ -57,7 +55,6 @@ public class SwimmingFish : MonoBehaviour
     {
         area = owner;
         species = fishSpecies;
-        visual = transform; // the model is the root object spawned from the prefab
         PickNewWanderTarget();
         FaceTarget(wanderTarget);
     }
@@ -360,7 +357,7 @@ public class SwimmingFish : MonoBehaviour
     /// <summary>Signal from the area: the result screen closed - stop being shown and go back to swimming.</summary>
     public void StopShowing()
     {
-        if (state == State.Shown || state == State.CatchAwaiting)
+        if (state == State.Shown)
         {
             if (phaseRoutine != null) StopCoroutine(phaseRoutine);
             phaseRoutine = null;

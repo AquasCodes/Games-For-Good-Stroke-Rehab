@@ -41,15 +41,9 @@ public class FishSwimmingArea : MonoBehaviour
     // Slow, cautious approach speed of a curious fish closing in on the bobber
     [Tooltip("Slow approach speed of the fish navigating to the bobber before the bite.")]
     [SerializeField] private float approachSpeed = 1.2f;
-    // Seconds the caught fish takes to reel up the line to the camera
-    [Tooltip("Seconds the catch animation takes to reel the fish up to the camera.")]
-    [SerializeField] private float catchReelDuration = 1.5f;
     // Where the caught fish hovers relative to the camera while shown
-    [Tooltip("Camera-space position the caught fish is shown at (x/y/z meters).")]
+    [Tooltip("Camera-space position the caught fish is shown at (x/y/z meters; camera fallback only).")]
     [SerializeField] private Vector3 caughtShowOffset = new Vector3(0f, -0.1f, 0.9f);
-    // Seconds the caught fish stays on screen before returning
-    [Tooltip("Seconds the caught fish stays on screen (or until the result is confirmed).")]
-    [SerializeField] private float caughtShowDuration = 4f;
 
     [Header("Bobber Cast")]
     // Seconds the bobber takes to fly from the rod tip into the water
@@ -535,12 +529,11 @@ public class FishSwimmingArea : MonoBehaviour
     public float ApproachSpeed => approachSpeed;
     /// <summary>The rod tip transform the caught fish travels to; null when no rod was found.</summary>
     public Transform RodTip => rodTip;
+    /// <summary>Camera-space offset used by the fish's fallback display point when no rod exists.</summary>
+    public Vector3 CaughtShowOffset => caughtShowOffset;
 
     /// <summary>True once the minigame ended - the caught fish may release itself.</summary>
     public bool IsSessionOver => sessionOver;
-    public float CatchReelDuration => catchReelDuration;
-    public Vector3 CaughtShowOffset => caughtShowOffset;
-    public float CaughtShowDuration => caughtShowDuration;
 
     /// <summary>Bite started by the minigame's own timer: if no fish is swimming yet, send one as a fallback.</summary>
     private void OnBiteStarted()
