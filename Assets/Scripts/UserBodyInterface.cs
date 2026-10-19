@@ -22,7 +22,7 @@ public class UserBodyInterface : MonoBehaviour
     public static GameObject GetBodyObject()
     {
         // Return stored body if it exists
-        if (!ReferenceEquals(_bodyObject, null)) return _bodyObject;
+        if (_bodyObject) return _bodyObject;
         if (!_instance) return null;
 
         // Loop through each child
