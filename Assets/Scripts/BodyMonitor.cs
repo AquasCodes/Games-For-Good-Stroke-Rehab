@@ -7,14 +7,14 @@ public class BodyMonitor : MonoBehaviour
 
     private bool hasFoundLimbs = false;
     
-    private GameObject lShoulder = null;
-    private GameObject rShoulder = null;
+    private GameObject lShoulder;
+    private GameObject rShoulder;
     
-    private GameObject lHand = null;
-    private GameObject rHand = null;
+    private GameObject lHand;
+    private GameObject rHand;
     
-    private GameObject lFoot = null;
-    private GameObject rFoot = null;
+    private GameObject lFoot;
+    private GameObject rFoot;
     
     void Awake()
     {
