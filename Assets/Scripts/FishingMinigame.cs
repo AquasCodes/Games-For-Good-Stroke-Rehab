@@ -524,8 +524,8 @@ public class FishingMinigame : MonoBehaviour
             uiText.color = Color.white;
 
             RectTransform rt = uiText.rectTransform;
-            rt.anchorMin = new Vector2(0.78f, 0f);
-            rt.anchorMax = new Vector2(0.78f, 0f);
+            rt.anchorMin = new Vector2(0.5f, 0f);
+            rt.anchorMax = new Vector2(0.5f, 0f);
             rt.pivot = new Vector2(0.5f, 0.5f);
             rt.sizeDelta = new Vector2(800f, 120f);
             rt.anchoredPosition = new Vector2(0f, 60f);
