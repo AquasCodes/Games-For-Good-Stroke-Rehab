@@ -25,6 +25,7 @@ public class FishingTrigger : MonoBehaviour
 
     private Text promptText;     // label inside the auto-built prompt panel (runtime only)
     private bool playerInside;   // true while the player is standing in the trigger
+    private CoachBirdPrompt coachBird;  // bird speech bubble when available; promptPanel fallback otherwise
 
     public FishingMinigame Minigame => minigame;
     public bool PlayerInside => playerInside;
@@ -61,11 +62,25 @@ public class FishingTrigger : MonoBehaviour
 
         if (promptPanel == null)
         {
-            BuildDefaultPrompt();
+            // Prefer the coach bird's speech bubble; fall back to a screen prompt
+            coachBird = CoachBirdPrompt.FindInScene();
+            if (coachBird != null)
+            {
+                coachBird.EnsureBuilt();
+            }
+            else
+            {
+                BuildDefaultPrompt();
+            }
+        }
+
+        if (promptPanel != null)
+        {
+            promptPanel.SetActive(false);
         }
         else
         {
-            promptPanel.SetActive(false);
+            HidePrompt();
         }
     }
 
@@ -85,10 +100,7 @@ public class FishingTrigger : MonoBehaviour
     /// </summary>
     private void OnMinigameStarted()
     {
-        if (promptPanel != null)
-        {
-            promptPanel.SetActive(false);
-        }
+        HidePrompt();
 
         if (rodHandler != null)
         {
@@ -108,9 +120,9 @@ public class FishingTrigger : MonoBehaviour
             rodHandler.PutAway();
         }
 
-        if (playerInside && promptPanel != null)
+        if (playerInside)
         {
-            promptPanel.SetActive(true);
+            ShowPrompt();
         }
     }
 
@@ -139,13 +151,42 @@ public class FishingTrigger : MonoBehaviour
         outline.effectColor = Color.black;
 
         RectTransform rt = promptText.rectTransform;
-        rt.anchorMin = new Vector2(0.5f, 0.15f);
-        rt.anchorMax = new Vector2(0.5f, 0.15f);
+        rt.anchorMin = new Vector2(0.78f, 0.15f);
+        rt.anchorMax = new Vector2(0.78f, 0.15f);
         rt.pivot = new Vector2(0.5f, 0.5f);
         rt.sizeDelta = new Vector2(600f, 60f);
+        rt.anchoredPosition = Vector2.zero;
 
         promptPanel = canvasGo;
         canvasGo.SetActive(false);
+    }
+
+    /// <summary>Shows the coach bubble (faded) or the fallback screen prompt while the minigame is idle.</summary>
+    private void ShowPrompt()
+    {
+        if (minigame != null && minigame.IsPlaying) return;
+
+        if (coachBird != null)
+        {
+            coachBird.Show();
+        }
+        else if (promptPanel != null)
+        {
+            promptPanel.SetActive(true);
+        }
+    }
+
+    /// <summary>Hides the coach bubble (faded) or the fallback screen prompt.</summary>
+    private void HidePrompt()
+    {
+        if (coachBird != null)
+        {
+            coachBird.Hide();
+        }
+        else if (promptPanel != null)
+        {
+            promptPanel.SetActive(false);
+        }
     }
 
     /// <summary>Player entered the fishing spot: marks them inside, shows the prompt while the minigame is idle.</summary>
@@ -154,10 +195,7 @@ public class FishingTrigger : MonoBehaviour
         if (!other.CompareTag("Player")) return;
 
         playerInside = true;
-        if (promptPanel != null && (minigame == null || !minigame.IsPlaying))
-        {
-            promptPanel.SetActive(true);
-        }
+        ShowPrompt();
     }
 
     /// <summary>
@@ -170,10 +208,7 @@ public class FishingTrigger : MonoBehaviour
         if (!other.CompareTag("Player")) return;
 
         playerInside = false;
-        if (promptPanel != null)
-        {
-            promptPanel.SetActive(false);
-        }
+        HidePrompt();
 
         // Walking away cancels the fishing session; the rod is put back in the
         // barrel via the minigame's Ended event.
