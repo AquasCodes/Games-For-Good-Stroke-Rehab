@@ -61,12 +61,20 @@ public class FishingTrigger : MonoBehaviour
 
         if (promptPanel == null)
         {
-            BuildDefaultPrompt();
+            // Prefer the coach bird's speech bubble; fall back to a screen prompt
+            CoachBirdPrompt bird = CoachBirdPrompt.FindInScene();
+            if (bird != null)
+            {
+                bird.EnsureBuilt();
+                promptPanel = bird.Panel;
+            }
+            else
+            {
+                BuildDefaultPrompt();
+            }
         }
-        else
-        {
-            promptPanel.SetActive(false);
-        }
+
+        promptPanel.SetActive(false);
     }
 
     /// <summary>Unsubscribes from the minigame events so no calls leak to destroyed objects.</summary>
@@ -139,10 +147,11 @@ public class FishingTrigger : MonoBehaviour
         outline.effectColor = Color.black;
 
         RectTransform rt = promptText.rectTransform;
-        rt.anchorMin = new Vector2(0.5f, 0.15f);
-        rt.anchorMax = new Vector2(0.5f, 0.15f);
+        rt.anchorMin = new Vector2(0.78f, 0.15f);
+        rt.anchorMax = new Vector2(0.78f, 0.15f);
         rt.pivot = new Vector2(0.5f, 0.5f);
         rt.sizeDelta = new Vector2(600f, 60f);
+        rt.anchoredPosition = Vector2.zero;
 
         promptPanel = canvasGo;
         canvasGo.SetActive(false);
