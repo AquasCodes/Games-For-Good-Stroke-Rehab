@@ -19,6 +19,12 @@ public class PlayerController : MonoBehaviour
     /// <summary>When false, movement input is ignored (gravity still applies).</summary>
     public bool InputEnabled { get; set; } = true;
 
+    /// <summary>Clears accumulated gravity velocity (e.g. after teleporting or being held by a minigame).</summary>
+    public void ResetVerticalVelocity()
+    {
+        velocity.y = 0f;
+    }
+
     public static PlayerController Instance { get; private set; }
 
     private void Awake()
@@ -45,6 +51,13 @@ public class PlayerController : MonoBehaviour
 
     private void Update()
     {
+        // Skip movement while the controller is disabled externally (e.g. the
+        // climbing minigame holds the player); velocity is reset on re-enable.
+        if (!controller.enabled)
+        {
+            return;
+        }
+
         // Ground check to reset vertical velocity
         if (controller.isGrounded && velocity.y < 0)
         {
