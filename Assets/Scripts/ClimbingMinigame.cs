@@ -16,6 +16,7 @@ public class ClimbingMinigame : MonoBehaviour
     private enum State
     {
         Idle,
+        Preview,      // camera pans up the mountain and back; inputs blocked
         Playing,
         Result
     }
@@ -85,7 +86,22 @@ public class ClimbingMinigame : MonoBehaviour
     [Tooltip("Minimum seconds between counted lane inputs (debounce).")]
     [SerializeField] private float inputMinInterval = 0.05f;
 
+    [Header("Route Preview")]
+    // Seconds the camera takes to pan up from the player's view to the route top
+    [Tooltip("Seconds the camera takes to pan up to the top of the mountain when the route starts.")]
+    [SerializeField] private float previewPanUpTime = 1.2f;
+    // Seconds the camera holds on the route top before panning back down
+    [Tooltip("Seconds the camera holds on the top of the mountain before panning back down.")]
+    [SerializeField] private float previewHoldTime = 0.6f;
+    // Seconds the camera takes to return to the player's original view
+    [Tooltip("Seconds the camera takes to return to the original view after the preview.")]
+    [SerializeField] private float previewPanBackTime = 1.0f;
+
     private float lastCountedInputTime = -999f;     // time of the last counted lane press
+    private Coroutine previewRoutine;               // running RoutePreview coroutine, if any
+    private Quaternion previewRestoreRotation;      // player rotation to restore after the preview
+    private MouseLook previewLockedLook;            // camera look locked while the preview plays
+    private bool previewLookWasEnabled;
 
     [Header("UI")]
     // Canvas showing the status text (auto-built if empty)
@@ -172,13 +188,100 @@ public class ClimbingMinigame : MonoBehaviour
         SpawnRoute();
         ReleasePlayer();
 
-        state = State.Playing;
+        state = State.Preview;
         currentLedge = 0;
         misses = 0;
-        routeStartTime = Time.unscaledTime;
         SetPlayerMovement(false);
-        ShowText($"Climb! Press lane key [1][2][3][4] to grab the ledge. (Next: lane {laneOrder[0] + 1})");
+        if (uiCanvas != null) uiCanvas.SetActive(false);
         Started?.Invoke();
+
+        if (previewRoutine != null) StopCoroutine(previewRoutine);
+        previewRoutine = StartCoroutine(RoutePreview());
+    }
+
+    /// <summary>Locks the camera's MouseLook during the cinematic pan so mouse look can't fight it.</summary>
+    private void LockPreviewLook(Transform cam)
+    {
+        previewLockedLook = cam != null ? cam.GetComponentInChildren<MouseLook>() : null;
+        if (previewLockedLook != null)
+        {
+            previewLookWasEnabled = previewLockedLook.enabled;
+            previewLockedLook.enabled = false;
+        }
+    }
+
+    /// <summary>Restores the camera's MouseLook after the preview (or mid-preview cancel).</summary>
+    private void UnlockPreviewLook()
+    {
+        if (previewLockedLook != null)
+        {
+            previewLockedLook.enabled = previewLookWasEnabled;
+            previewLockedLook = null;
+        }
+    }
+
+    /// <summary>
+    /// Pans the player's camera up to the top of the mountain, holds briefly,
+    /// then pans back to the original orientation. Input is only accepted
+    /// (state becomes Playing) once the preview finishes.
+    /// The camera is rotated via the player root so the first-person camera
+    /// follows, then everything is restored.
+    /// </summary>
+    private IEnumerator RoutePreview()
+    {
+        PlayerController player = PlayerController.Instance;
+        Transform playerT = player != null ? player.transform : trigger.transform;
+        previewRestoreRotation = playerT.rotation;
+
+        GameObject topLedge = spawnedLedges != null && spawnedLedges.Count > 0
+            ? spawnedLedges[spawnedLedges.Count - 1]
+            : null;
+
+        Transform cam = Camera.main != null ? Camera.main.transform : playerT;
+        Vector3 eye = cam.position;
+
+        LockPreviewLook(cam);
+
+        Quaternion lookUp = topLedge != null
+            ? Quaternion.LookRotation(topLedge.transform.position - eye)
+            : previewRestoreRotation * Quaternion.Euler(90f, 0f, 0f);
+
+        // Pan up
+        float elapsed = 0f;
+        while (elapsed < previewPanUpTime)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / previewPanUpTime);
+            float eased = 1f - (1f - t) * (1f - t);
+            playerT.rotation = Quaternion.Slerp(previewRestoreRotation, lookUp, eased);
+            yield return null;
+        }
+        playerT.rotation = lookUp;
+
+        // Hold on the top
+        yield return new WaitForSeconds(previewHoldTime);
+
+        // Pan back down
+        elapsed = 0f;
+        while (elapsed < previewPanBackTime)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / previewPanBackTime);
+            float eased = 1f - (1f - t) * (1f - t);
+            playerT.rotation = Quaternion.Slerp(lookUp, previewRestoreRotation, eased);
+            yield return null;
+        }
+        playerT.rotation = previewRestoreRotation;
+
+        UnlockPreviewLook();
+
+        previewRoutine = null;
+        if (state == State.Preview)
+        {
+            state = State.Playing;
+            routeStartTime = Time.unscaledTime;
+            ShowText($"Climb! Press lane key [1][2][3][4] to grab the ledge. (Next: lane {laneOrder[0] + 1})");
+        }
     }
 
     /// <summary>
@@ -238,6 +341,23 @@ public class ClimbingMinigame : MonoBehaviour
     /// </summary>
     public void CancelMinigame()
     {
+        if (state == State.Preview)
+        {
+            // Restore the camera mid-preview and end the session
+            if (previewRoutine != null)
+            {
+                StopCoroutine(previewRoutine);
+                previewRoutine = null;
+            }
+            if (PlayerController.Instance != null)
+            {
+                PlayerController.Instance.transform.rotation = previewRestoreRotation;
+            }
+            UnlockPreviewLook();
+            EndMinigame(false);
+            return;
+        }
+
         if (!IsPlaying && state != State.Result) return;
 
         if (IsPlaying)
