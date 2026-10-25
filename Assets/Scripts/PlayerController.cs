@@ -1,9 +1,19 @@
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 [RequireComponent(typeof(CharacterController))]
 public class PlayerController : MonoBehaviour
 {
+    public enum InputModes
+    {
+        MouseAndKeyboard,
+        Captury
+    }
+    
+    [Header("Input Mode")]
+    [SerializeField] public InputModes inputMode = InputModes.MouseAndKeyboard;
+    
     [Header("Movement Settings")]
     [SerializeField] private float moveSpeed = 3.0f;
     [SerializeField] private float gravity = -9.81f;
@@ -53,19 +63,30 @@ public class PlayerController : MonoBehaviour
 
         // New Input System (Movement/Move): WASD, arrows, gamepad stick.
         // Falls back to legacy axes if no asset is assigned.
-        Vector2 input = moveAction != null && moveAction.enabled
-            ? moveAction.ReadValue<Vector2>()
-            : new Vector2(
-                InputEnabled ? Input.GetAxis("Horizontal") : 0f,
-                InputEnabled ? Input.GetAxis("Vertical") : 0f);
-
+        Vector2 input = GetMoveInput();
         if (!InputEnabled) input = Vector2.zero;
 
         Vector3 moveDirection = transform.right * input.x + transform.forward * input.y;
-        controller.Move(moveDirection * moveSpeed * Time.deltaTime);
+        controller.Move(moveDirection * (moveSpeed * Time.deltaTime));
 
         // Apply basic gravity
         velocity.y += gravity * Time.deltaTime;
         controller.Move(velocity * Time.deltaTime);
+    }
+    
+    private Vector2 GetMoveInput()
+    {
+        if (inputMode == InputModes.MouseAndKeyboard)
+        {
+            return moveAction != null && moveAction.enabled
+                ? moveAction.ReadValue<Vector2>()
+                : new Vector2(
+                    InputEnabled ? Input.GetAxis("Horizontal") : 0f,
+                    InputEnabled ? Input.GetAxis("Vertical") : 0f);
+        }
+        else
+        {
+            return new Vector2();
+        }
     }
 }
