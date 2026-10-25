@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 /// <summary>
 /// Data definition for a fish species. Create one asset per fish via
@@ -15,6 +15,10 @@ public class Fish : ScriptableObject
 
     [Tooltip("Optional texture override applied to the model's renderer.")]
     public Texture texture;
+
+    [Tooltip("Swim/struggle animation clip played while the fish is hooked on the line. " +
+             "Leave empty when the modelPrefab animates itself.")]
+    public AnimationClip swimClip;
 
     [Header("Behavior")]
     [Tooltip("Seconds after cast completes before this fish typically bites.")]
