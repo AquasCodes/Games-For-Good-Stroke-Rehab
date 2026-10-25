@@ -47,6 +47,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 85265d4ece681784c94d926531a0eca1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UserBodyInterface
+  prefab: {fileID: 6784754722220343285}
 --- !u!114 &4033023705180862981
 MonoBehaviour:
   m_ObjectHideFlags: 0

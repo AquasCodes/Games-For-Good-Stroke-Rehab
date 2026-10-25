@@ -30,7 +30,7 @@ public class PlayerController : MonoBehaviour
     public bool InputEnabled { get; set; } = true;
 
     public static PlayerController Instance { get; private set; }
-
+    
     private void Awake()
     {
         controller = GetComponent<CharacterController>();
