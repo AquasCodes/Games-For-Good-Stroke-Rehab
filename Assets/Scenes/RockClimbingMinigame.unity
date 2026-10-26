@@ -921,6 +921,75 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ClimbingTrigger
   minigame: {fileID: 197317149}
   promptPanel: {fileID: 1895742659}
+--- !u!1001 &1518880207
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 1450809776742248063, guid: ca08972d759eb814c879ee75855192e6, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 3.1902907
+      objectReference: {fileID: 0}
+    - target: {fileID: 1450809776742248063, guid: ca08972d759eb814c879ee75855192e6, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 3.4237154
+      objectReference: {fileID: 0}
+    - target: {fileID: 1450809776742248063, guid: ca08972d759eb814c879ee75855192e6, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 4.371399
+      objectReference: {fileID: 0}
+    - target: {fileID: 1450809776742248063, guid: ca08972d759eb814c879ee75855192e6, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 293
+      objectReference: {fileID: 0}
+    - target: {fileID: 1450809776742248063, guid: ca08972d759eb814c879ee75855192e6, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 9.08
+      objectReference: {fileID: 0}
+    - target: {fileID: 1450809776742248063, guid: ca08972d759eb814c879ee75855192e6, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 318
+      objectReference: {fileID: 0}
+    - target: {fileID: 1450809776742248063, guid: ca08972d759eb814c879ee75855192e6, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1450809776742248063, guid: ca08972d759eb814c879ee75855192e6, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1450809776742248063, guid: ca08972d759eb814c879ee75855192e6, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1450809776742248063, guid: ca08972d759eb814c879ee75855192e6, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1450809776742248063, guid: ca08972d759eb814c879ee75855192e6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1450809776742248063, guid: ca08972d759eb814c879ee75855192e6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1450809776742248063, guid: ca08972d759eb814c879ee75855192e6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5256141920201691630, guid: ca08972d759eb814c879ee75855192e6, type: 3}
+      propertyPath: m_Name
+      value: Water
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: ca08972d759eb814c879ee75855192e6, type: 3}
 --- !u!1 &1705749835
 GameObject:
   m_ObjectHideFlags: 0
@@ -1420,3 +1489,4 @@ SceneRoots:
   - {fileID: 965613394}
   - {fileID: 557921645}
   - {fileID: 463911545}
+  - {fileID: 1518880207}
