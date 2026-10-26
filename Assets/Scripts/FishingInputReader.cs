@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -138,5 +139,34 @@ public class FishingInputReader : MonoBehaviour
         if (trigger != null) cachedMinigame = trigger.Minigame;
         if (cachedMinigame == null) cachedMinigame = FindAnyObjectByType<FishingMinigame>();
         return cachedMinigame;
+    }
+
+    // Captury implementation
+    private void Update()
+    {
+        if (false)
+        {
+            OnStart(new InputAction.CallbackContext());
+        }
+
+        if (false)
+        {
+            OnCast(new InputAction.CallbackContext());
+        }
+        
+        if (false)
+        {
+            OnReel(new InputAction.CallbackContext());
+        }
+        
+        if (false)
+        {
+            OnReelRelease(new InputAction.CallbackContext());
+        }
+        
+        if (false)
+        {
+            OnConfirm(new InputAction.CallbackContext());
+        }
     }
 }
