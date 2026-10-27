@@ -258,8 +258,8 @@ public class PauseMenu : MonoBehaviour
         panelRt.sizeDelta = new Vector2(320f, 0f);    // full height column
         panelRt.anchoredPosition = Vector2.zero;      // flush with left edge
 
-        // Title at the top of the sidebar (anchored, stays at top at any size)
-        Text title = CreateAnchoredText("Title", "PAUSED", 34, pausePanel.transform, 0.15f, 50f);
+        // Title at the top of the sidebar
+        Text title = CreateAnchoredText("Title", "PAUSED", 34, pausePanel.transform, 50f);
         title.alignment = TextAnchor.UpperCenter;
 
         // Buttons: horizontal centering is anchor-based (stretch x, centered),
@@ -293,7 +293,6 @@ public class PauseMenu : MonoBehaviour
 
         pauseRoot = canvasGo;
         canvasGo.SetActive(false);
-        _ = title;
     }
 
     private void ConfigureOptionsLayout(OptionsPanel options)
@@ -327,7 +326,7 @@ public class PauseMenu : MonoBehaviour
     }
 
     private static Text CreateAnchoredText(string name, string msg, int size, Transform parent,
-        float yAnchor, float height)
+        float height)
     {
         GameObject go = new GameObject(name);
         go.transform.SetParent(parent, false);
@@ -390,12 +389,6 @@ public class PauseMenu : MonoBehaviour
         t.rectTransform.sizeDelta = Vector2.zero;
 
         return btn;
-    }
-
-    // Kept for compatibility with any external calls (old signature).
-    internal static Button CreateButton(string name, string label, Transform parent, float yPos)
-    {
-        return CreateButton(name, label, parent);
     }
 
     #endregion

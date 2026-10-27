@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -27,12 +26,6 @@ public class FishingInputReader : MonoBehaviour
     private InputAction startAction, castAction, reelAction, confirmAction;
     // Input routing target; resolved once via ResolveMinigame and reused
     private FishingMinigame cachedMinigame;
-
-    // Fired on each raw action press so other systems (animation, motion controls) can listen
-    public event Action StartPressed;
-    public event Action CastPressed;
-    public event Action ReelPressed;
-    public event Action ConfirmPressed;
 
     /// <summary>Finds the "Fishing" action map and the Start/Cast/Reel/Confirm actions once.</summary>
     private void Awake()
@@ -81,12 +74,11 @@ public class FishingInputReader : MonoBehaviour
 
     /// <summary>
     /// "Start" action ([E]): starts the minigame only if a trigger was resolved
-    /// and the player is inside it. Fires the StartPressed event for listeners.
+    /// and the player is inside it.
     /// </summary>
     private void OnStart(InputAction.CallbackContext _)
     {
         if (logActions) Debug.Log("[FishingInput] Start");
-        StartPressed?.Invoke();
 
         FishingMinigame minigame = ResolveMinigame();
         if (minigame == null || minigame.IsPlaying) return;
@@ -104,7 +96,6 @@ public class FishingInputReader : MonoBehaviour
     private void OnCast(InputAction.CallbackContext _)
     {
         if (logActions) Debug.Log("[FishingInput] Cast");
-        CastPressed?.Invoke();
 
         FishingMinigame minigame = ResolveMinigame();
         if (minigame != null && minigame.IsPlaying) minigame.OnCastInput();
@@ -114,7 +105,6 @@ public class FishingInputReader : MonoBehaviour
     private void OnReel(InputAction.CallbackContext _)
     {
         if (logActions) Debug.Log("[FishingInput] Reel");
-        ReelPressed?.Invoke();
 
         FishingMinigame minigame = ResolveMinigame();
         if (minigame != null && minigame.IsPlaying) minigame.OnReelInput();
@@ -133,7 +123,6 @@ public class FishingInputReader : MonoBehaviour
     private void OnConfirm(InputAction.CallbackContext _)
     {
         if (logActions) Debug.Log("[FishingInput] Confirm");
-        ConfirmPressed?.Invoke();
 
         FishingMinigame minigame = ResolveMinigame();
         if (minigame != null && minigame.IsPlaying) minigame.OnConfirmInput();

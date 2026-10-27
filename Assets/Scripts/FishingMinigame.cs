@@ -82,6 +82,8 @@ public class FishingMinigame : MonoBehaviour
 
     public event Action Started;
     public event Action CastRequested;
+    /// <summary>Raised once when the cast animation finishes and the bobber lands; use for bobber/line visuals.</summary>
+    public event Action CastCompleted;
     public event Action BiteStarted;
     public event Action<string> FishCaught;
     public event Action FishEscaped;
@@ -125,7 +127,7 @@ public class FishingMinigame : MonoBehaviour
 
         if (currentFish == null)
         {
-            // External bite signal with no fish pre-picked (e.g. called outside BiteTimer); pick now.
+            // External bite signal with no fish pre-picked (e.g. fish attached to the bobber); pick now.
             currentFish = PickFish();
             if (currentFish == null)
             {
@@ -156,8 +158,7 @@ public class FishingMinigame : MonoBehaviour
         ResolveCatch(false);
     }
 
-    /// <summary>Signal that the cast animation finished; minigame now waits for a bite.</summary>
-    /// <summary>Signal: cast animation finished (from animation event or fallback). Switches to waiting for a bite and starts the bite timer.</summary>
+    /// <summary>Signal: cast animation finished (from animation event or fallback). Switches to waiting for the fish to attach to the bobber.</summary>
     public void OnCastComplete()
     {
         if (state != State.Casting) return;
@@ -165,27 +166,11 @@ public class FishingMinigame : MonoBehaviour
         SetState(State.WaitingForBite);
         ShowText("Waiting for a fish...");
         CastRequested?.Invoke();
+        CastCompleted?.Invoke();
 
-        if (biteRoutine != null) StopCoroutine(biteRoutine);
-        biteRoutine = StartCoroutine(BiteTimer());
-    }
-
-    /// <summary>Coroutine: waits up to the fish's bite time, then calls OnFishOnLine. Skipped if the state moved on.</summary>
-    private IEnumerator BiteTimer()
-    {
-        Fish fish = PickFish();
-        // Use the fish's own bite time when available (it is the "time to get on the hook");
-        // fall back to min/max waits so a generic pool without per-fish times still behaves.
-        float wait = fish != null && fish.biteTimeSeconds > 0f
-            ? fish.biteTimeSeconds
-            : UnityEngine.Random.Range(biteMinWait, biteMaxWait);
-        yield return new WaitForSeconds(wait);
-        biteRoutine = null;
-        if (state == State.WaitingForBite)
-        {
-            currentFish = fish;
-            OnFishOnLine();
-        }
+        // No bite timer here: the bite comes only from the swimming fish
+        // attaching itself to the bobber (FishSwimmingArea -> NotifyHooked ->
+        // OnFishOnLine). The wait lasts as long as the fish needs to arrive.
     }
 
     /// <summary>Picks a random fish from the pool; generates a random one at runtime when generateFishIfPoolEmpty and the pool is empty.</summary>
