@@ -15,6 +15,7 @@ MonoBehaviour:
   fishName: Bass
   modelPrefab: {fileID: 919132149155446097, guid: ca0a3549d15989640955bf67bc820526, type: 3}
   texture: {fileID: 0}
+  swimClip: {fileID: 1827226128182048838, guid: ca0a3549d15989640955bf67bc820526, type: 3}
   biteTimeSeconds: 6
   fightTimeSeconds: 6
   requiredPresses: 8
