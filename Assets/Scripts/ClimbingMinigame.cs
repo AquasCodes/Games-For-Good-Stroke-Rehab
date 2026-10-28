@@ -102,6 +102,12 @@ public class ClimbingMinigame : MonoBehaviour
     [SerializeField] private float inputMinInterval = 0.05f;
 
     [Header("Route Preview")]
+    // Optional transform the camera pans to look at during the Route Preview;
+    // falls back to the topmost spawned ledge when empty
+    [Tooltip("Optional: the point the camera pans up to look at during the route preview " +
+             "(e.g. 'topLookPos' under the spawn origin). Left empty, the camera looks at the topmost ledge instead.")]
+    [SerializeField] private Transform previewLookTarget;
+
     // Seconds the camera takes to pan up from the player's view to the route top
     [Tooltip("Seconds the camera takes to pan up to the top of the mountain when the route starts.")]
     [SerializeField] private float previewPanUpTime = 1.2f;
@@ -114,8 +120,9 @@ public class ClimbingMinigame : MonoBehaviour
 
     private float lastCountedInputTime = -999f;     // time of the last counted lane press
     private Coroutine previewRoutine;               // running RoutePreview coroutine, if any
-    private Quaternion previewRestoreRotation;      // player rotation to restore after the preview
+    private Quaternion previewRestoreRotation;      // camera rotation to restore after the preview
     private MouseLook previewLockedLook;            // camera look locked while the preview plays
+    private Transform previewCamera;                // the first-person camera used by the preview
     private bool previewLookWasEnabled;
 
     [Header("UI")]
@@ -236,30 +243,37 @@ public class ClimbingMinigame : MonoBehaviour
     }
 
     /// <summary>
-    /// Pans the player's camera up to the top of the mountain, holds briefly,
-    /// then pans back to the original orientation. Input is only accepted
-    /// (state becomes Playing) once the preview finishes.
-    /// The camera is rotated via the player root so the first-person camera
-    /// follows, then everything is restored.
+    /// Pans the player's first-person camera up to the look target (if assigned),
+    /// holds briefly, then pans back to the original orientation. Input is only
+    /// accepted (state becomes Playing) once the preview finishes.
+    /// The camera is the MouseLook component's transform — Camera.main is not
+    /// reliably tagged in these scenes. MouseLook is disabled during the pan so
+    /// mouse input can't fight it.
     /// </summary>
     private IEnumerator RoutePreview()
     {
         PlayerController player = PlayerController.Instance;
         Transform playerT = player != null ? player.transform : trigger.transform;
-        previewRestoreRotation = playerT.rotation;
 
-        GameObject topLedge = spawnedLedges != null && spawnedLedges.Count > 0
-            ? spawnedLedges[spawnedLedges.Count - 1]
-            : null;
+        // Resolve the actual first-person camera: MouseLook's transform is the
+        // player camera (same approach as FishingRodHandler); Camera.main can
+        // point at some other camera in scenes without a MainCamera tag.
+        MouseLook look = player != null ? player.GetComponentInChildren<MouseLook>() : null;
+        Transform cam = look != null ? look.transform
+                      : Camera.main != null ? Camera.main.transform
+                      : playerT;
+        previewCamera = cam;
 
-        Transform cam = Camera.main != null ? Camera.main.transform : playerT;
-        Vector3 eye = cam.position;
+        Quaternion camRestoreRotation = cam.rotation;
+        previewRestoreRotation = camRestoreRotation;
 
         LockPreviewLook(cam);
 
-        Quaternion lookUp = topLedge != null
-            ? Quaternion.LookRotation(topLedge.transform.position - eye)
-            : previewRestoreRotation * Quaternion.Euler(90f, 0f, 0f);
+        // Aim point: the assigned look target, else the topmost ledge, else straight up
+        Vector3 targetPos;
+        if (previewLookTarget != null) targetPos = previewLookTarget.position;
+        else if (spawnedLedges != null && spawnedLedges.Count > 0) targetPos = spawnedLedges[spawnedLedges.Count - 1].transform.position;
+        else { targetPos = cam.position + Vector3.up * 100f; }
 
         // Pan up
         float elapsed = 0f;
@@ -268,10 +282,15 @@ public class ClimbingMinigame : MonoBehaviour
             elapsed += Time.deltaTime;
             float t = Mathf.Clamp01(elapsed / previewPanUpTime);
             float eased = 1f - (1f - t) * (1f - t);
-            playerT.rotation = Quaternion.Slerp(previewRestoreRotation, lookUp, eased);
+            // Recompute the aim each frame so the pan always ends exactly on the target
+            Vector3 toTarget = targetPos - cam.position;
+            if (toTarget.sqrMagnitude > 0.0001f)
+            {
+                cam.rotation = Quaternion.Slerp(camRestoreRotation, Quaternion.LookRotation(toTarget), eased);
+            }
             yield return null;
         }
-        playerT.rotation = lookUp;
+        SetPreviewAim(targetPos);
 
         // Hold on the top
         yield return new WaitForSeconds(previewHoldTime);
@@ -283,10 +302,10 @@ public class ClimbingMinigame : MonoBehaviour
             elapsed += Time.deltaTime;
             float t = Mathf.Clamp01(elapsed / previewPanBackTime);
             float eased = 1f - (1f - t) * (1f - t);
-            playerT.rotation = Quaternion.Slerp(lookUp, previewRestoreRotation, eased);
+            cam.rotation = Quaternion.Slerp(SetPreviewAim(targetPos), camRestoreRotation, eased);
             yield return null;
         }
-        playerT.rotation = previewRestoreRotation;
+        cam.rotation = camRestoreRotation;
 
         UnlockPreviewLook();
 
@@ -297,6 +316,14 @@ public class ClimbingMinigame : MonoBehaviour
             routeStartTime = Time.unscaledTime;
             ShowText($"Climb! Press lane key [1][2][3][4] to grab the ledge. (Next: lane {laneOrder[0] + 1})");
         }
+    }
+
+    /// <summary>Rotation looking from the preview camera at the target point; hasAimPoint guards degenerate cases.</summary>
+    private Quaternion SetPreviewAim(Vector3 targetPos)
+    {
+        Vector3 toTarget = targetPos - previewCamera.position;
+        if (toTarget.sqrMagnitude < 0.0001f) return previewCamera.rotation;
+        return Quaternion.LookRotation(toTarget);
     }
 
     /// <summary>
@@ -364,9 +391,9 @@ public class ClimbingMinigame : MonoBehaviour
                 StopCoroutine(previewRoutine);
                 previewRoutine = null;
             }
-            if (PlayerController.Instance != null)
+            if (previewCamera != null)
             {
-                PlayerController.Instance.transform.rotation = previewRestoreRotation;
+                previewCamera.rotation = previewRestoreRotation;
             }
             UnlockPreviewLook();
             EndMinigame(false);
