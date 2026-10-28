@@ -13,7 +13,11 @@ public class Fish : ScriptableObject
     [Tooltip("Model prefab spawned/shown when this fish is hooked or displayed.")]
     public GameObject modelPrefab;
 
-    [Tooltip("Optional texture override applied to the model's renderer.")]
+    [Tooltip("Optional material override applied to the model's renderers (preferred over texture; " +
+             "gives each fish its own shader/normal-map/tint settings).")]
+    public Material materialOverride;
+
+    [Tooltip("Optional texture override applied to the model's renderers. Ignored if materialOverride is set.")]
     public Texture texture;
 
     [Tooltip("Swim/struggle animation clip played while the fish is hooked on the line. " +

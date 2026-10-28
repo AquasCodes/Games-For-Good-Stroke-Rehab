@@ -510,12 +510,35 @@ public class FishSwimmingArea : MonoBehaviour
 
         GameObject go = Instantiate(species.modelPrefab, GetRandomPointInBounds(), Random.rotation);
         go.name = "SwimmingFish_" + species.fishName;
+        ApplySpeciesLook(go, species);
 
         SwimmingFish swim = go.GetComponent<SwimmingFish>();
         if (swim == null) swim = go.AddComponent<SwimmingFish>();
         swim.Init(this, species);
         swim.StartWandering();
         fish.Add(swim);
+    }
+
+    /// <summary>Applies the species' material/texture overrides to every renderer on the spawned model.</summary>
+    private static void ApplySpeciesLook(GameObject go, Fish species)
+    {
+        Renderer[] renderers = go.GetComponentsInChildren<Renderer>(true);
+        foreach (Renderer rend in renderers)
+        {
+            var mats = rend.sharedMaterials;
+            for (int i = 0; i < mats.Length; i++)
+            {
+                if (species.materialOverride != null)
+                {
+                    mats[i] = species.materialOverride;
+                }
+                else if (species.texture != null && mats[i] != null)
+                {
+                    mats[i] = new Material(mats[i]) { mainTexture = species.texture };
+                }
+            }
+            rend.sharedMaterials = mats;
+        }
     }
 
     /// <summary>A random world point inside the swim volume.</summary>
