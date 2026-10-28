@@ -76,6 +76,24 @@ public class ClimbingMinigame : MonoBehaviour
     [Tooltip("Seconds the player takes to glide from their current position to the grabbed ledge.")]
     [SerializeField] private float grabMoveTime = 0.5f;
 
+    [Header("Player Hands (Placeholder)")]
+    [Tooltip("Left hand shown while climbing. Drag your placeholder sphere here now and the final hand " +
+             "model later. Left empty, an auto placeholder sphere is created at runtime.")]
+    [SerializeField] private GameObject leftHand;
+
+    [Tooltip("Right hand shown while climbing. Drag your placeholder sphere here now and the final hand " +
+             "model later. Left empty, an auto placeholder sphere is created at runtime.")]
+    [SerializeField] private GameObject rightHand;
+
+    // Hand grip positions relative to the held ledge, in route space (spawn origin's rotation)
+    [Tooltip("Left hand grip position relative to the held ledge, in route space (uses the spawn origin's " +
+             "rotation). X = sideways, Y = up/down, Z = forward (away from the wall).")]
+    [SerializeField] private Vector3 leftHandGripOffset = new Vector3(-0.25f, 0f, 0f);
+
+    [Tooltip("Right hand grip position relative to the held ledge, in route space (uses the spawn origin's " +
+             "rotation). X = sideways, Y = up/down, Z = forward (away from the wall).")]
+    [SerializeField] private Vector3 rightHandGripOffset = new Vector3(0.25f, 0f, 0f);
+
     /// <summary>World axis along which the hold offset pushes the player's body (and camera) away from the ledge.</summary>
     private enum HoldOffsetAxis
     {
@@ -141,6 +159,10 @@ public class ClimbingMinigame : MonoBehaviour
     private bool inTransit;                         // player is gliding toward the hold ledge
     private Coroutine moveRoutine;                  // running MoveToLedge coroutine, if any
     private Quaternion routeRotation = Quaternion.identity; // rotation the current route was spawned with
+    private GameObject autoLeftHand;                // auto-built placeholder sphere when leftHand is empty
+    private GameObject autoRightHand;               // auto-built placeholder sphere when rightHand is empty
+    private GameObject prevHoldLedge;               // ledge held before the current transit (hands glide from here)
+    private bool handsGripping;                     // hands are snapped to the current hold ledge
     private CanvasGroup textFader;                  // fades the status text via alpha
     private float routeStartTime;                   // unscaled time this route began
     private Text scoreboardText;                    // auto-built label listing past climb times
@@ -209,6 +231,9 @@ public class ClimbingMinigame : MonoBehaviour
 
         SpawnRoute();
         ReleasePlayer();
+
+        EnsureHands();
+        SetHandsVisible(true);
 
         state = State.Preview;
         currentLedge = 0;
@@ -542,6 +567,7 @@ public class ClimbingMinigame : MonoBehaviour
         GameObject ledge = spawnedLedges[index];
         if (ledge == null) return;
 
+        prevHoldLedge = currentHoldLedge;   // where the hands grip right now
         currentHoldLedge = ledge;
         PlayerController player = PlayerController.Instance;
         if (player != null)
@@ -572,11 +598,15 @@ public class ClimbingMinigame : MonoBehaviour
             // Ease out for a natural climb feel
             float eased = 1f - (1f - t) * (1f - t);
             player.transform.position = Vector3.Lerp(from, to, eased);
+            // Hands reach for the new ledge in sync with the player's glide
+            MoveHandsWithPlayer(prevHoldLedge, ledge, player.transform, eased);
             yield return null;
         }
 
         player.transform.position = GetHoldPosition(ledge);
         player.ResetVerticalVelocity();
+        prevHoldLedge = ledge;
+        SnapHandsToLedge(ledge);
         inTransit = false;
         moveRoutine = null;
     }
@@ -593,6 +623,7 @@ public class ClimbingMinigame : MonoBehaviour
         if (player == null) return;
 
         player.transform.position = GetHoldPosition(currentHoldLedge);
+        SnapHandsToLedge(currentHoldLedge);
     }
 
     /// <summary>
@@ -608,6 +639,95 @@ public class ClimbingMinigame : MonoBehaviour
         return ledge.transform.position + routeRotation * grabPlayerOffset + shift;
     }
 
+    #region Player Hands
+
+    /// <summary>
+    /// Ensures the hand objects exist: uses the Inspector-assigned hands when set,
+    /// otherwise builds a sphere placeholder (left blue, right red) for testing
+    /// until the real hand models arrive.
+    /// </summary>
+    private void EnsureHands()
+    {
+        if (leftHand == null && autoLeftHand == null)
+        {
+            autoLeftHand = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            autoLeftHand.name = "PlaceholderHand_Left";
+            autoLeftHand.GetComponent<Renderer>().material.color = new Color(0.2f, 0.5f, 0.9f);
+            autoLeftHand.transform.localScale = Vector3.one * 0.2f;
+        }
+        if (rightHand == null && autoRightHand == null)
+        {
+            autoRightHand = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            autoRightHand.name = "PlaceholderHand_Right";
+            autoRightHand.GetComponent<Renderer>().material.color = new Color(0.9f, 0.3f, 0.3f);
+            autoRightHand.transform.localScale = Vector3.one * 0.2f;
+        }
+    }
+
+    /// <summary>The actual hand GameObject for a slot: the assigned one, or the auto placeholder.</summary>
+    private GameObject HandObject(bool left)
+    {
+        GameObject hand = left ? leftHand : rightHand;
+        GameObject auto = left ? autoLeftHand : autoRightHand;
+        return hand != null ? hand : auto;
+    }
+
+    /// <summary>Shows/hides both hands (assigned and auto placeholders).</summary>
+    private void SetHandsVisible(bool visible)
+    {
+        SetHandVisible(true, visible);
+        SetHandVisible(false, visible);
+    }
+
+    private void SetHandVisible(bool left, bool visible)
+    {
+        GameObject hand = HandObject(left);
+        if (hand != null) hand.SetActive(visible);
+    }
+
+    /// <summary>World grip position of a hand on a ledge: the ledge position plus its grip offset in route space.</summary>
+    private Vector3 GetHandGrip(GameObject ledge, bool left)
+    {
+        Vector3 offset = left ? leftHandGripOffset : rightHandGripOffset;
+        return ledge.transform.position + routeRotation * offset;
+    }
+
+    /// <summary>Snaps both hands to the grip points of the given ledge.</summary>
+    private void SnapHandsToLedge(GameObject ledge)
+    {
+        if (ledge == null) return;
+        PlaceHandAt(true, GetHandGrip(ledge, true));
+        PlaceHandAt(false, GetHandGrip(ledge, false));
+    }
+
+    /// <summary>Moves one hand to the given world position.</summary>
+    private void PlaceHandAt(bool left, Vector3 position)
+    {
+        GameObject hand = HandObject(left);
+        if (hand != null) hand.transform.position = position;
+    }
+
+    /// <summary>Glides both hands from their previous grip (or the player) to the newly grabbed ledge.</summary>
+    private void MoveHandsWithPlayer(GameObject fromLedge, GameObject toLedge, Transform playerT, float eased)
+    {
+        if (toLedge == null) return;
+
+        for (int i = 0; i < 2; i++)
+        {
+            bool left = i == 0;
+            Vector3 to = GetHandGrip(toLedge, left);
+
+            Vector3 from = fromLedge != null
+                ? GetHandGrip(fromLedge, left)
+                : playerT != null ? playerT.position + Vector3.up * 0.2f
+                : to;
+
+            PlaceHandAt(left, Vector3.Lerp(from, to, eased));
+        }
+    }
+
+    #endregion
+
     /// <summary>Re-enables the player's CharacterController and clears held gravity velocity.</summary>
     private void ReleasePlayer()
     {
@@ -617,6 +737,9 @@ public class ClimbingMinigame : MonoBehaviour
             moveRoutine = null;
         }
         inTransit = false;
+
+        // Hands are only visible while the player is hanging on a route
+        SetHandsVisible(false);
 
         PlayerController player = PlayerController.Instance;
         if (player == null) return;
@@ -629,6 +752,7 @@ public class ClimbingMinigame : MonoBehaviour
 
         player.ResetVerticalVelocity();
         currentHoldLedge = null;
+        prevHoldLedge = null;
     }
 
     /// <summary>Destroys all ledges from the previous route.</summary>
