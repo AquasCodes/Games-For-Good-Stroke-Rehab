@@ -45,6 +45,21 @@ public class ClimbingMinigame : MonoBehaviour
     [Tooltip("Size of the placeholder ledge cube.")]
     [SerializeField] private float ledgeSize = 0.6f;
 
+    [Header("Spawned Ledge Adjustments")]
+    // Positional offset applied to every spawned ledge, in route space (spawn origin's rotation)
+    [Tooltip("Position offset applied to every spawned ledge, in route space (uses the spawn origin's rotation). " +
+             "X = sideways across lanes, Y = up/down, Z = forward (away from the wall).")]
+    [SerializeField] private Vector3 ledgePositionOffset = Vector3.zero;
+
+    // Rotation offset (degrees) applied to every spawned ledge, on top of the route rotation
+    [Tooltip("Rotation offset in degrees applied to every spawned ledge, on top of the route rotation. " +
+             "Use e.g. Y = 180 to flip ledges around if they face the wrong way.")]
+    [SerializeField] private Vector3 ledgeRotationOffset = Vector3.zero;
+
+    // Scale multiplier applied to every spawned ledge (placeholder cubes scale on top of ledgeSize)
+    [Tooltip("Scale multiplier for every spawned ledge. 1 = unchanged. For placeholder cubes this multiplies ledgeSize.")]
+    [SerializeField] private Vector3 ledgeScaleMultiplier = Vector3.one;
+
     [Header("Optional Prefab")]
     [Tooltip("Optional ledge prefab (e.g. a hold model). Falls back to a red cube placeholder when empty. " +
              "The prefab should be roughly ledgeSize wide/deep by default.")]
@@ -60,6 +75,24 @@ public class ClimbingMinigame : MonoBehaviour
     // Seconds the player takes to move from their current position to the grabbed ledge
     [Tooltip("Seconds the player takes to glide from their current position to the grabbed ledge.")]
     [SerializeField] private float grabMoveTime = 0.5f;
+
+    [Header("Player Hands (Placeholder)")]
+    [Tooltip("Left hand shown while climbing. Drag your placeholder sphere here now and the final hand " +
+             "model later. Left empty, an auto placeholder sphere is created at runtime.")]
+    [SerializeField] private GameObject leftHand;
+
+    [Tooltip("Right hand shown while climbing. Drag your placeholder sphere here now and the final hand " +
+             "model later. Left empty, an auto placeholder sphere is created at runtime.")]
+    [SerializeField] private GameObject rightHand;
+
+    // Hand grip positions relative to the held ledge, in route space (spawn origin's rotation)
+    [Tooltip("Left hand grip position relative to the held ledge, in route space (uses the spawn origin's " +
+             "rotation). X = sideways, Y = up/down, Z = forward (away from the wall).")]
+    [SerializeField] private Vector3 leftHandGripOffset = new Vector3(-0.25f, 0f, 0f);
+
+    [Tooltip("Right hand grip position relative to the held ledge, in route space (uses the spawn origin's " +
+             "rotation). X = sideways, Y = up/down, Z = forward (away from the wall).")]
+    [SerializeField] private Vector3 rightHandGripOffset = new Vector3(0.25f, 0f, 0f);
 
     /// <summary>World axis along which the hold offset pushes the player's body (and camera) away from the ledge.</summary>
     private enum HoldOffsetAxis
@@ -87,6 +120,12 @@ public class ClimbingMinigame : MonoBehaviour
     [SerializeField] private float inputMinInterval = 0.05f;
 
     [Header("Route Preview")]
+    // Optional transform the camera pans to look at during the Route Preview;
+    // falls back to the topmost spawned ledge when empty
+    [Tooltip("Optional: the point the camera pans up to look at during the route preview " +
+             "(e.g. 'topLookPos' under the spawn origin). Left empty, the camera looks at the topmost ledge instead.")]
+    [SerializeField] private Transform previewLookTarget;
+
     // Seconds the camera takes to pan up from the player's view to the route top
     [Tooltip("Seconds the camera takes to pan up to the top of the mountain when the route starts.")]
     [SerializeField] private float previewPanUpTime = 1.2f;
@@ -99,8 +138,9 @@ public class ClimbingMinigame : MonoBehaviour
 
     private float lastCountedInputTime = -999f;     // time of the last counted lane press
     private Coroutine previewRoutine;               // running RoutePreview coroutine, if any
-    private Quaternion previewRestoreRotation;      // player rotation to restore after the preview
+    private Quaternion previewRestoreRotation;      // camera rotation to restore after the preview
     private MouseLook previewLockedLook;            // camera look locked while the preview plays
+    private Transform previewCamera;                // the first-person camera used by the preview
     private bool previewLookWasEnabled;
 
     [Header("UI")]
@@ -119,6 +159,10 @@ public class ClimbingMinigame : MonoBehaviour
     private bool inTransit;                         // player is gliding toward the hold ledge
     private Coroutine moveRoutine;                  // running MoveToLedge coroutine, if any
     private Quaternion routeRotation = Quaternion.identity; // rotation the current route was spawned with
+    private GameObject autoLeftHand;                // auto-built placeholder sphere when leftHand is empty
+    private GameObject autoRightHand;               // auto-built placeholder sphere when rightHand is empty
+    private GameObject prevHoldLedge;               // ledge held before the current transit (hands glide from here)
+    private bool handsGripping;                     // hands are snapped to the current hold ledge
     private CanvasGroup textFader;                  // fades the status text via alpha
     private float routeStartTime;                   // unscaled time this route began
     private Text scoreboardText;                    // auto-built label listing past climb times
@@ -188,6 +232,9 @@ public class ClimbingMinigame : MonoBehaviour
         SpawnRoute();
         ReleasePlayer();
 
+        EnsureHands();
+        SetHandsVisible(true);
+
         state = State.Preview;
         currentLedge = 0;
         misses = 0;
@@ -221,30 +268,37 @@ public class ClimbingMinigame : MonoBehaviour
     }
 
     /// <summary>
-    /// Pans the player's camera up to the top of the mountain, holds briefly,
-    /// then pans back to the original orientation. Input is only accepted
-    /// (state becomes Playing) once the preview finishes.
-    /// The camera is rotated via the player root so the first-person camera
-    /// follows, then everything is restored.
+    /// Pans the player's first-person camera up to the look target (if assigned),
+    /// holds briefly, then pans back to the original orientation. Input is only
+    /// accepted (state becomes Playing) once the preview finishes.
+    /// The camera is the MouseLook component's transform — Camera.main is not
+    /// reliably tagged in these scenes. MouseLook is disabled during the pan so
+    /// mouse input can't fight it.
     /// </summary>
     private IEnumerator RoutePreview()
     {
         PlayerController player = PlayerController.Instance;
         Transform playerT = player != null ? player.transform : trigger.transform;
-        previewRestoreRotation = playerT.rotation;
 
-        GameObject topLedge = spawnedLedges != null && spawnedLedges.Count > 0
-            ? spawnedLedges[spawnedLedges.Count - 1]
-            : null;
+        // Resolve the actual first-person camera: MouseLook's transform is the
+        // player camera (same approach as FishingRodHandler); Camera.main can
+        // point at some other camera in scenes without a MainCamera tag.
+        MouseLook look = player != null ? player.GetComponentInChildren<MouseLook>() : null;
+        Transform cam = look != null ? look.transform
+                      : Camera.main != null ? Camera.main.transform
+                      : playerT;
+        previewCamera = cam;
 
-        Transform cam = Camera.main != null ? Camera.main.transform : playerT;
-        Vector3 eye = cam.position;
+        Quaternion camRestoreRotation = cam.rotation;
+        previewRestoreRotation = camRestoreRotation;
 
         LockPreviewLook(cam);
 
-        Quaternion lookUp = topLedge != null
-            ? Quaternion.LookRotation(topLedge.transform.position - eye)
-            : previewRestoreRotation * Quaternion.Euler(90f, 0f, 0f);
+        // Aim point: the assigned look target, else the topmost ledge, else straight up
+        Vector3 targetPos;
+        if (previewLookTarget != null) targetPos = previewLookTarget.position;
+        else if (spawnedLedges != null && spawnedLedges.Count > 0) targetPos = spawnedLedges[spawnedLedges.Count - 1].transform.position;
+        else { targetPos = cam.position + Vector3.up * 100f; }
 
         // Pan up
         float elapsed = 0f;
@@ -253,10 +307,15 @@ public class ClimbingMinigame : MonoBehaviour
             elapsed += Time.deltaTime;
             float t = Mathf.Clamp01(elapsed / previewPanUpTime);
             float eased = 1f - (1f - t) * (1f - t);
-            playerT.rotation = Quaternion.Slerp(previewRestoreRotation, lookUp, eased);
+            // Recompute the aim each frame so the pan always ends exactly on the target
+            Vector3 toTarget = targetPos - cam.position;
+            if (toTarget.sqrMagnitude > 0.0001f)
+            {
+                cam.rotation = Quaternion.Slerp(camRestoreRotation, Quaternion.LookRotation(toTarget), eased);
+            }
             yield return null;
         }
-        playerT.rotation = lookUp;
+        SetPreviewAim(targetPos);
 
         // Hold on the top
         yield return new WaitForSeconds(previewHoldTime);
@@ -268,10 +327,10 @@ public class ClimbingMinigame : MonoBehaviour
             elapsed += Time.deltaTime;
             float t = Mathf.Clamp01(elapsed / previewPanBackTime);
             float eased = 1f - (1f - t) * (1f - t);
-            playerT.rotation = Quaternion.Slerp(lookUp, previewRestoreRotation, eased);
+            cam.rotation = Quaternion.Slerp(SetPreviewAim(targetPos), camRestoreRotation, eased);
             yield return null;
         }
-        playerT.rotation = previewRestoreRotation;
+        cam.rotation = camRestoreRotation;
 
         UnlockPreviewLook();
 
@@ -282,6 +341,14 @@ public class ClimbingMinigame : MonoBehaviour
             routeStartTime = Time.unscaledTime;
             ShowText($"Climb! Press lane key [1][2][3][4] to grab the ledge. (Next: lane {laneOrder[0] + 1})");
         }
+    }
+
+    /// <summary>Rotation looking from the preview camera at the target point; hasAimPoint guards degenerate cases.</summary>
+    private Quaternion SetPreviewAim(Vector3 targetPos)
+    {
+        Vector3 toTarget = targetPos - previewCamera.position;
+        if (toTarget.sqrMagnitude < 0.0001f) return previewCamera.rotation;
+        return Quaternion.LookRotation(toTarget);
     }
 
     /// <summary>
@@ -349,9 +416,9 @@ public class ClimbingMinigame : MonoBehaviour
                 StopCoroutine(previewRoutine);
                 previewRoutine = null;
             }
-            if (PlayerController.Instance != null)
+            if (previewCamera != null)
             {
-                PlayerController.Instance.transform.rotation = previewRestoreRotation;
+                previewCamera.rotation = previewRestoreRotation;
             }
             UnlockPreviewLook();
             EndMinigame(false);
@@ -437,23 +504,57 @@ public class ClimbingMinigame : MonoBehaviour
     /// <summary>Instantiates one ledge (prefab or placeholder cube) and tags it with its lane via the Ledge component.</summary>
     private GameObject SpawnLedge(Vector3 position, Quaternion rotation, int lane, int index)
     {
+        position += routeRotation * ledgePositionOffset;
+
         GameObject ledge;
         if (ledgePrefab != null)
         {
             ledge = Instantiate(ledgePrefab, position, rotation);
+
+            // Apply the rotation offset around the object's visual center, not its pivot,
+            // so an off-center mesh doesn't swing to the other side of its lane.
+            Vector3 centerBefore = GetLedgeBoundsCenter(ledge);
+            Quaternion rotated = rotation * Quaternion.Euler(ledgeRotationOffset);
+            if (rotated != rotation)
+            {
+                ledge.transform.rotation = rotated;
+                Vector3 centerAfter = GetLedgeBoundsCenter(ledge);
+                ledge.transform.position += centerBefore - centerAfter;
+            }
+
+            Vector3 scaleBefore = ledge.transform.localScale;
+            ledge.transform.localScale = Vector3.Scale(scaleBefore, ledgeScaleMultiplier);
         }
         else
         {
             ledge = GameObject.CreatePrimitive(PrimitiveType.Cube);
             ledge.transform.position = position;
-            ledge.transform.rotation = rotation;
-            ledge.transform.localScale = Vector3.one * ledgeSize;
+            ledge.transform.rotation = rotation * Quaternion.Euler(ledgeRotationOffset);
+            ledge.transform.localScale = Vector3.Scale(Vector3.one * ledgeSize, ledgeScaleMultiplier);
             ledge.GetComponent<Renderer>().material.color = new Color(0.85f, 0.35f, 0.2f);
         }
 
         ledge.name = $"Ledge_{index:D2}_Lane{lane + 1}";
         ledge.transform.SetParent(trigger.transform, true);
         return ledge;
+    }
+
+    /// <summary>
+    /// World-space center of the ledge's visual mesh (all child renderers combined).
+    /// Used to rotate ledges around what you actually see instead of their pivot.
+    /// Falls back to the transform position if there are no renderers.
+    /// </summary>
+    private static Vector3 GetLedgeBoundsCenter(GameObject ledge)
+    {
+        Renderer[] renderers = ledge.GetComponentsInChildren<Renderer>();
+        if (renderers.Length == 0) return ledge.transform.position;
+
+        Bounds bounds = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++)
+        {
+            bounds.Encapsulate(renderers[i].bounds);
+        }
+        return bounds.center;
     }
 
     /// <summary>
@@ -466,6 +567,7 @@ public class ClimbingMinigame : MonoBehaviour
         GameObject ledge = spawnedLedges[index];
         if (ledge == null) return;
 
+        prevHoldLedge = currentHoldLedge;   // where the hands grip right now
         currentHoldLedge = ledge;
         PlayerController player = PlayerController.Instance;
         if (player != null)
@@ -496,11 +598,15 @@ public class ClimbingMinigame : MonoBehaviour
             // Ease out for a natural climb feel
             float eased = 1f - (1f - t) * (1f - t);
             player.transform.position = Vector3.Lerp(from, to, eased);
+            // Hands reach for the new ledge in sync with the player's glide
+            MoveHandsWithPlayer(prevHoldLedge, ledge, player.transform, eased);
             yield return null;
         }
 
         player.transform.position = GetHoldPosition(ledge);
         player.ResetVerticalVelocity();
+        prevHoldLedge = ledge;
+        SnapHandsToLedge(ledge);
         inTransit = false;
         moveRoutine = null;
     }
@@ -517,6 +623,7 @@ public class ClimbingMinigame : MonoBehaviour
         if (player == null) return;
 
         player.transform.position = GetHoldPosition(currentHoldLedge);
+        SnapHandsToLedge(currentHoldLedge);
     }
 
     /// <summary>
@@ -532,6 +639,95 @@ public class ClimbingMinigame : MonoBehaviour
         return ledge.transform.position + routeRotation * grabPlayerOffset + shift;
     }
 
+    #region Player Hands
+
+    /// <summary>
+    /// Ensures the hand objects exist: uses the Inspector-assigned hands when set,
+    /// otherwise builds a sphere placeholder (left blue, right red) for testing
+    /// until the real hand models arrive.
+    /// </summary>
+    private void EnsureHands()
+    {
+        if (leftHand == null && autoLeftHand == null)
+        {
+            autoLeftHand = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            autoLeftHand.name = "PlaceholderHand_Left";
+            autoLeftHand.GetComponent<Renderer>().material.color = new Color(0.2f, 0.5f, 0.9f);
+            autoLeftHand.transform.localScale = Vector3.one * 0.2f;
+        }
+        if (rightHand == null && autoRightHand == null)
+        {
+            autoRightHand = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            autoRightHand.name = "PlaceholderHand_Right";
+            autoRightHand.GetComponent<Renderer>().material.color = new Color(0.9f, 0.3f, 0.3f);
+            autoRightHand.transform.localScale = Vector3.one * 0.2f;
+        }
+    }
+
+    /// <summary>The actual hand GameObject for a slot: the assigned one, or the auto placeholder.</summary>
+    private GameObject HandObject(bool left)
+    {
+        GameObject hand = left ? leftHand : rightHand;
+        GameObject auto = left ? autoLeftHand : autoRightHand;
+        return hand != null ? hand : auto;
+    }
+
+    /// <summary>Shows/hides both hands (assigned and auto placeholders).</summary>
+    private void SetHandsVisible(bool visible)
+    {
+        SetHandVisible(true, visible);
+        SetHandVisible(false, visible);
+    }
+
+    private void SetHandVisible(bool left, bool visible)
+    {
+        GameObject hand = HandObject(left);
+        if (hand != null) hand.SetActive(visible);
+    }
+
+    /// <summary>World grip position of a hand on a ledge: the ledge position plus its grip offset in route space.</summary>
+    private Vector3 GetHandGrip(GameObject ledge, bool left)
+    {
+        Vector3 offset = left ? leftHandGripOffset : rightHandGripOffset;
+        return ledge.transform.position + routeRotation * offset;
+    }
+
+    /// <summary>Snaps both hands to the grip points of the given ledge.</summary>
+    private void SnapHandsToLedge(GameObject ledge)
+    {
+        if (ledge == null) return;
+        PlaceHandAt(true, GetHandGrip(ledge, true));
+        PlaceHandAt(false, GetHandGrip(ledge, false));
+    }
+
+    /// <summary>Moves one hand to the given world position.</summary>
+    private void PlaceHandAt(bool left, Vector3 position)
+    {
+        GameObject hand = HandObject(left);
+        if (hand != null) hand.transform.position = position;
+    }
+
+    /// <summary>Glides both hands from their previous grip (or the player) to the newly grabbed ledge.</summary>
+    private void MoveHandsWithPlayer(GameObject fromLedge, GameObject toLedge, Transform playerT, float eased)
+    {
+        if (toLedge == null) return;
+
+        for (int i = 0; i < 2; i++)
+        {
+            bool left = i == 0;
+            Vector3 to = GetHandGrip(toLedge, left);
+
+            Vector3 from = fromLedge != null
+                ? GetHandGrip(fromLedge, left)
+                : playerT != null ? playerT.position + Vector3.up * 0.2f
+                : to;
+
+            PlaceHandAt(left, Vector3.Lerp(from, to, eased));
+        }
+    }
+
+    #endregion
+
     /// <summary>Re-enables the player's CharacterController and clears held gravity velocity.</summary>
     private void ReleasePlayer()
     {
@@ -541,6 +737,9 @@ public class ClimbingMinigame : MonoBehaviour
             moveRoutine = null;
         }
         inTransit = false;
+
+        // Hands are only visible while the player is hanging on a route
+        SetHandsVisible(false);
 
         PlayerController player = PlayerController.Instance;
         if (player == null) return;
@@ -553,6 +752,7 @@ public class ClimbingMinigame : MonoBehaviour
 
         player.ResetVerticalVelocity();
         currentHoldLedge = null;
+        prevHoldLedge = null;
     }
 
     /// <summary>Destroys all ledges from the previous route.</summary>
