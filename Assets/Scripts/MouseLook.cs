@@ -65,6 +65,9 @@ public class MouseLook : MonoBehaviour
         xRotation -= mouseDelta.y;
         xRotation = Mathf.Clamp(xRotation, -80f, 80f);
 
+        // Lock vertical rotation to just look straight forward in captury mode
+        if (playerController.inputMode == PlayerController.InputModes.Captury) xRotation = 0f;
+        
         // Apply vertical rotation to camera
         transform.localRotation = Quaternion.Euler(xRotation, 0f, 0f);
 
@@ -75,6 +78,11 @@ public class MouseLook : MonoBehaviour
         }
     }
 
+    private bool hasFoundLimbs = false;
+
+    private GameObject upperBack;
+    private GameObject hips;
+    
     private Vector2 GetMouseMovement()
     {
         if (playerController.inputMode == PlayerController.InputModes.MouseAndKeyboard)
@@ -111,6 +119,25 @@ public class MouseLook : MonoBehaviour
         }
         else
         {
+            var body = UserBodyInterface.GetBodyObject();
+
+            if (body)
+            {
+                if (!hasFoundLimbs)
+                {
+                    upperBack = UserBodyInterface.GetLimb("Spine4");
+                    hips = UserBodyInterface.GetLimb("Hips");
+                }
+            }
+
+            Vector3 spineDirection = (upperBack.transform.position - hips.transform.position).normalized;
+            float uprightness = Vector3.Dot(spineDirection, Vector3.up);
+            if (uprightness < 0.97f)
+            {
+                float dir = upperBack.transform.position.x > hips.transform.position.x ? 1f : -1f;
+                return new Vector2(dir * 0.333f, 0);
+            }
+            
             return Vector2.zero;
         }
     }
