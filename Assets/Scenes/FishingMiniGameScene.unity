@@ -3061,9 +3061,41 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -8633474279373035782, guid: 3c3f50a5c46c5e444bcec38da2a42d90, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 25.086964
+      objectReference: {fileID: 0}
+    - target: {fileID: -8633474279373035782, guid: 3c3f50a5c46c5e444bcec38da2a42d90, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.81
+      objectReference: {fileID: 0}
+    - target: {fileID: -5093995023089752759, guid: 3c3f50a5c46c5e444bcec38da2a42d90, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 25.553411
+      objectReference: {fileID: 0}
+    - target: {fileID: -5093995023089752759, guid: 3c3f50a5c46c5e444bcec38da2a42d90, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.79
+      objectReference: {fileID: 0}
+    - target: {fileID: -316598237727293225, guid: 3c3f50a5c46c5e444bcec38da2a42d90, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 21.323595
+      objectReference: {fileID: 0}
+    - target: {fileID: -316598237727293225, guid: 3c3f50a5c46c5e444bcec38da2a42d90, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.18
+      objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 3c3f50a5c46c5e444bcec38da2a42d90, type: 3}
       propertyPath: m_Name
       value: LowPolyDock (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 1341056751160186723, guid: 3c3f50a5c46c5e444bcec38da2a42d90, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 24.963047
+      objectReference: {fileID: 0}
+    - target: {fileID: 1341056751160186723, guid: 3c3f50a5c46c5e444bcec38da2a42d90, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.78
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -6824,9 +6856,41 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -8633474279373035782, guid: 3c3f50a5c46c5e444bcec38da2a42d90, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 22.065367
+      objectReference: {fileID: 0}
+    - target: {fileID: -8633474279373035782, guid: 3c3f50a5c46c5e444bcec38da2a42d90, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.39
+      objectReference: {fileID: 0}
+    - target: {fileID: -5093995023089752759, guid: 3c3f50a5c46c5e444bcec38da2a42d90, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 22.093414
+      objectReference: {fileID: 0}
+    - target: {fileID: -5093995023089752759, guid: 3c3f50a5c46c5e444bcec38da2a42d90, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.28
+      objectReference: {fileID: 0}
+    - target: {fileID: -316598237727293225, guid: 3c3f50a5c46c5e444bcec38da2a42d90, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 20.521685
+      objectReference: {fileID: 0}
+    - target: {fileID: -316598237727293225, guid: 3c3f50a5c46c5e444bcec38da2a42d90, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.04
+      objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 3c3f50a5c46c5e444bcec38da2a42d90, type: 3}
       propertyPath: m_Name
       value: LowPolyDock
+      objectReference: {fileID: 0}
+    - target: {fileID: 1341056751160186723, guid: 3c3f50a5c46c5e444bcec38da2a42d90, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 21.695183
+      objectReference: {fileID: 0}
+    - target: {fileID: 1341056751160186723, guid: 3c3f50a5c46c5e444bcec38da2a42d90, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.22
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
