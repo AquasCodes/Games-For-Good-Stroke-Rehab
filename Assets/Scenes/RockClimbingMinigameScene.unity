@@ -715,12 +715,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ClimbingMinigame
   spawnOrigin: {fileID: 1705749837}
   ledgeCount: 10
-  ledgeMinGap: 1
-  ledgeMaxGap: 2
-  laneWidth: 4
+  ledgeMinGap: 10
+  ledgeMaxGap: 10
+  laneWidth: 10
   ledgeSize: 0.6
-  ledgePrefab: {fileID: 1983838673}
-  grabPlayerOffset: {x: 0, y: -0.4, z: 0.5}
+  ledgePositionOffset: {x: 0, y: 0, z: 0}
+  ledgeRotationOffset: {x: 0, y: 180, z: 0}
+  ledgeScaleMultiplier: {x: 1, y: 1, z: 1}
+  ledgePrefab: {fileID: 919132149155446097, guid: c846140a9a6c0c14b94e83ea65f15fb0, type: 3}
+  grabPlayerOffset: {x: 1.2, y: -0.4, z: 2}
   grabMoveTime: 0.5
   holdOffsetAxis: 0
   holdOffsetAmount: 1.47
@@ -1519,6 +1522,7 @@ Transform:
   - {fileID: 1510750088}
   - {fileID: 197317151}
   - {fileID: 1895742663}
+  - {fileID: 1705749837}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &471129461
@@ -3798,8 +3802,8 @@ Transform:
   m_GameObject: {fileID: 1128242363}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.93321365, z: -0, w: 0.35932204}
-  m_LocalPosition: {x: 441.26135, y: 68.03, z: 335.16626}
-  m_LocalScale: {x: 10.511002, y: 58.6985, z: 10.511002}
+  m_LocalPosition: {x: 441.26135, y: 86.6, z: 335.16626}
+  m_LocalScale: {x: 10.511002, y: 97.74011, z: 22.355848}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -5875,7 +5879,7 @@ GameObject:
   - component: {fileID: 1705749837}
   - component: {fileID: 1705749836}
   m_Layer: 0
-  m_Name: GameObject
+  m_Name: LedgeSpawnOrigin
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -5911,11 +5915,11 @@ Transform:
   m_GameObject: {fileID: 1705749835}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.92594236, z: -0, w: 0.37766495}
-  m_LocalPosition: {x: 436.49, y: 42.96, z: 330.91}
+  m_LocalPosition: {x: -120.29608, y: 42.95997, z: -264.65927}
   m_LocalScale: {x: 9.625502, y: 1, z: 1.4946342}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 463911545}
   m_LocalEulerAnglesHint: {x: 0, y: -135.622, z: 0}
 --- !u!1 &1725208580
 GameObject:
@@ -7494,6 +7498,5 @@ SceneRoots:
   - {fileID: 558821380}
   - {fileID: 1983838677}
   - {fileID: 1128242367}
-  - {fileID: 1705749837}
   - {fileID: 463911545}
   - {fileID: 1518880207}

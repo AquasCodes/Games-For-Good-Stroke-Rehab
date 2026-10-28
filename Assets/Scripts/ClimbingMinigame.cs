@@ -45,6 +45,21 @@ public class ClimbingMinigame : MonoBehaviour
     [Tooltip("Size of the placeholder ledge cube.")]
     [SerializeField] private float ledgeSize = 0.6f;
 
+    [Header("Spawned Ledge Adjustments")]
+    // Positional offset applied to every spawned ledge, in route space (spawn origin's rotation)
+    [Tooltip("Position offset applied to every spawned ledge, in route space (uses the spawn origin's rotation). " +
+             "X = sideways across lanes, Y = up/down, Z = forward (away from the wall).")]
+    [SerializeField] private Vector3 ledgePositionOffset = Vector3.zero;
+
+    // Rotation offset (degrees) applied to every spawned ledge, on top of the route rotation
+    [Tooltip("Rotation offset in degrees applied to every spawned ledge, on top of the route rotation. " +
+             "Use e.g. Y = 180 to flip ledges around if they face the wrong way.")]
+    [SerializeField] private Vector3 ledgeRotationOffset = Vector3.zero;
+
+    // Scale multiplier applied to every spawned ledge (placeholder cubes scale on top of ledgeSize)
+    [Tooltip("Scale multiplier for every spawned ledge. 1 = unchanged. For placeholder cubes this multiplies ledgeSize.")]
+    [SerializeField] private Vector3 ledgeScaleMultiplier = Vector3.one;
+
     [Header("Optional Prefab")]
     [Tooltip("Optional ledge prefab (e.g. a hold model). Falls back to a red cube placeholder when empty. " +
              "The prefab should be roughly ledgeSize wide/deep by default.")]
@@ -437,23 +452,57 @@ public class ClimbingMinigame : MonoBehaviour
     /// <summary>Instantiates one ledge (prefab or placeholder cube) and tags it with its lane via the Ledge component.</summary>
     private GameObject SpawnLedge(Vector3 position, Quaternion rotation, int lane, int index)
     {
+        position += routeRotation * ledgePositionOffset;
+
         GameObject ledge;
         if (ledgePrefab != null)
         {
             ledge = Instantiate(ledgePrefab, position, rotation);
+
+            // Apply the rotation offset around the object's visual center, not its pivot,
+            // so an off-center mesh doesn't swing to the other side of its lane.
+            Vector3 centerBefore = GetLedgeBoundsCenter(ledge);
+            Quaternion rotated = rotation * Quaternion.Euler(ledgeRotationOffset);
+            if (rotated != rotation)
+            {
+                ledge.transform.rotation = rotated;
+                Vector3 centerAfter = GetLedgeBoundsCenter(ledge);
+                ledge.transform.position += centerBefore - centerAfter;
+            }
+
+            Vector3 scaleBefore = ledge.transform.localScale;
+            ledge.transform.localScale = Vector3.Scale(scaleBefore, ledgeScaleMultiplier);
         }
         else
         {
             ledge = GameObject.CreatePrimitive(PrimitiveType.Cube);
             ledge.transform.position = position;
-            ledge.transform.rotation = rotation;
-            ledge.transform.localScale = Vector3.one * ledgeSize;
+            ledge.transform.rotation = rotation * Quaternion.Euler(ledgeRotationOffset);
+            ledge.transform.localScale = Vector3.Scale(Vector3.one * ledgeSize, ledgeScaleMultiplier);
             ledge.GetComponent<Renderer>().material.color = new Color(0.85f, 0.35f, 0.2f);
         }
 
         ledge.name = $"Ledge_{index:D2}_Lane{lane + 1}";
         ledge.transform.SetParent(trigger.transform, true);
         return ledge;
+    }
+
+    /// <summary>
+    /// World-space center of the ledge's visual mesh (all child renderers combined).
+    /// Used to rotate ledges around what you actually see instead of their pivot.
+    /// Falls back to the transform position if there are no renderers.
+    /// </summary>
+    private static Vector3 GetLedgeBoundsCenter(GameObject ledge)
+    {
+        Renderer[] renderers = ledge.GetComponentsInChildren<Renderer>();
+        if (renderers.Length == 0) return ledge.transform.position;
+
+        Bounds bounds = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++)
+        {
+            bounds.Encapsulate(renderers[i].bounds);
+        }
+        return bounds.center;
     }
 
     /// <summary>
