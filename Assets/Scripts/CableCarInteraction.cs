@@ -7,6 +7,18 @@ public class CableCarInteraction : MonoBehaviour
     [Tooltip("The map panel that scales in from the center of the screen.")]
     [SerializeField] private GameObject mapUIPanel;
 
+    [Header("Map Anchor")]
+    [Tooltip("Optional: a transform on the cable car's navigation panel. When set, the map opens from this " +
+             "point on screen instead of the screen center, and tracks it while open. Left empty, the map " +
+             "opens from the center of the screen as before.")]
+    [SerializeField] private Transform navigationPanel;
+
+    [Tooltip("Keep the map fully on screen when anchored to the navigation panel (clamps to these margins).")]
+    [SerializeField] private bool clampToScreen = true;
+
+    [Tooltip("Screen-space margin (pixels) used when clamping the map on screen.")]
+    [SerializeField] private Vector2 screenMargin = new Vector2(40f, 40f);
+
     [Header("Animation Settings")]
     [Tooltip("Seconds it takes the map to fully grow in.")]
     [SerializeField] private float growDuration = 0.6f;
@@ -16,6 +28,7 @@ public class CableCarInteraction : MonoBehaviour
     private Coroutine growRoutine;
     private CanvasGroup panelGroup;
     private Vector3 openScaleVec;
+    private bool mapOpen;           // the map is currently shown/opening
 
     private void Start()
     {
@@ -28,6 +41,51 @@ public class CableCarInteraction : MonoBehaviour
         }
     }
 
+    private void Update()
+    {
+        // Keep the map anchored over the cable car's navigation panel while it is open,
+        // so it stays visually "attached" if the car (or camera) moves.
+        if (mapOpen && navigationPanel != null && mapUIPanel != null)
+        {
+            PositionMapOverNavigation();
+        }
+    }
+
+    /// <summary>
+    /// Moves the map panel so it appears to open from the navigation panel: projects the
+    /// navigation panel's world position into screen space and places the map's center there,
+    /// optionally clamped so it stays fully visible.
+    /// </summary>
+    private void PositionMapOverNavigation()
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return;
+
+        RectTransform rt = mapUIPanel.GetComponent<RectTransform>();
+        if (rt == null) return;
+
+        Vector3 screenPos = cam.WorldToScreenPoint(navigationPanel.position);
+        if (screenPos.z <= 0f) return; // navigation panel is behind the camera; keep last position
+
+        // Scale-aware center: the panel may be mid-grow, so clamp against its current on-screen size
+        Vector2 margin = clampToScreen ? screenMargin : Vector2.zero;
+        float halfW = rt.rect.width * rt.lossyScale.x * 0.5f;
+        float halfH = rt.rect.height * rt.lossyScale.y * 0.5f;
+
+        // Canvas overlay coordinates match Screen.width/height in overlay mode; other modes handled approximately
+        Canvas canvas = rt.GetComponentInParent<Canvas>();
+        Vector2 canvasSize = canvas != null ? canvas.pixelRect.size : new Vector2(Screen.width, Screen.height);
+        float scaleX = canvasSize.x / Screen.width;
+        float scaleY = canvasSize.y / Screen.height;
+
+        // Clamp, guarding against panel wider than the screen (min > max case)
+        float minX = margin.x + halfW, maxX = canvasSize.x - margin.x - halfW;
+        float minY = margin.y + halfH, maxY = canvasSize.y - margin.y - halfH;
+        float x = maxX >= minX ? Mathf.Clamp(screenPos.x * scaleX, minX, maxX) : canvasSize.x * 0.5f;
+        float y = maxY >= minY ? Mathf.Clamp(screenPos.y * scaleY, minY, maxY) : canvasSize.y * 0.5f;
+        rt.position = new Vector3(x, y, rt.position.z);
+    }
+
     private void OnTriggerEnter(Collider other)
     {
         if (other.CompareTag("Player") && mapUIPanel != null)
@@ -35,8 +93,10 @@ public class CableCarInteraction : MonoBehaviour
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
 
+            mapOpen = true;
             mapUIPanel.SetActive(true);
             mapUIPanel.transform.localScale = Vector3.zero;
+            if (navigationPanel != null) PositionMapOverNavigation();
             if (growRoutine != null) StopCoroutine(growRoutine);
             growRoutine = StartCoroutine(GrowMap(true));
         }
@@ -48,6 +108,8 @@ public class CableCarInteraction : MonoBehaviour
         {
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
+
+            mapOpen = false;
 
             if (growRoutine != null) StopCoroutine(growRoutine);
             growRoutine = StartCoroutine(GrowMap(false));
