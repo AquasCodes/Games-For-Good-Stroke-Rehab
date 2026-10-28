@@ -128,14 +128,14 @@ public class MouseLook : MonoBehaviour
                     upperBack = UserBodyInterface.GetLimb("Spine4");
                     hips = UserBodyInterface.GetLimb("Hips");
                 }
-            }
-
-            Vector3 spineDirection = (upperBack.transform.position - hips.transform.position).normalized;
-            float uprightness = Vector3.Dot(spineDirection, Vector3.up);
-            if (uprightness < 0.97f)
-            {
-                float dir = upperBack.transform.position.x > hips.transform.position.x ? 1f : -1f;
-                return new Vector2(dir * 0.333f, 0);
+                
+                Vector3 spineDirection = (upperBack.transform.position - hips.transform.position).normalized;
+                float uprightness = Vector3.Dot(spineDirection, Vector3.up);
+                if (uprightness < 0.97f)
+                {
+                    float dir = upperBack.transform.position.x > hips.transform.position.x ? 1f : -1f;
+                    return new Vector2(dir * 0.333f, 0);
+                }
             }
             
             return Vector2.zero;

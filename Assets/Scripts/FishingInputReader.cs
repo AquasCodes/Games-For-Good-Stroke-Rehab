@@ -141,9 +141,59 @@ public class FishingInputReader : MonoBehaviour
         return cachedMinigame;
     }
 
+    private bool hasFoundLimbs = false;
+    
+    private GameObject rShoulder;
+    private GameObject rElbow;
+    private GameObject rWrist;
+
+    private bool isCurled = false;
+    
     // Captury implementation
     private void Update()
     {
+        var body = UserBodyInterface.GetBodyObject();
+
+        if (body)
+        {
+            if (!hasFoundLimbs)
+            {
+                rShoulder = UserBodyInterface.GetLimb("RightArm");
+                rElbow = UserBodyInterface.GetLimb("RightForeArm");
+                rWrist = UserBodyInterface.GetLimb("RightHand");
+            }
+
+            Vector3 rShoulderToElbow = (rElbow.transform.position - rShoulder.transform.position).normalized;
+            Vector3 rElbowToWrist = (rWrist.transform.position - rElbow.transform.position).normalized;
+            float rCurlAmount = -Vector3.Dot(rShoulderToElbow, rElbowToWrist);
+
+            if (isCurled)
+            {
+                if (rCurlAmount < -0.4)
+                {
+                    isCurled = false;
+                }
+            }
+            else
+            {
+                if (rCurlAmount > 0.65)
+                {
+                    isCurled = true;
+                    
+                    Debug.Log("Curl");
+                    
+                    // For testing, performs all fishing actions when curl is done
+                    OnStart(new InputAction.CallbackContext());
+                    OnCast(new InputAction.CallbackContext());
+                    OnReel(new InputAction.CallbackContext());
+                    OnReelRelease(new InputAction.CallbackContext());
+                    OnConfirm(new InputAction.CallbackContext());
+                }
+            }
+            
+            
+        }
+
         if (false)
         {
             OnStart(new InputAction.CallbackContext());
