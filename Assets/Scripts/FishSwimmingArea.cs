@@ -53,14 +53,36 @@ public class FishSwimmingArea : MonoBehaviour
     [Tooltip("Extra height (meters) of the bobber's cast arc.")]
     [SerializeField] private float castArcHeight = 1.5f;
     // Point where the bobber lands (auto-captured from the bobber's scene position)
-    [Tooltip("Where the bobber lands at a full-power cast. Auto-captured from the bobber's scene position if empty.")]
+    [Tooltip("Legacy full-power landing point. With aim-based casting this is only used as a fallback direction/height reference when no camera is found.")]
     [SerializeField] private Transform castLandingPoint;
-    // Distance (meters) of an instant (minimum-power) cast, measured along the line to the landing point
-    [Tooltip("Distance (meters) of a minimum-power cast, measured along the line to the landing point.")]
+    // Aim the cast where the player faces instead of a fixed landing point
+    [Tooltip("Aim the cast along the player's facing direction instead of a fixed landing point.")]
+    [SerializeField] private bool aimBasedCast = true;
+    // Distance (meters) of an instant (minimum-power) cast, measured along the cast direction
+    [Tooltip("Distance (meters) of a minimum-power cast, measured along the cast direction.")]
     [SerializeField] private float minCastDistance = 3f;
+    // Optional max cast distance; 0 = auto from how far the cast ray stays inside the swim area
+    [Tooltip("Fixed max cast distance (meters). 0 = auto: the cast goes as far as it can while landing inside the swim area.")]
+    [SerializeField] private float maxCastDistance = 0f;
+    // Padding kept between the landing point and the swim area's edge
+    [Tooltip("Padding (meters) kept between the landing point and the edge of the swim area.")]
+    [SerializeField] private float areaEdgePadding = 0.5f;
+    // True: find the water surface by raycasting straight down at the landing point
+    [Tooltip("When on, the landing height is found by raycasting straight down at the landing point onto the layers below (the water). Fallback: the bobber's scene placement height.")]
+    [SerializeField] private bool raycastWaterSurface = true;
+    // Layers the water-surface downwards raycast can hit
+    [Tooltip("Layers the landing-point downwards raycast can hit (should include the water).")]
+    [SerializeField] private LayerMask waterSurfaceLayers = ~0;
+    // Height offset applied after the surface hit (e.g. for small models half-buried)
+    [Tooltip("Height offset (meters) applied on top of the detected water surface.")]
+    [SerializeField] private float waterSurfaceOffset = 0f;
     // Rod tip the cast flies from (falls back to the rod, then the player camera)
     [Tooltip("Rod tip the cast flies from. Auto-found via the FishingRodHandler's rod if empty.")]
     [SerializeField] private Transform rodTip;
+
+    [Header("Debug")]
+    [Tooltip("Prints cast start, power, and landing distances to the Console for tuning.")]
+    [SerializeField] private bool debugCasting = false;
 
     private Transform rodRoot;              // the rod object itself (for live tip refresh)
     private Vector3 rodEndLocalA;           // cached mesh end (rod-local space) for live tip re-pick
@@ -81,9 +103,14 @@ public class FishSwimmingArea : MonoBehaviour
         new System.Collections.Generic.List<SwimmingFish>();
     private SwimmingFish activeFish;        // fish currently hooked/displayed
     private Transform bobberHomeParent;     // what the bobber is parented to before the cast (e.g. the rod)
-    private Vector3 bobberHomeLocalPos;     // bobber's original local pose, restored when the line comes back in
+    private Vector3 bobberHomeLocalPos;     // bobber's original local pose, restored when the line comes in
     private Quaternion bobberHomeLocalRot;
-    private Vector3 bobberLandingPos;       // world position the bobber lands at (full-power cast)
+    private Rigidbody[] bobberBodies;       // physics bodies on the bobber (disabled: ALL bobber motion is script-driven)
+    private Vector3 lastBobberWrite;        // where the tip-hold last placed the bobber (external-motion watchdog)
+    private bool hasLastBobberWrite;
+    private Coroutine tipRefreshRoutine;    // delayed rod tip re-pick after rod pickup, if any
+    private Vector3 bobberLandingPos;       // legacy full-power landing reference (fallback direction/height)
+    private Vector3 bobberFloatPos;         // world position of THIS cast's landing (bobber bobs around it)
     private float castPower = 1f;           // normalized charge (0-1) of the cast in flight (0 = short, 1 = landing point)
     private Coroutine castRoutine;          // running cast flight coroutine, if any
     private Coroutine floatRoutine;         // running floating-bob coroutine, if any
@@ -103,9 +130,16 @@ public class FishSwimmingArea : MonoBehaviour
     {
         if (bobber == null)
         {
-            GameObject found = GameObject.Find("Bobber");
-            if (found != null) bobber = found.transform;
-            else Debug.LogWarning("[FishSwimmingArea] No bobber assigned or found by name 'Bobber' - hooked fish will attach to the area center.");
+            // Prefer the bobber registered on the rod handler (parent it under the
+            // rod in the scene), then any object named "Bobber"
+            FishingRodHandler rodHandler = FindAnyObjectByType<FishingRodHandler>();
+            if (rodHandler != null && rodHandler.BobberTransform != null) bobber = rodHandler.BobberTransform;
+            if (bobber == null)
+            {
+                GameObject found = GameObject.Find("Bobber");
+                if (found != null) bobber = found.transform;
+                else Debug.LogWarning("[FishSwimmingArea] No bobber assigned or found by name 'Bobber' - hooked fish will attach to the area center.");
+            }
         }
 
         if (bobber != null)
@@ -120,6 +154,7 @@ public class FishSwimmingArea : MonoBehaviour
                 : bobber.position;
 
             HideBobber(); // hidden until the player casts
+            DisableBobberPhysics();
         }
 
         minigame = FindAnyObjectByType<FishingMinigame>();
@@ -127,7 +162,6 @@ public class FishSwimmingArea : MonoBehaviour
         {
             minigame.Started += OnMinigameStarted;
             minigame.CastRequested += OnCastRequested;
-            minigame.CastCompleted += OnCastCompleted;
             minigame.BiteStarted += OnBiteStarted;
             minigame.FishCaught += OnFishCaught;
             minigame.FishEscaped += OnFishEscaped;
@@ -300,12 +334,25 @@ public class FishSwimmingArea : MonoBehaviour
         rodTip.position = best;
     }
 
-    /// <summary>World position the cast launches from: rod tip, or camera if no rod was found.</summary>
+    /// <summary>True when the bobber is parented somewhere under the rod's hierarchy (rides the rod on its own).</summary>
+    private bool BobberIsParentedToRod()
+    {
+        return bobber != null && rodRoot != null && bobber.IsChildOf(rodRoot);
+    }
+
+    /// <summary>World position the cast launches from: the rod-parented bobber's own placed position, then the rod tip, then the camera.</summary>
     private Vector3 GetCastStartPos()
     {
+        // A bobber parented under the rod launches from where IT sits on the rod
+        // (its placed position) - never below or behind the visual tip.
+        if (bobber != null && !bobberVisible && BobberIsParentedToRod()) return bobber.position;
+
+        // Otherwise use the tip marker: parented to the rod, set in rod-LOCAL
+        // space so it stays on the rod's true tip in any held pose. Re-picked
+        // per session/cast (RefreshRodTipToFarEnd), never per frame.
         if (rodTip != null) return rodTip.position;
 
-        Camera cam = Camera.main;
+        Camera cam = GetPlayerCamera();
         if (cam != null)
         {
             return cam.transform.position + cam.transform.forward * 0.4f;
@@ -317,9 +364,30 @@ public class FishSwimmingArea : MonoBehaviour
     private void Update()
     {
         if (bobber == null || bobberVisible || castRoutine != null) return;
-        if (!bobber.gameObject.activeSelf) return; // no session running
+        if (!bobber.gameObject.activeSelf)
+        {
+            hasLastBobberWrite = false;
+            return;
+        }
+        if (BobberIsParentedToRod())
+        {
+            // Rides the rod on its own parenting - don't override its placement
+            hasLastBobberWrite = false;
+            return;
+        }
 
-        bobber.position = GetCastStartPos();
+        // Anything else moved the bobber since our last placement? Log it (watchdog).
+        if (hasLastBobberWrite && debugCasting)
+        {
+            float drift = (bobber.position - lastBobberWrite).sqrMagnitude;
+            if (drift > 0.0001f)
+            {
+                Debug.Log($"[FishSwimmingArea] External bobber motion: {lastBobberWrite:F3} -> {bobber.position:F3}; snapping back to the rod tip.");
+            }
+        }
+        lastBobberWrite = GetCastStartPos();
+        bobber.position = lastBobberWrite;
+        hasLastBobberWrite = true;
     }
 
     private void OnDestroy()
@@ -328,11 +396,29 @@ public class FishSwimmingArea : MonoBehaviour
         {
             minigame.Started -= OnMinigameStarted;
             minigame.CastRequested -= OnCastRequested;
-            minigame.CastCompleted -= OnCastCompleted;
             minigame.BiteStarted -= OnBiteStarted;
             minigame.FishCaught -= OnFishCaught;
             minigame.FishEscaped -= OnFishEscaped;
             minigame.Ended -= OnMinigameEnded;
+        }
+    }
+
+    /// <summary>
+    /// Stops physics from fighting the scripted bobber motion. The bobber's
+    /// position is fully driven by this script (rod-tip hold, cast flight arc,
+    /// water bobbing), so any Rigidbody on it is made kinematic. Without this,
+    /// gravity pulls it down while Update() snaps it to the rod tip, causing a
+    /// flickering, slowly-descending placement before the cast.
+    /// </summary>
+    private void DisableBobberPhysics()
+    {
+        if (bobber == null) return;
+
+        bobberBodies = bobber.GetComponentsInChildren<Rigidbody>(true);
+        for (int i = 0; i < bobberBodies.Length; i++)
+        {
+            if (bobberBodies[i] == null || bobberBodies[i].isKinematic) continue;
+            bobberBodies[i].isKinematic = true; // useGravity is ignored once kinematic
         }
     }
 
@@ -341,8 +427,55 @@ public class FishSwimmingArea : MonoBehaviour
     {
         sessionOver = false;
         if (bobber == null) return;
+        DisableBobberPhysics(); // in case the bobber/rig changed since Start
         ResetBobberToHome();
+
+        // Re-pick the rod tip once, next frame, when the rod is confirmed in the
+        // player's hands (PickUp runs on the same Started event - order varies).
+        if (tipRefreshRoutine != null) StopCoroutine(tipRefreshRoutine);
+        tipRefreshRoutine = StartCoroutine(RefreshTipNextFrame());
+
         bobber.gameObject.SetActive(true);
+    }
+
+    /// <summary>Re-picks the rod tip one frame after the session starts.</summary>
+    private IEnumerator RefreshTipNextFrame()
+    {
+        yield return null;
+        RefreshRodTipToFarEnd();
+        tipRefreshRoutine = null;
+    }
+
+    /// <summary>
+    /// Watchdog: immediately after all per-frame writes, if the bobber moved
+    /// since this script last placed it (pre-cast hold on the rod tip), snap it
+    /// back and log - this catches any other system (stale script, particle,
+    /// external rig) fighting over the bobber transform.
+    /// </summary>
+    private void LateUpdate()
+    {
+        if (bobber == null || bobberVisible || castRoutine != null) return;
+        if (!bobber.gameObject.activeSelf)
+        {
+            hasLastBobberWrite = false;
+            return;
+        }
+
+        // Anything else moved the bobber since our last placement? Snap it back and log it.
+        if (hasLastBobberWrite)
+        {
+            float drift = (bobber.position - lastBobberWrite).sqrMagnitude;
+            if (drift > 0.0001f)
+            {
+                if (debugCasting)
+                {
+                    Debug.Log($"[FishSwimmingArea] External bobber motion: {lastBobberWrite:F3} -> {bobber.position:F3}; snapping back to the rod tip.");
+                }
+            }
+        }
+        lastBobberWrite = GetCastStartPos();
+        bobber.position = lastBobberWrite;
+        hasLastBobberWrite = true;
     }
 
     /// <summary>Cast input released: launch the bobber flying from the rod tip to a spot scaled by the hold charge (0 = shortest, 1 = landing point).</summary>
@@ -359,19 +492,6 @@ public class FishSwimmingArea : MonoBehaviour
         }
 
         castRoutine = StartCoroutine(CastFlightRoutine());
-    }
-
-    /// <summary>Cast animation finished; the bobber floats and a fish is sent over to become the eventual bite.</summary>
-    private void OnCastCompleted()
-    {
-        if (bobber == null) return;
-        if (castRoutine != null) return; // flight still going
-
-        StartFloating();
-
-        // The fish that will bite starts swimming now, so it is actively at the
-        // bobber when "Fish on!" happens (its arrival triggers the bite).
-        SendFishToBobber();
     }
 
     /// <summary>Picks a free wandering fish and sends it to the bobber (the fish's arrival counts as the bite).</summary>
@@ -402,21 +522,49 @@ public class FishSwimmingArea : MonoBehaviour
     /// <summary>Unparents the bobber and moves it along a simple arc from the rod tip into the water.</summary>
     private IEnumerator CastFlightRoutine()
     {
+        // Capture the launch point BEFORE unparenting: a bobber parented to the
+        // rod launches from its own placed position on the rod.
+        Vector3 start = GetCastStartPos();
+
         if (bobberHomeParent != null && bobber.parent == bobberHomeParent)
         {
             bobber.SetParent(null, true); // world space for the flight
         }
 
-        Vector3 start = GetCastStartPos();
-        bobber.position = start; // snap to the rod tip so it visibly leaves from there
+        bobber.position = start; // snap to the launch point so it visibly leaves from there
 
-        // Charge scales the landing distance between the minimum and the scene landing point
-        Vector3 toLanding = bobberLandingPos - start;
-        float maxDist = Mathf.Max(0.1f, toLanding.magnitude);
+        // Direction: aim along the player's facing (camera forward, flattened);
+        // fall back to the rod-tip direction when no player camera is found
+        Vector3 dir = (bobberLandingPos - start);
+        Camera playerCam = GetPlayerCamera();
+        if (aimBasedCast && playerCam != null)
+        {
+            Vector3 facing = playerCam.transform.forward;
+            facing.y = 0f;
+            if (facing.sqrMagnitude >= 0.01f) dir = facing;
+        }
+        dir.y = 0f;
+        dir = dir.sqrMagnitude >= 0.01f ? dir.normalized : (bobberLandingPos - start).normalized;
+
+        // Max distance: how far the cast ray can travel and still land inside
+        // the swim area (auto-scales with the area's size), unless overridden
+        float maxDist = maxCastDistance > 0f
+            ? maxCastDistance
+            : GetMaxCastDistance(start, dir);
+
+        // Charge scales the landing distance between the minimum and the max
         float dist = Mathf.Lerp(Mathf.Min(minCastDistance, maxDist), maxDist, castPower);
-        Vector3 end = maxDist > 0.1f ? start + toLanding / maxDist * dist : bobberLandingPos;
+        Vector3 end = start + dir * dist;
+        end.y = GetLandingHeight(end); // land on the actual water surface
 
-        float duration = Mathf.Max(0.1f, castFlightDuration);
+        // Longer casts take longer in the air so the charge difference reads clearly
+        float distRatio = maxDist > 0.01f ? Mathf.Clamp01(dist / maxDist) : 0f;
+        float duration = Mathf.Max(0.1f, castFlightDuration * Mathf.Lerp(0.5f, 1f, distRatio));
+        if (debugCasting)
+        {
+            Debug.Log($"[FishSwimmingArea] Cast: power={castPower:F2} start={start:F2} dir={dir:F2} dist={dist:F2}m max={maxDist:F2}m end={end:F2}");
+        }
+
         float elapsed = 0f;
 
         while (elapsed < duration)
@@ -437,7 +585,110 @@ public class FishSwimmingArea : MonoBehaviour
         bobber.position = end;
         bobber.rotation = Quaternion.identity;
         castRoutine = null;
+
+        // Where this cast actually touched the water: the bobber bobs here and
+        // hooked fish look at the bobber sitting at this spot.
+        bobberFloatPos = end;
         StartFloating();
+
+        // The bobber has hit the water: tell the minigame it can move on to
+        // "Waiting for a fish...", and send the fish that will bite over now so
+        // it is actively at the bobber when it arrives (arrival = the bite).
+        if (minigame != null) minigame.OnBobberLanded();
+        SendFishToBobber();
+    }
+
+    /// <summary>
+    /// Landing height for a cast at world XZ "point": raycasts straight down
+    /// onto waterSurfaceLayers (the water) when enabled; falls back to the
+    /// bobber's scene placement height when the ray finds nothing.
+    /// </summary>
+    private float GetLandingHeight(Vector3 point)
+    {
+        if (raycastWaterSurface)
+        {
+            Vector3 top = point;
+            if (areaBounds != null)
+            {
+                Vector3 center = transform.TransformPoint(areaBounds.center);
+                Vector3 half = Vector3.Scale(areaBounds.size, transform.lossyScale) * 0.5f;
+                top.y = center.y + Mathf.Abs(half.y) + 1f; // start just above the swim volume
+            }
+            else
+            {
+                top.y += 5f;
+            }
+
+            if (Physics.Raycast(top, Vector3.down, out RaycastHit hit, 100f, waterSurfaceLayers, QueryTriggerInteraction.Collide))
+            {
+                return hit.point.y + waterSurfaceOffset;
+            }
+        }
+        return bobberLandingPos.y + waterSurfaceOffset;
+    }
+
+    /// <summary>
+    /// The player's camera: MainCamera first, then any camera under the Player tag.
+    /// Camera.main fails when the camera isn't tagged "MainCamera", which used to
+    /// silently disable aim-based casting.
+    /// </summary>
+    private Camera GetPlayerCamera()
+    {
+        if (Camera.main != null) return Camera.main;
+
+        GameObject player = GameObject.FindGameObjectWithTag("Player");
+        if (player != null)
+        {
+            Camera cam = player.GetComponentInChildren<Camera>();
+            if (cam != null) return cam;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// How far a horizontal cast ray from the rod tip can travel and still come
+    /// down inside the swim area: the ray's exit distance from the area's world
+    /// volume, minus the edge padding. Returns the fallback (distance to the
+    /// legacy landing point) when no collider exists or the ray misses the area.
+    /// </summary>
+    private float GetMaxCastDistance(Vector3 start, Vector3 dir)
+    {
+        float fallback = (bobberLandingPos - start).magnitude;
+        if (areaBounds == null) return fallback;
+
+        // World-space volume of the area (same convention as GetRandomPointInBounds)
+        Vector3 half = Vector3.Scale(areaBounds.size, transform.lossyScale) * 0.5f;
+        Vector3 min = transform.TransformPoint(areaBounds.center) - half;
+        Vector3 max = transform.TransformPoint(areaBounds.center) + half;
+
+        // Slab method over the X and Z axes only: the landing height is the box's
+        // top plane, so only the horizontal path needs to stay inside the area.
+        // (Checking Y too would wrongly fail whenever the rod tip is above water.)
+        float tExit = float.PositiveInfinity;
+        for (int i = 0; i < 3; i++)
+        {
+            if (i == 1) continue; // skip Y
+
+            float o = start[i], d = dir[i], lo = min[i], hi = max[i];
+            if (Mathf.Abs(d) < 0.0001f)
+            {
+                if (o < lo || o > hi) return fallback; // pointing out of the area footprint
+                continue;
+            }
+            float inverse = 1f / d;
+            float tNear = (lo - o) * inverse;
+            float tFar = (hi - o) * inverse;
+            if (tNear > tFar)
+            {
+                float temp = tNear;
+                tNear = tFar;
+                tFar = temp;
+            }
+            if (tFar < tExit) tExit = tFar;
+        }
+
+        if (tExit <= 0f || float.IsInfinity(tExit)) return fallback;
+        return Mathf.Max(0.1f, tExit - areaEdgePadding);
     }
 
     /// <summary>Gentle up-down bobbing while the bobber waits in the water for a bite.</summary>
@@ -454,7 +705,8 @@ public class FishSwimmingArea : MonoBehaviour
         while (bobberVisible)
         {
             elapsed += Time.deltaTime;
-            bobber.position = bobberLandingPos +
+            // Bob around the spot where this cast actually landed
+            bobber.position = bobberFloatPos +
                 new Vector3(
                     Mathf.Sin(elapsed * floatBobSpeed) * floatBobAmplitude,
                     Mathf.Sin(elapsed * floatBobSpeed * 2f) * floatBobAmplitude,
@@ -575,6 +827,16 @@ public class FishSwimmingArea : MonoBehaviour
     public Transform Bobber => bobber;
     public float HookSwimSpeed => hookSwimSpeed;
     public float ApproachSpeed => approachSpeed;
+
+    /// <summary>World-space center of the swim volume; used to auto-aim the player towards the water.</summary>
+    public Vector3 AreaCenterWorld
+    {
+        get
+        {
+            if (areaBounds == null) return transform.position;
+            return transform.TransformPoint(areaBounds.center);
+        }
+    }
     /// <summary>The rod tip transform the caught fish travels to; null when no rod was found.</summary>
     public Transform RodTip => rodTip;
     /// <summary>Camera-space offset used by the fish's fallback display point when no rod exists.</summary>
@@ -705,5 +967,12 @@ public class FishSwimmingArea : MonoBehaviour
             ConsumeCaughtFish();
             activeFish = null;
         }
+    }
+
+    /// <summary>Called by the caught fish when it reaches the rod tip: the minigame shows the catch confirmation.</summary>
+    public void OnCaughtFishArrived(SwimmingFish fishRef)
+    {
+        if (fishRef == null || fishRef != activeFish) return;
+        if (minigame != null) minigame.OnCaughtFishArrived();
     }
 }

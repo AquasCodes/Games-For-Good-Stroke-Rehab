@@ -4,11 +4,14 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Animation/event-driven fishing minigame state machine.
-/// External systems (rod/bobber animations, motion controls) drive it via
-/// OnCast / OnFishOnLine / OnCatchAttempt / OnConfirm, or subscribe to its
-/// events (OnStarted, OnCastRequested, OnBiteStarted, OnFishCaught, OnFishEscaped, OnEnded).
-/// No internal countdowns - the environment signals when a fish bites and leaves.
+/// Event-driven fishing minigame state machine.
+/// External systems (rod/bobber visuals, motion controls) drive it via
+/// OnCastInput/OnCastRelease / OnFishOnLine / OnCatchAttempt / OnConfirm, or
+/// subscribe to its events (OnStarted, OnCastRequested, OnBiteStarted,
+/// OnFishCaught, OnFishEscaped, OnEnded).
+/// Flow: hold-to-charge cast -> bobber flight into the water -> waiting for a
+/// fish to bite -> reel fight -> result. No internal countdowns - the
+/// environment signals when a fish bites and leaves.
 /// </summary>
 public class FishingMinigame : MonoBehaviour
 {
@@ -16,10 +19,11 @@ public class FishingMinigame : MonoBehaviour
     {
         Idle,
         PromptStart,      // player in trigger, waiting for Start input
-        WaitForCast,      // waiting for cast input
-        Casting,          // cast animation playing
+        WaitForCast,      // waiting for the cast input to be held
+        BobberInFlight,   // cast released: bobber flying to the water until OnBobberLanded
         WaitingForBite,   // bobber in water, waiting for OnFishOnLine signal
         FishOnLine,       // fish biting, waiting for catch attempt input
+        FishTravelling,   // fish landed: reeling up the line until it reaches the rod tip
         Result            // showing caught/ran-away result, waiting for confirm
     }
 
@@ -34,6 +38,10 @@ public class FishingMinigame : MonoBehaviour
     [Tooltip("Meter image filled bottom-to-top while charging the cast (Casting_Meter sprite).")]
     [SerializeField] private Image castMeter;
 
+    // Seconds after a released cast before the session self-resumes if nothing reports the bobber landing
+    [Tooltip("Seconds after the cast is released before the session auto-resumes if nothing signals the bobber landing (safety fallback).")]
+    [SerializeField] private float bobberFlightFallback = 3f;
+
     [Header("Reel Press Requirements")]
     // Min seconds between counted reel presses (prevents rapid-fire spam)
     [Tooltip("Seconds required between counted reel presses (arm must come back down and up).")]
@@ -42,6 +50,10 @@ public class FishingMinigame : MonoBehaviour
     // Seconds a hooked fish breaks off if the player never starts reeling
     [Tooltip("Seconds after a fish bites before it breaks off if the player never starts reeling.")]
     [SerializeField] private float biteIdleBreakOff = 3f;
+
+    // Safety cap on the caught fish's travel up the line before the confirmation shows anyway
+    [Tooltip("Safety cap (seconds): how long the caught fish may travel up the line before the confirmation shows anyway.")]
+    [SerializeField] private float caughtArrivalFallback = 8f;
 
     [Header("Bite Timing (debug, until Fish script exists)")]
     // Fallback min seconds before a bite, when a pool fish has no bite time
@@ -84,9 +96,10 @@ public class FishingMinigame : MonoBehaviour
     private bool hasStartedReeling;         // whether the first press has been counted this bite
     private bool reelAwaitingRelease;       // waiting for reel release before counting the next press
     private float lastCountedReelTime = -999f; // time of the last counted press (reel interval check)
-    private Coroutine castRoutine;          // running CastFallback coroutine, if any
     private Coroutine biteRoutine;          // running bite/idle/fight timer coroutine, if any
+    private Coroutine flightRoutine;        // running bobber-flight fallback timer, if any
     private Coroutine resultRoutine;        // running ResultTimeout coroutine, if any
+    private Coroutine arrivalRoutine;       // running caught-fish travel timer coroutine, if any
     private float resultEnteredAt;          // time the result screen appeared (confirm gate)
     private bool chargingCast;              // true while the hold-to-charge cast input is held
     private float chargeStart;              // unscaled time the cast input went down (charge start)
@@ -98,7 +111,7 @@ public class FishingMinigame : MonoBehaviour
     public event Action Started;
     /// <summary>Raised when the player releases the cast input; the 0-1 argument is the hold charge (cast distance).</summary>
     public event Action<float> CastRequested;
-    /// <summary>Raised once when the cast animation finishes and the bobber lands; use for bobber/line visuals.</summary>
+    /// <summary>Raised once when the bobber lands in the water (OnBobberLanded); use for bobber/line visuals.</summary>
     public event Action CastCompleted;
     public event Action BiteStarted;
     public event Action<string> FishCaught;
@@ -175,19 +188,35 @@ public class FishingMinigame : MonoBehaviour
         ResolveCatch(false);
     }
 
-    /// <summary>Signal: cast animation finished (from animation event or fallback). Switches to waiting for the fish to attach to the bobber.</summary>
-    public void OnCastComplete()
+    /// <summary>Signal: the bobber hit the water (FishSwimmingArea flight done). Switches to waiting for the fish to attach to the bobber.</summary>
+    public void OnBobberLanded()
     {
-        if (state != State.Casting) return;
+        if (state != State.BobberInFlight) return;
+
+        if (flightRoutine != null)
+        {
+            StopCoroutine(flightRoutine);
+            flightRoutine = null;
+        }
 
         SetState(State.WaitingForBite);
         ShowText("Waiting for a fish...");
-        CastRequested?.Invoke(lastCastPower);
         CastCompleted?.Invoke();
 
         // No bite timer here: the bite comes only from the swimming fish
         // attaching itself to the bobber (FishSwimmingArea -> NotifyHooked ->
         // OnFishOnLine). The wait lasts as long as the fish needs to arrive.
+    }
+
+    /// <summary>Safety fallback: auto-advances to WaitingForBite if the landing is never signaled.</summary>
+    private IEnumerator BobberFlightFallback()
+    {
+        yield return new WaitForSeconds(bobberFlightFallback);
+        flightRoutine = null;
+        if (state == State.BobberInFlight)
+        {
+            OnBobberLanded();
+        }
     }
 
     /// <summary>Picks a random fish from the pool; generates a random one at runtime when generateFishIfPoolEmpty and the pool is empty.</summary>
@@ -276,7 +305,7 @@ public class FishingMinigame : MonoBehaviour
                 ShowText($"Reel it in! ({reelPressesRemaining})");
                 return;
             }
-            ResolveCatch(true);
+            LandCatch();
         }
     }
 
@@ -334,7 +363,7 @@ public class FishingMinigame : MonoBehaviour
         if (castMeter == null) ShowText("Charging cast... 0%");
     }
 
-    /// <summary>Cast input released: if charging, computes the normalized hold power, fires CastRequested(power), and starts the fallback timer in case no animation signals OnCastComplete.</summary>
+    /// <summary>Cast input released: if charging, computes the normalized hold power, fires CastRequested(power), and enters the bobber-flight state until the bobber lands.</summary>
     public void OnCastRelease()
     {
         if (state != State.WaitForCast || !chargingCast) return;
@@ -345,12 +374,16 @@ public class FishingMinigame : MonoBehaviour
 
         chargingCast = false;
         HideCastMeter();
-        SetState(State.Casting);
-        ShowText("Casting rod...");
+        SetState(State.BobberInFlight);
         CastRequested?.Invoke(lastCastPower);
 
-        if (castRoutine != null) StopCoroutine(castRoutine);
-        castRoutine = StartCoroutine(CastFallback());
+        // Safety: if nothing signals the bobber landing, auto-resume after the fallback time
+        if (flightRoutine != null) StopCoroutine(flightRoutine);
+        flightRoutine = StartCoroutine(BobberFlightFallback());
+
+        // No separate "casting rod" phase: the charge WAS the cast. The session
+        // moves on to WaitingForBite when FishSwimmingArea reports the bobber hit
+        // the water via OnBobberLanded().
     }
 
     /// <summary>Per-frame charge update: keeps the meter fill and (fallback) % text in sync while the cast is being charged.</summary>
@@ -404,31 +437,12 @@ public class FishingMinigame : MonoBehaviour
 
     #endregion
 
-    /// <summary>Debug fallback: auto-completes the cast if nothing signals OnCastComplete within 2s.</summary>
-    private IEnumerator CastFallback()
-    {
-        // If a bobber animation never signals OnCastComplete, auto-complete after 2 seconds (debug only).
-        yield return new WaitForSeconds(2f);
-        if (state == State.Casting)
-        {
-            OnCastComplete();
-        }
-        castRoutine = null;
-    }
-
     /// <summary>
-    /// Ends a bite attempt: stops both timers, fills result data (fishCaught,
-    /// caughtFish, CurrentResult), shows caught/escape text, fires FishCaught or
-    /// FishEscaped, and schedules the result timeout.
+    /// Ends a bite attempt as an ESCAPE: stops timers, fills result data,
+    /// shows the escape text, fires FishEscaped, and schedules the result timeout.
     /// </summary>
     private void ResolveCatch(bool caught, string escapeMessage = "Too early! Reeling cancelled...")
     {
-        if (castRoutine != null)
-        {
-            StopCoroutine(castRoutine);
-            castRoutine = null;
-        }
-
         if (biteRoutine != null)
         {
             StopCoroutine(biteRoutine);
@@ -443,8 +457,8 @@ public class FishingMinigame : MonoBehaviour
         resultEnteredAt = Time.unscaledTime;
         if (caught)
         {
-            ShowText($"You caught a {caughtFish}!\nPress [Confirm] to continue");
-            FishCaught?.Invoke(caughtFish);
+            // Successful catches take the two-step path (see LandCatch / OnCaughtFishArrived)
+            ShowCatchResult();
         }
         else
         {
@@ -454,6 +468,67 @@ public class FishingMinigame : MonoBehaviour
 
         if (resultRoutine != null) StopCoroutine(resultRoutine);
         resultRoutine = StartCoroutine(ResultTimeout());
+    }
+
+    /// <summary>The fish was landed with the final reel press: begin the caught fish's travel up the line to the rod tip.</summary>
+    private void LandCatch()
+    {
+        if (biteRoutine != null)
+        {
+            StopCoroutine(biteRoutine);
+            biteRoutine = null;
+        }
+
+        fishCaught = true;
+        caughtFish = currentFish != null ? currentFish.fishName : "fish";
+        CurrentResult = new ResultData { fishCaught = true, fishName = caughtFish };
+
+        // The fish now swims up the line; the confirmation appears when it arrives
+        SetState(State.FishTravelling);
+        ShowText($"You reeled in the {caughtFish}!");
+
+        // Safety: if the fish never reports arrival, show the confirmation anyway
+        if (arrivalRoutine != null) StopCoroutine(arrivalRoutine);
+        arrivalRoutine = StartCoroutine(CaughtArrivalFallback());
+
+        // FishSwimmingArea hides the bobber and starts the fish's travel on this event
+        FishCaught?.Invoke(caughtFish);
+    }
+
+    /// <summary>Signal: the caught fish reached the rod tip (SwimmingFish). Now show the catch confirmation.</summary>
+    public void OnCaughtFishArrived()
+    {
+        if (state != State.FishTravelling) return;
+
+        if (arrivalRoutine != null)
+        {
+            StopCoroutine(arrivalRoutine);
+            arrivalRoutine = null;
+        }
+
+        ShowCatchResult();
+    }
+
+    /// <summary>Enters the Result state with the caught-fish confirmation and schedules the result timeout.</summary>
+    private void ShowCatchResult()
+    {
+        SetState(State.Result);
+        resultEnteredAt = Time.unscaledTime;
+        ShowText($"You caught a {caughtFish}!\nPress [Confirm] to continue");
+
+        if (resultRoutine != null) StopCoroutine(resultRoutine);
+        resultRoutine = StartCoroutine(ResultTimeout());
+    }
+
+    /// <summary>Safety fallback: shows the confirmation even if the fish never reports arrival.</summary>
+    private IEnumerator CaughtArrivalFallback()
+    {
+        yield return new WaitForSeconds(caughtArrivalFallback);
+        arrivalRoutine = null;
+        if (state == State.FishTravelling)
+        {
+            ShowCatchResult();
+        }
     }
 
     /// <summary>Auto-confirms the result after fade-in + hold time; the session ends by itself if the player ignores it.</summary>
@@ -480,10 +555,22 @@ public class FishingMinigame : MonoBehaviour
             resultRoutine = null;
         }
 
+        if (arrivalRoutine != null)
+        {
+            StopCoroutine(arrivalRoutine);
+            arrivalRoutine = null;
+        }
+
         if (biteRoutine != null)
         {
             StopCoroutine(biteRoutine);
             biteRoutine = null;
+        }
+
+        if (flightRoutine != null)
+        {
+            StopCoroutine(flightRoutine);
+            flightRoutine = null;
         }
 
         SetState(State.Idle);

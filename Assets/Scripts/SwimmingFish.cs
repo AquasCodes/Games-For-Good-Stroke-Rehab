@@ -400,6 +400,9 @@ public class SwimmingFish : MonoBehaviour
     {
         state = State.Shown;
 
+        // Report arrival so the minigame can show the catch confirmation
+        area.OnCaughtFishArrived(this);
+
         if (area.RodTip != null)
         {
             // Move the tip marker to the rod's far end (live, away from the camera)
