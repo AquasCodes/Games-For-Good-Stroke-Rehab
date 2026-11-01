@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: fb465472c64225c43b3cc94329737b1c
+guid: 5a5c28370140c724093ec42e90124a16
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
@@ -7,7 +7,7 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: openPBR_shader1
+      name: openPBR_shader6
     second: {fileID: 2100000, guid: c033d713d658fb44587b4d22b1ceade3, type: 2}
   materials:
     materialImportMode: 2
@@ -102,7 +102,7 @@ ModelImporter:
     armStretch: 0.05
     legStretch: 0.05
     feetSpacing: 0
-    globalScale: 7
+    globalScale: 0.07
     rootMotionBoneName: 
     hasTranslationDoF: 0
     hasExtraRoot: 0

@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: b95c5538e7e6ba44eb24ab59842f65be
+guid: 83e8bb46eb6b47240bfd8cd40e94c60e
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
@@ -7,7 +7,7 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: openPBR_shader1
+      name: openPBR_shader4
     second: {fileID: 2100000, guid: c033d713d658fb44587b4d22b1ceade3, type: 2}
   materials:
     materialImportMode: 2
