@@ -53,8 +53,11 @@ public class FishSwimmingArea : MonoBehaviour
     [Tooltip("Extra height (meters) of the bobber's cast arc.")]
     [SerializeField] private float castArcHeight = 1.5f;
     // Point where the bobber lands (auto-captured from the bobber's scene position)
-    [Tooltip("Where the bobber lands in the water. Auto-captured from the bobber's scene position if empty.")]
+    [Tooltip("Where the bobber lands at a full-power cast. Auto-captured from the bobber's scene position if empty.")]
     [SerializeField] private Transform castLandingPoint;
+    // Distance (meters) of an instant (minimum-power) cast, measured along the line to the landing point
+    [Tooltip("Distance (meters) of a minimum-power cast, measured along the line to the landing point.")]
+    [SerializeField] private float minCastDistance = 3f;
     // Rod tip the cast flies from (falls back to the rod, then the player camera)
     [Tooltip("Rod tip the cast flies from. Auto-found via the FishingRodHandler's rod if empty.")]
     [SerializeField] private Transform rodTip;
@@ -80,7 +83,8 @@ public class FishSwimmingArea : MonoBehaviour
     private Transform bobberHomeParent;     // what the bobber is parented to before the cast (e.g. the rod)
     private Vector3 bobberHomeLocalPos;     // bobber's original local pose, restored when the line comes back in
     private Quaternion bobberHomeLocalRot;
-    private Vector3 bobberLandingPos;       // world position the bobber lands at
+    private Vector3 bobberLandingPos;       // world position the bobber lands at (full-power cast)
+    private float castPower = 1f;           // normalized charge (0-1) of the cast in flight (0 = short, 1 = landing point)
     private Coroutine castRoutine;          // running cast flight coroutine, if any
     private Coroutine floatRoutine;         // running floating-bob coroutine, if any
     private bool bobberVisible;             // true while the bobber is landed and floating
@@ -341,10 +345,12 @@ public class FishSwimmingArea : MonoBehaviour
         bobber.gameObject.SetActive(true);
     }
 
-    /// <summary>Cast input: launch the bobber flying from the rod tip to its landing spot.</summary>
-    private void OnCastRequested()
+    /// <summary>Cast input released: launch the bobber flying from the rod tip to a spot scaled by the hold charge (0 = shortest, 1 = landing point).</summary>
+    private void OnCastRequested(float power)
     {
         if (bobber == null || castRoutine != null || bobberVisible) return;
+
+        castPower = Mathf.Clamp01(power);
 
         if (floatRoutine != null)
         {
@@ -403,7 +409,13 @@ public class FishSwimmingArea : MonoBehaviour
 
         Vector3 start = GetCastStartPos();
         bobber.position = start; // snap to the rod tip so it visibly leaves from there
-        Vector3 end = bobberLandingPos;
+
+        // Charge scales the landing distance between the minimum and the scene landing point
+        Vector3 toLanding = bobberLandingPos - start;
+        float maxDist = Mathf.Max(0.1f, toLanding.magnitude);
+        float dist = Mathf.Lerp(Mathf.Min(minCastDistance, maxDist), maxDist, castPower);
+        Vector3 end = maxDist > 0.1f ? start + toLanding / maxDist * dist : bobberLandingPos;
+
         float duration = Mathf.Max(0.1f, castFlightDuration);
         float elapsed = 0f;
 

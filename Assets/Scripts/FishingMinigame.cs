@@ -23,6 +23,17 @@ public class FishingMinigame : MonoBehaviour
         Result            // showing caught/ran-away result, waiting for confirm
     }
 
+    [Header("Cast Charging")]
+    // Seconds of holding the cast input to reach full (max-distance) charge
+    [Tooltip("Seconds of holding the cast input to reach a full-power (max distance) cast.")]
+    [SerializeField] private float castMaxCharge = 1.5f;
+    // Minimum cast power when the input is released instantly (0-1)
+    [Tooltip("Minimum cast power (0-1) when the input is released instantly.")]
+    [SerializeField] private float castMinPower = 0.1f;
+    // Casting meter image filled bottom-to-top while charging (Casting_Meter sprite)
+    [Tooltip("Meter image filled bottom-to-top while charging the cast (Casting_Meter sprite).")]
+    [SerializeField] private Image castMeter;
+
     [Header("Reel Press Requirements")]
     // Min seconds between counted reel presses (prevents rapid-fire spam)
     [Tooltip("Seconds required between counted reel presses (arm must come back down and up).")]
@@ -77,11 +88,16 @@ public class FishingMinigame : MonoBehaviour
     private Coroutine biteRoutine;          // running bite/idle/fight timer coroutine, if any
     private Coroutine resultRoutine;        // running ResultTimeout coroutine, if any
     private float resultEnteredAt;          // time the result screen appeared (confirm gate)
+    private bool chargingCast;              // true while the hold-to-charge cast input is held
+    private float chargeStart;              // unscaled time the cast input went down (charge start)
+    private float lastCastPower = 0f;       // normalized power (0-1) of the last released cast
+    private float startedAt;                // unscaled time StartMinigame ran (same-press cast gate)
 
     public bool IsPlaying => state != State.Idle;
 
     public event Action Started;
-    public event Action CastRequested;
+    /// <summary>Raised when the player releases the cast input; the 0-1 argument is the hold charge (cast distance).</summary>
+    public event Action<float> CastRequested;
     /// <summary>Raised once when the cast animation finishes and the bobber lands; use for bobber/line visuals.</summary>
     public event Action CastCompleted;
     public event Action BiteStarted;
@@ -106,6 +122,7 @@ public class FishingMinigame : MonoBehaviour
     private void Awake()
     {
         EnsureTextFader();
+        HideCastMeter();
         HideUI();
     }
 
@@ -165,7 +182,7 @@ public class FishingMinigame : MonoBehaviour
 
         SetState(State.WaitingForBite);
         ShowText("Waiting for a fish...");
-        CastRequested?.Invoke();
+        CastRequested?.Invoke(lastCastPower);
         CastCompleted?.Invoke();
 
         // No bite timer here: the bite comes only from the swimming fish
@@ -291,28 +308,59 @@ public class FishingMinigame : MonoBehaviour
 
     #region Input wiring (call these from FishingInputReader, UI buttons, or tests)
 
-    /// <summary>Starts the session: disables player movement, prompts for cast, moves to WaitForCast. Fires Started so the trigger equips the rod.</summary>
+    /// <summary>Starts the session: disables player movement, prompts for the hold-to-charge cast, moves to WaitForCast. Fires Started so the trigger equips the rod.</summary>
     public void StartMinigame()
     {
         if (IsPlaying) return;
 
         SetPlayerMovement(false);
-        ShowText("Press [Cast] to cast the rod");
+        startedAt = Time.unscaledTime;
+        ShowText("Hold [Cast] to charge your cast\nRelease to cast");
         SetState(State.WaitForCast);
         Started?.Invoke();
     }
 
-    /// <summary>Cast input: moves to Casting state, fires CastRequested, starts the fallback timer in case no animation signals OnCastComplete.</summary>
+    /// <summary>Cast input down: starts charging the cast in WaitForCast (ignored for a brief gate after Start shares the same key press).</summary>
     public void OnCastInput()
     {
         if (state != State.WaitForCast) return;
+        // Start and Cast share a key; ignore the same press that started the session
+        if (Time.unscaledTime - startedAt < 0.05f) return;
 
+        chargingCast = true;
+        chargeStart = Time.unscaledTime;
+        SetupCastMeter();
+        if (castMeter != null) castMeter.gameObject.SetActive(true);
+        if (castMeter == null) ShowText("Charging cast... 0%");
+    }
+
+    /// <summary>Cast input released: if charging, computes the normalized hold power, fires CastRequested(power), and starts the fallback timer in case no animation signals OnCastComplete.</summary>
+    public void OnCastRelease()
+    {
+        if (state != State.WaitForCast || !chargingCast) return;
+
+        // Charge grows linearly to 1 at castMaxCharge and clamps while held longer
+        float held = Time.unscaledTime - chargeStart;
+        lastCastPower = Mathf.Clamp01(Mathf.Max(castMinPower, held / Mathf.Max(0.01f, castMaxCharge)));
+
+        chargingCast = false;
+        HideCastMeter();
         SetState(State.Casting);
         ShowText("Casting rod...");
-        CastRequested?.Invoke();
+        CastRequested?.Invoke(lastCastPower);
 
         if (castRoutine != null) StopCoroutine(castRoutine);
         castRoutine = StartCoroutine(CastFallback());
+    }
+
+    /// <summary>Per-frame charge update: keeps the meter fill and (fallback) % text in sync while the cast is being charged.</summary>
+    private void Update()
+    {
+        if (!chargingCast) return;
+
+        float power = Mathf.Clamp01((Time.unscaledTime - chargeStart) / Mathf.Max(0.01f, castMaxCharge));
+        if (castMeter != null) castMeter.fillAmount = power;
+        if (castMeter == null) ShowText($"Charging cast... {Mathf.RoundToInt(power * 100f)}%");
     }
 
     /// <summary>
@@ -443,6 +491,8 @@ public class FishingMinigame : MonoBehaviour
         caughtFish = null;
         currentFish = null;
         reelAwaitingRelease = false;
+        chargingCast = false;
+        HideCastMeter();
         SetPlayerMovement(true);
         HideUI();
         Ended?.Invoke();
@@ -462,6 +512,22 @@ public class FishingMinigame : MonoBehaviour
     }
 
     #region UI
+
+    /// <summary>Configures the cast meter image as a bottom-to-top vertical fill once (safe to call each charge).</summary>
+    private void SetupCastMeter()
+    {
+        if (castMeter == null) return;
+        castMeter.type = Image.Type.Filled;
+        castMeter.fillMethod = Image.FillMethod.Vertical;
+        castMeter.fillOrigin = (int)Image.OriginVertical.Bottom;
+        castMeter.fillAmount = 0f;
+    }
+
+    /// <summary>Hides the cast meter (if assigned). No-op otherwise.</summary>
+    private void HideCastMeter()
+    {
+        if (castMeter != null) castMeter.gameObject.SetActive(false);
+    }
 
     /// <summary>Shows the status canvas with the message at full opacity (instant, for prompts).</summary>
     private void ShowText(string message)

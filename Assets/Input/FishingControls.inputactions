@@ -20,7 +20,7 @@
                     "id": "a3f1c2d4-0000-0000-0000-000000000003",
                     "expectedControlType": "Button",
                     "processors": "",
-                    "interactions": "Press",
+                    "interactions": "",
                     "initialStateCheck": false
                 },
                 {
@@ -58,7 +58,7 @@
                     "name": "",
                     "id": "a3f1c2d4-0000-0000-0000-000000000011",
                     "path": "<Keyboard>/e",
-                    "interactions": "Press",
+                    "interactions": "",
                     "processors": "",
                     "groups": "",
                     "action": "Cast",
