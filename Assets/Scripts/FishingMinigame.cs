@@ -37,6 +37,9 @@ public class FishingMinigame : MonoBehaviour
     // Casting meter image filled bottom-to-top while charging (Casting_Meter sprite)
     [Tooltip("Meter image filled bottom-to-top while charging the cast (Casting_Meter sprite).")]
     [SerializeField] private Image castMeter;
+    // Empty meter frame shown behind/around the filled cast meter (Casting_Meter_Empty sprite)
+    [Tooltip("Empty meter frame (Casting_Meter_Empty sprite) shown behind the filled meter; shown and hidden with it.")]
+    [SerializeField] private Image castMeterBackground;
 
     [Header("Bobber")]
     // The fishing bobber (auto-found via the rod handler or scene "Bobber" object)
@@ -519,6 +522,7 @@ public class FishingMinigame : MonoBehaviour
         chargeStart = Time.unscaledTime;
         SetupCastMeter();
         if (castMeter != null) castMeter.gameObject.SetActive(true);
+        if (castMeterBackground != null) castMeterBackground.gameObject.SetActive(true);
         if (castMeter == null) ShowText("Charging cast... 0%");
     }
 
@@ -1395,6 +1399,13 @@ public class FishingMinigame : MonoBehaviour
     private void SetupCastMeter()
     {
         if (castMeter == null) return;
+        // Draw order: the empty frame renders beneath, the filled meter on top
+        // with fillAmount revealing only the charged bottom portion.
+        if (castMeterBackground != null &&
+            castMeter.transform.GetSiblingIndex() < castMeterBackground.transform.GetSiblingIndex())
+        {
+            castMeter.transform.SetSiblingIndex(castMeterBackground.transform.GetSiblingIndex());
+        }
         castMeter.type = Image.Type.Filled;
         castMeter.fillMethod = Image.FillMethod.Vertical;
         castMeter.fillOrigin = (int)Image.OriginVertical.Bottom;
@@ -1405,6 +1416,7 @@ public class FishingMinigame : MonoBehaviour
     private void HideCastMeter()
     {
         if (castMeter != null) castMeter.gameObject.SetActive(false);
+        if (castMeterBackground != null) castMeterBackground.gameObject.SetActive(false);
     }
 
     /// <summary>Shows the status canvas with the message at full opacity (instant, for prompts).</summary>
