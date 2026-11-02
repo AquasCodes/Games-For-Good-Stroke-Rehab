@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -18,6 +19,8 @@ public class MouseLook : MonoBehaviour
 
     private InputAction lookAction;
     private float xRotation = 0f;
+    
+    private PlayerController playerController;
 
     public void ResetPitch()
     {
@@ -27,6 +30,9 @@ public class MouseLook : MonoBehaviour
 
     private void Awake()
     {
+        GameObject parent = gameObject.transform.parent.gameObject;
+        playerController = parent.GetComponent<PlayerController>();
+        
         if (inputActions != null)
         {
             InputActionMap map = inputActions.FindActionMap("Movement", true);
@@ -53,47 +59,86 @@ public class MouseLook : MonoBehaviour
 
     private void Update()
     {
-        float mouseX;
-        float mouseY;
-
-        if (lookAction != null && lookAction.enabled)
-        {
-            // New Input System: Mouse/delta drives Look. Mouse delta is per-frame
-            // (already frame-relative), so it is NOT multiplied by Time.deltaTime.
-            Vector2 delta = lookAction.ReadValue<Vector2>();
-            mouseX = delta.x * mouseSensitivity * 0.1f;
-            mouseY = delta.y * mouseSensitivity * 0.1f;
-
-            // Gamepad right-stick look (additive)
-            var gamepad = Gamepad.current;
-            if (gamepad != null)
-            {
-                Vector2 stick = gamepad.rightStick.ReadValue();
-                if (stick.sqrMagnitude > 0.01f)
-                {
-                    mouseX += stick.x * gamepadLookSensitivity * Time.deltaTime;
-                    mouseY += stick.y * gamepadLookSensitivity * Time.deltaTime;
-                }
-            }
-        }
-        else
-        {
-            // Legacy fallback (previous behavior)
-            mouseX = Input.GetAxis("Mouse X") * mouseSensitivity * Time.deltaTime;
-            mouseY = Input.GetAxis("Mouse Y") * mouseSensitivity * Time.deltaTime;
-        }
+        Vector2 mouseDelta = GetMouseMovement();
 
         // Vertical pitch (Up/Down) — clamped to avoid flipping upside down
-        xRotation -= mouseY;
+        xRotation -= mouseDelta.y;
         xRotation = Mathf.Clamp(xRotation, -80f, 80f);
 
+        // Lock vertical rotation to just look straight forward in captury mode
+        if (playerController.inputMode == PlayerController.InputModes.Captury) xRotation = 0f;
+        
         // Apply vertical rotation to camera
         transform.localRotation = Quaternion.Euler(xRotation, 0f, 0f);
 
         // Rotate the player body horizontally (Left/Right)
         if (playerBody != null)
         {
-            playerBody.Rotate(Vector3.up * mouseX);
+            playerBody.Rotate(Vector3.up * mouseDelta.x);
+        }
+    }
+
+    private bool hasFoundLimbs = false;
+
+    private GameObject upperBack;
+    private GameObject hips;
+    
+    private Vector2 GetMouseMovement()
+    {
+        if (playerController.inputMode == PlayerController.InputModes.MouseAndKeyboard)
+        {
+            Vector2 mouseDelta = Vector2.zero;
+            if (lookAction != null && lookAction.enabled)
+            {
+                // New Input System: Mouse/delta drives Look. Mouse delta is per-frame
+                // (already frame-relative), so it is NOT multiplied by Time.deltaTime.
+                Vector2 delta = lookAction.ReadValue<Vector2>();
+                mouseDelta.x = delta.x * mouseSensitivity * 0.1f;
+                mouseDelta.y = delta.y * mouseSensitivity * 0.1f;
+
+                // Gamepad right-stick look (additive)
+                var gamepad = Gamepad.current;
+                if (gamepad != null)
+                {
+                    Vector2 stick = gamepad.rightStick.ReadValue();
+                    if (stick.sqrMagnitude > 0.01f)
+                    {
+                        mouseDelta.x += stick.x * gamepadLookSensitivity * Time.deltaTime;
+                        mouseDelta.y += stick.y * gamepadLookSensitivity * Time.deltaTime;
+                    }
+                }
+            }
+            else
+            {
+                // Legacy fallback (previous behavior)
+                mouseDelta.x = Input.GetAxis("Mouse X") * mouseSensitivity * Time.deltaTime;
+                mouseDelta.y = Input.GetAxis("Mouse Y") * mouseSensitivity * Time.deltaTime;
+            }
+            
+            return mouseDelta;
+        }
+        else
+        {
+            var body = UserBodyInterface.GetBodyObject();
+
+            if (body)
+            {
+                if (!hasFoundLimbs)
+                {
+                    upperBack = UserBodyInterface.GetLimb("Spine4");
+                    hips = UserBodyInterface.GetLimb("Hips");
+                }
+                
+                Vector3 spineDirection = (upperBack.transform.position - hips.transform.position).normalized;
+                float uprightness = Vector3.Dot(spineDirection, Vector3.up);
+                if (uprightness < 0.97f)
+                {
+                    float dir = upperBack.transform.position.x > hips.transform.position.x ? 1f : -1f;
+                    return new Vector2(dir * 0.333f, 0);
+                }
+            }
+            
+            return Vector2.zero;
         }
     }
 }

@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -138,5 +139,202 @@ public class FishingInputReader : MonoBehaviour
         if (trigger != null) cachedMinigame = trigger.Minigame;
         if (cachedMinigame == null) cachedMinigame = FindAnyObjectByType<FishingMinigame>();
         return cachedMinigame;
+    }
+
+    private bool hasFoundLimbs = false;
+    
+    private GameObject rShoulder;
+    private GameObject rElbow;
+    private GameObject rWrist;
+
+    private bool rIsCurled = false;
+    
+    
+    private GameObject lShoulder;
+    private GameObject lElbow;
+    private GameObject lWrist;
+
+    private bool lIsCurled = false;
+    
+
+    private GameObject rHip;
+    private GameObject rFoot;
+
+    private int rLegRollStep = 0;
+    
+    private GameObject lHip;
+    private GameObject lFoot;
+
+    private int lLegRollStep = 0;
+    
+    // Captury implementation
+    private void Update()
+    {
+        var body = UserBodyInterface.GetBodyObject();
+
+        if (body)
+        {
+            if (!hasFoundLimbs)
+            {
+                rShoulder = UserBodyInterface.GetLimb("RightArm");
+                rElbow = UserBodyInterface.GetLimb("RightForeArm");
+                rWrist = UserBodyInterface.GetLimb("RightHand");
+                
+                lShoulder = UserBodyInterface.GetLimb("RightArm");
+                lElbow = UserBodyInterface.GetLimb("RightForeArm");
+                lWrist = UserBodyInterface.GetLimb("RightHand");
+                
+                rHip = UserBodyInterface.GetLimb("RightUpLeg");
+                rFoot = UserBodyInterface.GetLimb("RightFoot");
+                
+                lHip = UserBodyInterface.GetLimb("RightUpLeg");
+                lFoot = UserBodyInterface.GetLimb("RightFoot");
+            }
+            
+            ////// CURL CHECKING //////
+            
+            Vector3 rShoulderToElbow = (rElbow.transform.position - rShoulder.transform.position).normalized;
+            Vector3 rElbowToWrist = (rWrist.transform.position - rElbow.transform.position).normalized;
+            float rCurlAmount = -Vector3.Dot(rShoulderToElbow, rElbowToWrist);
+
+            if (rIsCurled)
+            {
+                if (rCurlAmount < -0.4)
+                {
+                    rIsCurled = false;
+                }
+            }
+            else
+            {
+                if (rCurlAmount > 0.65)
+                {
+                    rIsCurled = true;
+                    
+                    Debug.Log("R Curl");
+                    
+                    // For testing, performs all fishing actions when curl is done
+                    OnStart(new InputAction.CallbackContext());
+                    OnCast(new InputAction.CallbackContext());
+                    // OnReel(new InputAction.CallbackContext());
+                    OnReelRelease(new InputAction.CallbackContext());
+                    OnConfirm(new InputAction.CallbackContext());
+                }
+            }
+            
+            
+            Vector3 lShoulderToElbow = (lElbow.transform.position - lShoulder.transform.position).normalized;
+            Vector3 lElbowToWrist = (lWrist.transform.position - lElbow.transform.position).normalized;
+            float lCurlAmount = -Vector3.Dot(lShoulderToElbow, lElbowToWrist);
+
+            if (lIsCurled)
+            {
+                if (lCurlAmount < -0.4)
+                {
+                    lIsCurled = false;
+                }
+            }
+            else
+            {
+                if (lCurlAmount > 0.65)
+                {
+                    lIsCurled = true;
+                    
+                    Debug.Log("L Curl");
+                    
+                    // For testing, performs all fishing actions when curl is done
+                    OnStart(new InputAction.CallbackContext());
+                    OnCast(new InputAction.CallbackContext());
+                    // OnReel(new InputAction.CallbackContext());
+                    OnReelRelease(new InputAction.CallbackContext());
+                    OnConfirm(new InputAction.CallbackContext());
+                }
+            }
+            
+            
+            ////// LEG ROLL CHECKING //////
+            
+            Vector3 rLegDir = (rFoot.transform.position - rHip.transform.position).normalized;
+            switch (rLegRollStep)
+            {
+                case 0:
+                    Vector3 targetDirStep0 = new Vector3(0f, -0.8f, 0.6f).normalized;
+                    if (Vector3.Dot(rLegDir, targetDirStep0) > 0.9f)
+                    {
+                        rLegRollStep++;
+                    }
+                    break;
+                
+                case 1:
+                    Vector3 targetDirStep1 = new Vector3(0.5f, -0.75f, 0.3f).normalized;
+                    if (Vector3.Dot(rLegDir, targetDirStep1) > 0.9f)
+                    {
+                        rLegRollStep++;
+                    }
+                    break;
+                
+                case 2:
+                    if (Vector3.Dot(rLegDir, Vector3.down) > 0.9f)
+                    {
+                        rLegRollStep = 0;
+                        Debug.Log("Reel");
+                        OnReel(new InputAction.CallbackContext());
+                    }
+                    break;
+            }
+            
+            Vector3 lLegDir = (lFoot.transform.position - lHip.transform.position).normalized;
+            switch (lLegRollStep)
+            {
+                case 0:
+                    Vector3 targetDirStep0 = new Vector3(0f, -0.8f, 0.6f).normalized;
+                    if (Vector3.Dot(lLegDir, targetDirStep0) > 0.9f)
+                    {
+                        lLegRollStep++;
+                    }
+                    break;
+                
+                case 1:
+                    Vector3 targetDirStep1 = new Vector3(-0.5f, -0.75f, 0.3f).normalized;
+                    if (Vector3.Dot(lLegDir, targetDirStep1) > 0.9f)
+                    {
+                        lLegRollStep++;
+                    }
+                    break;
+                
+                case 2:
+                    if (Vector3.Dot(lLegDir, Vector3.down) > 0.9f)
+                    {
+                        lLegRollStep = 0;
+                        Debug.Log("Reel");
+                        OnReel(new InputAction.CallbackContext());
+                    }
+                    break;
+            }
+        }
+
+        if (false)
+        {
+            OnStart(new InputAction.CallbackContext());
+        }
+
+        if (false)
+        {
+            OnCast(new InputAction.CallbackContext());
+        }
+        
+        if (false)
+        {
+            OnReel(new InputAction.CallbackContext());
+        }
+        
+        if (false)
+        {
+            OnReelRelease(new InputAction.CallbackContext());
+        }
+        
+        if (false)
+        {
+            OnConfirm(new InputAction.CallbackContext());
+        }
     }
 }
