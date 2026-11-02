@@ -624,15 +624,6 @@ public class FishingMinigame : MonoBehaviour
             return;
         }
 
-        // Anything else moved the bobber since our last placement? Log it (watchdog).
-        if (hasLastBobberWrite && debugCasting)
-        {
-            float drift = (bobber.position - lastBobberWrite).sqrMagnitude;
-            if (drift > 0.0001f)
-            {
-                Debug.Log($"[FishingMinigame] External bobber motion: {lastBobberWrite:F3} -> {bobber.position:F3}; snapping back to the rod tip.");
-            }
-        }
         lastBobberWrite = GetCastStartPos();
         bobber.position = lastBobberWrite;
         hasLastBobberWrite = true;
