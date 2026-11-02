@@ -765,6 +765,33 @@ Terrain:
   m_EnableTreesAndDetailsRayTracing: 0
   m_EnableHeightmapLODFrustumCulling: 1
   m_TreeMotionVectorModeOverride: 3
+--- !u!1 &267817699 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 3eaeb9a6a06199040873a522a2924237, type: 3}
+  m_PrefabInstance: {fileID: 1690468837}
+  m_PrefabAsset: {fileID: 0}
+--- !u!64 &267817703
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 267817699}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 2540817853737639666, guid: 3eaeb9a6a06199040873a522a2924237, type: 3}
 --- !u!1 &277245596
 GameObject:
   m_ObjectHideFlags: 0
@@ -1025,21 +1052,9 @@ MonoBehaviour:
   swimSpeed: 1.5
   turnSpeed: 90
   wanderPointInterval: {x: 2, y: 5}
-  bobber: {fileID: 0}
   hookSwimSpeed: 6
   approachSpeed: 1.7
   caughtShowOffset: {x: 0, y: -0.1, z: 0.9}
-  castFlightDuration: 1.2
-  castArcHeight: 1.5
-  castLandingPoint: {fileID: 0}
-  aimBasedCast: 1
-  minCastDistance: 2
-  maxCastDistance: 9
-  areaEdgePadding: 0.5
-  rodTip: {fileID: 0}
-  debugCasting: 0
-  floatBobAmplitude: 0.05
-  floatBobSpeed: 1.5
   fallbackInterestDelay: {x: 5, y: 12}
 --- !u!1 &345059812
 GameObject:
@@ -7464,12 +7479,24 @@ PrefabInstance:
     m_TransformParent: {fileID: 0}
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: 3eaeb9a6a06199040873a522a2924237, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.9281
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 3eaeb9a6a06199040873a522a2924237, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.9281
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 3eaeb9a6a06199040873a522a2924237, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.9281
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 3eaeb9a6a06199040873a522a2924237, type: 3}
       propertyPath: m_LocalPosition.x
       value: 599.085
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3eaeb9a6a06199040873a522a2924237, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 23.393
+      value: 23.392
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3eaeb9a6a06199040873a522a2924237, type: 3}
       propertyPath: m_LocalPosition.z
@@ -7519,10 +7546,17 @@ PrefabInstance:
       propertyPath: m_Name
       value: Bobber
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 3eaeb9a6a06199040873a522a2924237, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 3eaeb9a6a06199040873a522a2924237, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 267817703}
   m_SourcePrefab: {fileID: 100100000, guid: 3eaeb9a6a06199040873a522a2924237, type: 3}
 --- !u!1 &1758518521
 GameObject:
@@ -8778,6 +8812,29 @@ MonoBehaviour:
   castMaxCharge: 1.5
   castMinPower: 0.1
   castMeter: {fileID: 0}
+  bobber: {fileID: 0}
+  floatBobAmplitude: 0.05
+  floatBobSpeed: 1.5
+  castFlightDuration: 1.2
+  castArcHeight: 1.5
+  castLandingPoint: {fileID: 0}
+  aimBasedCast: 1
+  minCastDistance: 2
+  maxCastDistance: 6
+  areaEdgePadding: 0.5
+  raycastWaterSurface: 1
+  waterSurfaceLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  waterSurfaceOffset: 0
+  rodTip: {fileID: 0}
+  fishingLine: {fileID: 0}
+  lineWidth: 0.01
+  lineColor: {r: 0, g: 0, b: 0, a: 1}
+  bobberAnchor: 0
+  bobberAnchorOffset: {x: 0, y: 0, z: 0}
+  rodTipAnchorOffset: {x: 0, y: 0, z: 0}
+  debugCasting: 0
   bobberFlightFallback: 3
   reelMinInterval: 0.25
   biteIdleBreakOff: 3
