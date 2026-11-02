@@ -27,6 +27,12 @@ public class ClimbingMinigame : MonoBehaviour
              "spread along its right axis. Left empty, the trigger collider's top face is used.")]
     [SerializeField] private Transform spawnOrigin;
 
+    // Optional second section: its own origin, ledges stack along ITS local Y direction
+    [Tooltip("Optional: second route section - ledges continue the run from this origin, " +
+             "stacking along its LOCAL Y direction with its rotation as the base. " +
+             "Spawn the same number of ledges per section.")]
+    [SerializeField] private Transform spawnOrigin2;
+
     // Total number of ledges spawned per route (how high the player must climb)
     [Tooltip("Total number of ledges spawned per route. One grab per ledge.")]
     [SerializeField] private int ledgeCount = 10;
@@ -36,6 +42,11 @@ public class ClimbingMinigame : MonoBehaviour
     [SerializeField] private float ledgeMinGap = 1.0f;
     [Tooltip("Maximum vertical gap between consecutive ledges.")]
     [SerializeField] private float ledgeMaxGap = 2.0f;
+
+    // Min/max gap between ledges in section 2 (world units); -1 = use the section 1 gap
+    [Tooltip("Min gap between consecutive ledges in the SECOND section (world units). " +
+             "Set the pair to -1 to reuse the first section's ledge gaps.")]
+    [SerializeField] private Vector2 ledge2Gap = new Vector2(-1f, -1f);
 
     // Width of the lane strip; lanes are spread evenly inside it, centered on the trigger
     [Tooltip("Total width covered by the four lanes, centered on the trigger.")]
@@ -447,64 +458,91 @@ public class ClimbingMinigame : MonoBehaviour
     }
 
     /// <summary>
-    /// Spawns ledges bottom-to-top above the route's spawn base. Lane
-    /// placement is randomized each run; ledges start at the base plus an
-    /// initial gap and step up by a random gap each ledge.
-    /// When spawnOrigin is assigned, ledges rise from its position and lanes
-    /// spread along its right axis; otherwise the trigger collider's bounds
-    /// (top face, centered) are used.
+    /// Spawns ledges for each route SECTION above its section's spawn base,
+    /// following that section origin's local Y for stacking. Lane placement is
+    /// randomized each run; ledges start at each base plus an initial gap and
+    /// step up by a random gap.
+    /// When a section origin is assigned, ledges rise from its position and
+    /// lanes spread along its right axis; otherwise the trigger collider's
+    /// bounds (top face, centered) are used. The second section (spawnOrigin2)
+    /// continues the same run with its own origin when assigned.
     /// </summary>
     private void SpawnRoute()
     {
         ClearLedges();
 
-        Vector3 basePosition;
-        Vector3 rightAxis;
-        Quaternion rotation;
-        if (spawnOrigin != null)
-        {
-            basePosition = spawnOrigin.position;
-            rightAxis = spawnOrigin.right;
-            rotation = spawnOrigin.rotation;
-        }
-        else
-        {
-            Bounds zone = trigger.ZoneCollider.bounds;
-            basePosition = new Vector3(zone.center.x, zone.max.y, zone.center.z);
-            rightAxis = Vector3.right;
-            rotation = trigger.transform.rotation;
-        }
+        // Section origins: the main origin (or trigger fallback), then the
+        // second section's origin when assigned
+        Transform[] sectionOrigins = new Transform[2];
+        sectionOrigins[0] = spawnOrigin;
+        sectionOrigins[1] = spawnOrigin2;
 
-        routeRotation = rotation;
+        spawnedLedges = new List<GameObject>(ledgeCount * 2);
+        laneOrder = new List<int>(ledgeCount * 2);
 
-        // Evenly spread the 4 lane columns across laneWidth, centered on the spawn origin
+        // Lane spread is shared across sections (centered on each origin)
         float laneSpacing = laneWidth / 3f;
         float startX = -laneWidth / 2f;
 
-        float y = 0f;
-
-        spawnedLedges = new List<GameObject>(ledgeCount);
-        laneOrder = new List<int>(ledgeCount);
-
-        for (int i = 0; i < ledgeCount; i++)
+        int globalIndex = 0;
+        for (int section = 0; section < sectionOrigins.Length; section++)
         {
-            int lane = UnityEngine.Random.Range(0, 4);
-            laneOrder.Add(lane);
+            Transform origin = sectionOrigins[section];
+            if (section > 0 && origin == null) continue; // only the first section has a trigger fallback
 
-            Vector3 pos = basePosition
-                + rightAxis * (startX + lane * laneSpacing)
-                + Vector3.up * y;
-            GameObject ledge = SpawnLedge(pos, rotation, lane, i);
-            spawnedLedges.Add(ledge);
+            Vector3 basePosition;
+            Vector3 rightAxis;
+            Vector3 upAxis;
+            Quaternion rotation;
+            if (origin != null)
+            {
+                basePosition = origin.position;
+                rightAxis = origin.right;
+                upAxis = origin.up;   // ledges stack along the origin's LOCAL Y direction
+                rotation = origin.rotation;
+            }
+            else
+            {
+                Bounds zone = trigger.ZoneCollider.bounds;
+                basePosition = new Vector3(zone.center.x, zone.max.y, zone.center.z);
+                rightAxis = Vector3.right;
+                upAxis = Vector3.up;
+                rotation = trigger.transform.rotation;
+            }
 
-            y += UnityEngine.Random.Range(ledgeMinGap, ledgeMaxGap);
+            if (section == 0) routeRotation = rotation;
+
+            // Per-section gap range: section 2 uses its own range when configured
+            float gapMin = ledgeMinGap;
+            float gapMax = ledgeMaxGap;
+            if (section > 0 && ledge2Gap.x >= 0f && ledge2Gap.y >= 0f)
+            {
+                gapMin = ledge2Gap.x;
+                gapMax = Mathf.Max(ledge2Gap.x, ledge2Gap.y);
+            }
+
+            float y = 0f;
+            for (int i = 0; i < ledgeCount; i++)
+            {
+                int lane = UnityEngine.Random.Range(0, 4);
+                laneOrder.Add(lane);
+
+                Vector3 pos = basePosition
+                    + rightAxis * (startX + lane * laneSpacing)
+                    + upAxis * y;
+                GameObject ledge = SpawnLedge(pos, rotation, lane, globalIndex);
+                spawnedLedges.Add(ledge);
+
+                y += UnityEngine.Random.Range(gapMin, gapMax);
+                globalIndex++;
+            }
         }
     }
 
     /// <summary>Instantiates one ledge (prefab or placeholder cube) and tags it with its lane via the Ledge component.</summary>
     private GameObject SpawnLedge(Vector3 position, Quaternion rotation, int lane, int index)
     {
-        position += routeRotation * ledgePositionOffset;
+        position += rotation * ledgePositionOffset;
 
         GameObject ledge;
         if (ledgePrefab != null)
@@ -626,9 +664,15 @@ public class ClimbingMinigame : MonoBehaviour
         SnapHandsToLedge(currentHoldLedge);
     }
 
+    /// <summary>Route-space rotation of a ledge: its own rotation minus the ledge rotation offset.</summary>
+    private Quaternion LedgeRouteRotation(GameObject ledge)
+    {
+        return ledge.transform.rotation * Quaternion.Euler(-ledgeRotationOffset);
+    }
+
     /// <summary>
     /// Where the player hangs while holding a ledge: the ledge position plus
-    /// grabPlayerOffset in route space, plus the holdOffset shift on the
+    /// grabPlayerOffset in that ledge's route space, plus the holdOffset shift on the
     /// configured world axis (moves the camera away from the ledges sideways).
     /// </summary>
     private Vector3 GetHoldPosition(GameObject ledge)
@@ -636,7 +680,7 @@ public class ClimbingMinigame : MonoBehaviour
         Vector3 shift = holdOffsetAxis == HoldOffsetAxis.X
             ? new Vector3(holdOffsetAmount, holdOffsetAmountY, 0f)
             : new Vector3(0f, holdOffsetAmountY, holdOffsetAmount);
-        return ledge.transform.position + routeRotation * grabPlayerOffset + shift;
+        return ledge.transform.position + LedgeRouteRotation(ledge) * grabPlayerOffset + shift;
     }
 
     #region Player Hands
@@ -685,11 +729,11 @@ public class ClimbingMinigame : MonoBehaviour
         if (hand != null) hand.SetActive(visible);
     }
 
-    /// <summary>World grip position of a hand on a ledge: the ledge position plus its grip offset in route space.</summary>
+    /// <summary>World grip position of a hand on a ledge: the ledge position plus its grip offset in that ledge's route space.</summary>
     private Vector3 GetHandGrip(GameObject ledge, bool left)
     {
         Vector3 offset = left ? leftHandGripOffset : rightHandGripOffset;
-        return ledge.transform.position + routeRotation * offset;
+        return ledge.transform.position + LedgeRouteRotation(ledge) * offset;
     }
 
     /// <summary>Snaps both hands to the grip points of the given ledge.</summary>
