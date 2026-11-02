@@ -49,7 +49,27 @@ public class SwimmingFish : MonoBehaviour
     public bool IsWandering => state == State.Wander;
     public bool WasCaught => wasCaught;
     public bool IsShown => state == State.Shown;
+    public bool IsOnLine => state == State.Hooked || state == State.Reeling || state == State.Shown;
     public Fish Species => species;
+
+    /// <summary>
+    /// World position of the fish's mouth tip (far end of the rendered body along
+    /// its forward axis) - the contact point where it bites the bobber/lure.
+    /// </summary>
+    public bool TryGetMouthPoint(out Vector3 mouthPoint)
+    {
+        mouthPoint = transform.position;
+        Renderer rend = GetComponentInChildren<Renderer>();
+        if (rend == null) return false;
+
+        Bounds b = rend.bounds;
+        Vector3 fwd = transform.forward;
+        float halfLength = Mathf.Abs(b.extents.x * fwd.x) +
+                           Mathf.Abs(b.extents.y * fwd.y) +
+                           Mathf.Abs(b.extents.z * fwd.z);
+        mouthPoint = b.center + fwd * halfLength;
+        return true;
+    }
 
     /// <summary>Wires up the fish with its area and species; must be called before any behavior starts.</summary>
     public void Init(FishSwimmingArea owner, Fish fishSpecies)
@@ -399,6 +419,9 @@ public class SwimmingFish : MonoBehaviour
     private void ShowFinish()
     {
         state = State.Shown;
+
+        // Report arrival so the minigame can show the catch confirmation
+        area.OnCaughtFishArrived(this);
 
         if (area.RodTip != null)
         {

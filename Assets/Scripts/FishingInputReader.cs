@@ -52,6 +52,7 @@ public class FishingInputReader : MonoBehaviour
 
         startAction.performed += OnStart;
         castAction.performed += OnCast;
+        castAction.canceled += OnCastRelease;
         reelAction.performed += OnReel;
         reelAction.canceled += OnReelRelease;
         confirmAction.performed += OnConfirm;
@@ -66,6 +67,7 @@ public class FishingInputReader : MonoBehaviour
 
         startAction.performed -= OnStart;
         castAction.performed -= OnCast;
+        castAction.canceled -= OnCastRelease;
         reelAction.performed -= OnReel;
         reelAction.canceled -= OnReelRelease;
         confirmAction.performed -= OnConfirm;
@@ -93,13 +95,22 @@ public class FishingInputReader : MonoBehaviour
         }
     }
 
-    /// <summary>"Cast" action: forwards to the resolved minigame (valid only in WaitForCast state there).</summary>
+    /// <summary>"Cast" action held: starts charging the cast while in WaitForCast state.</summary>
     private void OnCast(InputAction.CallbackContext _)
     {
-        if (logActions) Debug.Log("[FishingInput] Cast");
+        if (logActions) Debug.Log("[FishingInput] Cast down");
 
         FishingMinigame minigame = ResolveMinigame();
         if (minigame != null && minigame.IsPlaying) minigame.OnCastInput();
+    }
+
+    /// <summary>"Cast" action released: casts the charged line via the minigame (only if charging was underway).</summary>
+    private void OnCastRelease(InputAction.CallbackContext _)
+    {
+        if (logActions) Debug.Log("[FishingInput] Cast release");
+
+        FishingMinigame minigame = ResolveMinigame();
+        if (minigame != null) minigame.OnCastRelease();
     }
 
     /// <summary>"Reel" action (button down): counts a reel attempt / cancelled-early reel via the minigame.</summary>
