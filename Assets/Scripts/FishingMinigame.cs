@@ -214,6 +214,10 @@ public class FishingMinigame : MonoBehaviour
     public bool IsPlaying => state != State.Idle;
 
     public event Action Started;
+    /// <summary>Raised when the cast input goes down and charge begins (for cast motion popups).</summary>
+    public event Action CastChargeStarted;
+    /// <summary>Raised per counted reel press (for pull-up motion popups).</summary>
+    public event Action ReelPerformed;
     /// <summary>Raised when the player releases the cast input; the 0-1 argument is the hold charge (cast distance).</summary>
     public event Action<float> CastRequested;
     /// <summary>Raised once when the bobber lands in the water (OnBobberLanded); use for bobber/line visuals.</summary>
@@ -426,6 +430,7 @@ public class FishingMinigame : MonoBehaviour
 
             reelAwaitingRelease = true;
             lastCountedReelTime = Time.unscaledTime;
+            ReelPerformed?.Invoke();
 
             if (!hasStartedReeling)
             {
@@ -526,6 +531,7 @@ public class FishingMinigame : MonoBehaviour
 
         chargingCast = true;
         chargeStart = Time.unscaledTime;
+        CastChargeStarted?.Invoke();
         SetupCastMeter();
         if (castMeter != null) castMeter.gameObject.SetActive(true);
         if (castMeterBackground != null) castMeterBackground.gameObject.SetActive(true);
