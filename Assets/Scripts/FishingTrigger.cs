@@ -104,7 +104,6 @@ public class FishingTrigger : MonoBehaviour
 
         if (rodHandler != null)
         {
-            rodHandler.FaceWater();
             rodHandler.PickUp();
         }
     }
