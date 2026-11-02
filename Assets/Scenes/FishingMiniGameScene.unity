@@ -9089,7 +9089,7 @@ MonoBehaviour:
   bobberAnchor: 0
   bobberAnchorOffset: {x: 0, y: 0, z: 0}
   rodTipAnchorOffset: {x: 0, y: 0, z: 0}
-  debugCasting: 0
+  debugCasting: 1
   bobberFlightFallback: 3
   reelMinInterval: 0.25
   biteIdleBreakOff: 3

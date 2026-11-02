@@ -133,6 +133,11 @@ public class FishingMinigame : MonoBehaviour
     [Tooltip("Seconds after a fish bites before it breaks off if the player never starts reeling.")]
     [SerializeField] private float biteIdleBreakOff = 3f;
 
+    [Header("Too-Early Reel Back")]
+    // Seconds the bobber takes to visibly reel back to the rod tip on a too-early reel
+    [Tooltip("Seconds the bobber takes to visibly reel back to the rod tip when reeling too early.")]
+    [SerializeField] private float reelBackDuration = 0.6f;
+
     // Safety cap on the caught fish's travel up the line before the confirmation shows anyway
     [Tooltip("Safety cap (seconds): how long the caught fish may travel up the line before the confirmation shows anyway.")]
     [SerializeField] private float caughtArrivalFallback = 8f;
@@ -195,6 +200,7 @@ public class FishingMinigame : MonoBehaviour
     private Vector3 bobberFloatPos;         // world position of THIS cast's landing (bobber bobs around it)
     private Coroutine castRoutine;          // running cast flight coroutine, if any
     private Coroutine floatRoutine;         // running floating-bob coroutine, if any
+    private Coroutine reelBackRoutine;      // running too-early bobber pull-back coroutine, if any
     private Coroutine tipRefreshRoutine;    // delayed rod tip re-pick after rod pickup, if any
     private bool bobberVisible;             // true while the bobber is landed and floating
     private Rigidbody[] bobberBodies;       // physics bodies on the bobber (disabled: ALL bobber motion is script-driven)
@@ -566,7 +572,23 @@ public class FishingMinigame : MonoBehaviour
     /// <summary>New frame: stretch the fishing line between the rod and the bobber/fish.</summary>
     private void LateUpdate()
     {
+        LateAssertPreCastHold();
         UpdateFishingLine();
+    }
+
+    /// <summary>
+    /// Final word each frame (runs after every other writer - physics, animators,
+    /// tracking drivers): while the uncast bobber should hang on the rod tip,
+    /// snap it back there so nothing can drag it away/down between writes.
+    /// </summary>
+    private void LateAssertPreCastHold()
+    {
+        if (bobber == null || bobberVisible || castRoutine != null) return;
+        if (!bobber.gameObject.activeSelf) return;
+        if (BobberIsParentedToRod()) return; // rides the rod on its own
+        if (rodTip == null) return;          // Update's hold keeps retrying the tip resolution
+
+        bobber.position = rodTip.position;
     }
 
     /// <summary>While the rod is out but not cast yet, keep the bobber at its launch point as it moves.</summary>
@@ -634,6 +656,9 @@ public class FishingMinigame : MonoBehaviour
             fishCaught = false;
             caughtFish = null;
             CurrentResult = new ResultData { fishCaught = false, fishName = null };
+
+            // Visibly pull the bobber back to the rod tip while the text shows
+            StartBobberReelBack();
 
             ShowTextFading("Too early! Reeling cancelled...");
             FishEscaped?.Invoke();
@@ -895,6 +920,41 @@ public class FishingMinigame : MonoBehaviour
         if (floatRoutine != null) StopCoroutine(floatRoutine);
         bobberVisible = true;
         floatRoutine = StartCoroutine(FloatRoutine());
+    }
+
+    /// <summary>
+    /// Too-early reel: stops the bobbing and reels the bobber back from the water
+    /// to the rod tip over reelBackDuration, then hides it (the line follows).
+    /// </summary>
+    private void StartBobberReelBack()
+    {
+        if (bobber == null || !bobber.gameObject.activeSelf) return;
+
+        if (floatRoutine != null) StopCoroutine(floatRoutine); // freeze the bobbing during the pull
+        floatRoutine = null;
+
+        if (reelBackRoutine != null) StopCoroutine(reelBackRoutine);
+        reelBackRoutine = StartCoroutine(BobberReelBackRoutine());
+    }
+
+    private IEnumerator BobberReelBackRoutine()
+    {
+        Vector3 from = bobber.position;
+
+        float elapsed = 0f;
+        while (elapsed < reelBackDuration &&
+               bobber != null && bobber.gameObject.activeSelf &&
+               state == State.Result)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / Mathf.Max(0.01f, reelBackDuration));
+            // Ease-in: the reel starts slow and accelerates into the rod tip
+            bobber.position = Vector3.Lerp(from, GetCastStartPos(), Mathf.SmoothStep(0f, 1f, t));
+            yield return null;
+        }
+
+        reelBackRoutine = null;
+        HideBobber();
     }
 
     private IEnumerator FloatRoutine()
@@ -1359,6 +1419,12 @@ public class FishingMinigame : MonoBehaviour
         {
             StopCoroutine(biteRoutine);
             biteRoutine = null;
+        }
+
+        if (reelBackRoutine != null)
+        {
+            StopCoroutine(reelBackRoutine);
+            reelBackRoutine = null;
         }
 
         if (flightRoutine != null)
