@@ -5,7 +5,7 @@ public class UserBodyInterface : MonoBehaviour
 {
     private static UserBodyInterface _instance;
     private static GameObject _bodyObject;
-
+    
     private void Awake()
     {
         if (_instance == null)
@@ -21,6 +21,7 @@ public class UserBodyInterface : MonoBehaviour
 
     public static GameObject GetBodyObject()
     {
+        
         // Return stored body if it exists
         if (_bodyObject) return _bodyObject;
         if (!_instance) return null;
