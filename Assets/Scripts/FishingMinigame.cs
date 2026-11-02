@@ -1077,40 +1077,63 @@ public class FishingMinigame : MonoBehaviour
 
     /// <summary>
     /// Finds the rod mesh's two end points (rod-local space) along its longest
-    /// axis. Returns false when no mesh is available.
+    /// axis. Uses the UNION of every renderer's mesh in the rod hierarchy, so
+    /// child parts (reel, guides) can never masquerade as the rod's length.
+    /// Returns false when no mesh is available.
     /// </summary>
     private bool TryGetRodMeshEnds(Transform rod, out Vector3 endALocal, out Vector3 endBLocal)
     {
         endALocal = Vector3.zero;
         endBLocal = Vector3.zero;
 
-        Renderer rend = rod.GetComponentInChildren<Renderer>();
-        if (rend == null) return false;
+        // Union of every renderer mesh, all expressed in the rod root's local space
+        bool any = false;
+        Vector3 localMin = Vector3.zero;
+        Vector3 localMax = Vector3.zero;
+        Renderer[] renderers = rod.GetComponentsInChildren<Renderer>();
+        foreach (Renderer rend in renderers)
+        {
+            Mesh mesh = null;
+            MeshFilter mf = rend.GetComponent<MeshFilter>();
+            if (mf != null) mesh = mf.sharedMesh;
+            SkinnedMeshRenderer smr = rend as SkinnedMeshRenderer;
+            if (smr != null && smr.sharedMesh != null) mesh = smr.sharedMesh;
+            if (mesh == null) continue;
 
-        Mesh mesh = null;
-        MeshFilter mf = rend.GetComponent<MeshFilter>();
-        if (mf != null) mesh = mf.sharedMesh;
-        SkinnedMeshRenderer smr = rend as SkinnedMeshRenderer;
-        if (smr != null && smr.sharedMesh != null) mesh = smr.sharedMesh;
-        if (mesh == null) return false;
+            Transform meshT = rend.transform;
+            Bounds meshBounds = mesh.bounds;
+            for (int i = 0; i < 8; i++) // every corner, scaled/rotated into rod space
+            {
+                Vector3 corner = meshBounds.center;
+                corner.x += ((i & 1) == 0 ? -1f : 1f) * meshBounds.extents.x;
+                corner.y += ((i & 2) == 0 ? -1f : 1f) * meshBounds.extents.y;
+                corner.z += ((i & 4) == 0 ? -1f : 1f) * meshBounds.extents.z;
+                Vector3 rodLocal = rod.InverseTransformPoint(meshT.TransformPoint(corner));
+                if (!any)
+                {
+                    localMin = localMax = rodLocal;
+                    any = true;
+                }
+                else
+                {
+                    localMin = Vector3.Min(localMin, rodLocal);
+                    localMax = Vector3.Max(localMax, rodLocal);
+                }
+            }
+        }
+        if (!any) return false;
 
-        // Longest axis of the rod mesh (local space) = its length
-        Bounds meshBounds = mesh.bounds;
-        Vector3 size = meshBounds.size;
+        // Longest axis of the combined rod extent (rod-local space) = its length
+        Vector3 size = localMax - localMin;
+        Vector3 center = (localMin + localMax) * 0.5f;
         int axis = 0;
         if (size.y >= size.x && size.y >= size.z) axis = 1;
         else if (size.z >= size.x && size.z >= size.y) axis = 2;
 
-        // Both ends of that axis, in the mesh transform's local space
-        Vector3 endA = meshBounds.center;
-        Vector3 endB = meshBounds.center;
-        endA[axis] += meshBounds.extents[axis];
-        endB[axis] -= meshBounds.extents[axis];
-
-        // Convert to the rod root's local space so we can re-evaluate later
-        Transform meshT = rend.transform;
-        endALocal = rod.InverseTransformPoint(meshT.TransformPoint(endA));
-        endBLocal = rod.InverseTransformPoint(meshT.TransformPoint(endB));
+        endALocal = center;
+        endALocal[axis] += size[axis] * 0.5f;
+        endBLocal = center;
+        endBLocal[axis] -= size[axis] * 0.5f;
         return true;
     }
 
@@ -1144,10 +1167,16 @@ public class FishingMinigame : MonoBehaviour
         }
         else
         {
-            Renderer rend = rodRoot.GetComponentInChildren<Renderer>();
-            if (rend == null) return;
-
-            Bounds b = rend.bounds;
+            // Fallback: world-AABB far corner over the UNION of every renderer
+            // in the rod (a single child's bounds can sit below the player)
+            Bounds b = default;
+            bool any = false;
+            foreach (Renderer rend in rodRoot.GetComponentsInChildren<Renderer>())
+            {
+                if (!any) { b = rend.bounds; any = true; }
+                else b.Encapsulate(rend.bounds);
+            }
+            if (!any) return;
             best = b.center;
             float bestSqr = -1f;
             for (int i = 0; i < 8; i++)
