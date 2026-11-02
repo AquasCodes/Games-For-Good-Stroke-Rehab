@@ -174,6 +174,30 @@ public class FishingMinigame : MonoBehaviour
     // Window after the result appears in which confirms are ignored (stops reel+confirm double-presses)
     [SerializeField] private float confirmGateTime = 0.4f;
 
+    [Header("Sound Effects")]
+    // Per-phase SFX - assign clips in the Inspector on the FishingMinigame component
+    [Tooltip("Played when the cast input goes down and charging begins.")]
+    [SerializeField] private AudioClip castChargeSfx;
+    [Tooltip("Played when the cast is released and the bobber flies out.")]
+    [SerializeField] private AudioClip castReleaseSfx;
+    [Tooltip("Played when the bobber hits the water (between cast release and the waiting phase).")]
+    [SerializeField] private AudioClip bobberSplashSfx;
+    [Tooltip("Looped while the bobber floats and the minigame waits for a fish to bite.")]
+    [SerializeField] private AudioClip waitingSfx;
+    [Tooltip("Played once when a fish bites (fish on the line).")]
+    [SerializeField] private AudioClip biteSfx;
+    [Tooltip("Played on every counted reel press during the fight.")]
+    [SerializeField] private AudioClip reelSfx;
+    [Tooltip("Played when the catch is landed and the fish travels up the line.")]
+    [SerializeField] private AudioClip landSfx;
+    [Tooltip("Played when the result/confirmation screen appears.")]
+    [SerializeField] private AudioClip confirmSfx;
+    [Tooltip("Volume of all fishing SFX (0-1).")]
+    [SerializeField, Range(0f, 1f)] private float sfxVolume = 1f;
+
+    private AudioSource sfxSource;      // shared 2D source for one-shot SFX
+    private AudioSource waitingSource;  // dedicated source for the looped waiting clip
+
     private State state = State.Idle;       // current minigame phase (see enum above)
     private CanvasGroup textFader;          // fades the status text via alpha
     private bool fishCaught;                // last result: true if the fish was landed
@@ -311,6 +335,8 @@ public class FishingMinigame : MonoBehaviour
         reelAwaitingRelease = false;
         hasStartedReeling = false;
         ShowText($"Fish on! A {currentFish.fishName} took the bait!\nReel it in! ({reelPressesRemaining})");
+        PlaySfx(biteSfx); // bite: the fish just took the bait
+        StopWaitingSfx(); // no longer waiting once the fish is on
         BiteStarted?.Invoke();
 
         if (biteRoutine != null) StopCoroutine(biteRoutine);
@@ -341,6 +367,8 @@ public class FishingMinigame : MonoBehaviour
 
         SetState(State.WaitingForBite);
         ShowText("Waiting for a fish...");
+        PlaySfx(bobberSplashSfx); // bobber just hit the water, right before the waiting phase
+        PlayWaitingSfx(); // looped waiting ambience until the fish bites or the session ends
         CastCompleted?.Invoke();
 
         // No bite timer here: the bite comes only from the swimming fish
@@ -430,6 +458,7 @@ public class FishingMinigame : MonoBehaviour
 
             reelAwaitingRelease = true;
             lastCountedReelTime = Time.unscaledTime;
+            PlaySfx(reelSfx); // one pump/reel SFX per counted press
             ReelPerformed?.Invoke();
 
             if (!hasStartedReeling)
@@ -531,6 +560,7 @@ public class FishingMinigame : MonoBehaviour
 
         chargingCast = true;
         chargeStart = Time.unscaledTime;
+        PlaySfx(castChargeSfx); // cast start: charge begins
         CastChargeStarted?.Invoke();
         SetupCastMeter();
         if (castMeter != null) castMeter.gameObject.SetActive(true);
@@ -550,6 +580,7 @@ public class FishingMinigame : MonoBehaviour
         chargingCast = false;
         HideCastMeter();
         SetState(State.BobberInFlight);
+        PlaySfx(castReleaseSfx); // whoosh as the bobber flies out
         CastRequested?.Invoke(lastCastPower);
         StartCastFlight(lastCastPower);
 
@@ -1365,6 +1396,7 @@ public class FishingMinigame : MonoBehaviour
         // The fish now swims up the line; the confirmation appears when it arrives
         SetState(State.FishTravelling);
         ShowText($"You reeled in the {caughtFish}!");
+        PlaySfx(landSfx); // fish landed: reeling it up the line
         HideBobber(); // line pulled in; the fishing line now follows the fish's mouth
 
         // Safety: if the fish never reports arrival, show the confirmation anyway
@@ -1395,6 +1427,7 @@ public class FishingMinigame : MonoBehaviour
         SetState(State.Result);
         resultEnteredAt = Time.unscaledTime;
         ShowText($"You caught a {caughtFish}!\nPress [Confirm] to continue");
+        PlaySfx(confirmSfx); // confirmation jingle
 
         if (resultRoutine != null) StopCoroutine(resultRoutine);
         resultRoutine = StartCoroutine(ResultTimeout());
@@ -1429,6 +1462,8 @@ public class FishingMinigame : MonoBehaviour
     /// </summary>
     private void EndMinigame()
     {
+        StopWaitingSfx(); // looping waiting sound must not outlive the session
+
         if (resultRoutine != null)
         {
             StopCoroutine(resultRoutine);
@@ -1583,6 +1618,56 @@ public class FishingMinigame : MonoBehaviour
         }
 
         EnsureTextFader();
+    }
+
+    #endregion
+
+    #region Sound FX helpers
+
+    /// <summary>Lazily builds the shared 2D SFX source (one-shot playback).</summary>
+    private AudioSource SfxSource()
+    {
+        if (sfxSource == null)
+        {
+            sfxSource = GetComponent<AudioSource>();
+            if (sfxSource == null) sfxSource = gameObject.AddComponent<AudioSource>();
+            sfxSource.playOnAwake = false;
+            sfxSource.loop = false;
+            sfxSource.spatialBlend = 0f; // 2D: audible regardless of listener/camera placement
+        }
+        return sfxSource;
+    }
+
+    /// <summary>Plays a one-shot SFX (no-op when the clip slot is empty).</summary>
+    private void PlaySfx(AudioClip clip)
+    {
+        if (clip == null) return;
+        SfxSource().PlayOneShot(clip, sfxVolume);
+    }
+
+    /// <summary>Starts the looped waiting sound (no-op when the clip slot is empty or already playing it).</summary>
+    private void PlayWaitingSfx()
+    {
+        if (waitingSfx == null) return;
+        if (waitingSource == null)
+        {
+            waitingSource = gameObject.AddComponent<AudioSource>();
+            waitingSource.playOnAwake = false;
+            waitingSource.loop = true;
+            waitingSource.spatialBlend = 0f;
+        }
+        if (waitingSource.clip == waitingSfx && waitingSource.isPlaying) return;
+        waitingSource.clip = waitingSfx;
+        waitingSource.volume = sfxVolume;
+        waitingSource.Play();
+    }
+
+    /// <summary>Stops (and clears) the looped waiting sound.</summary>
+    private void StopWaitingSfx()
+    {
+        if (waitingSource == null || !waitingSource.isPlaying) return;
+        waitingSource.Stop();
+        waitingSource.clip = null;
     }
 
     #endregion
