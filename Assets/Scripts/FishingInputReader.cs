@@ -191,15 +191,15 @@ public class FishingInputReader : MonoBehaviour
                 rElbow = UserBodyInterface.GetLimb("RightForeArm");
                 rWrist = UserBodyInterface.GetLimb("RightHand");
                 
-                lShoulder = UserBodyInterface.GetLimb("RightArm");
-                lElbow = UserBodyInterface.GetLimb("RightForeArm");
-                lWrist = UserBodyInterface.GetLimb("RightHand");
+                lShoulder = UserBodyInterface.GetLimb("LeftArm");
+                lElbow = UserBodyInterface.GetLimb("LeftForeArm");
+                lWrist = UserBodyInterface.GetLimb("LeftHand");
                 
                 rHip = UserBodyInterface.GetLimb("RightUpLeg");
                 rFoot = UserBodyInterface.GetLimb("RightFoot");
                 
-                lHip = UserBodyInterface.GetLimb("RightUpLeg");
-                lFoot = UserBodyInterface.GetLimb("RightFoot");
+                lHip = UserBodyInterface.GetLimb("LeftUpLeg");
+                lFoot = UserBodyInterface.GetLimb("LeftFoot");
             }
             
             ////// CURL CHECKING //////
@@ -321,31 +321,6 @@ public class FishingInputReader : MonoBehaviour
                     }
                     break;
             }
-        }
-
-        if (false)
-        {
-            OnStart(new InputAction.CallbackContext());
-        }
-
-        if (false)
-        {
-            OnCast(new InputAction.CallbackContext());
-        }
-        
-        if (false)
-        {
-            OnReel(new InputAction.CallbackContext());
-        }
-        
-        if (false)
-        {
-            OnReelRelease(new InputAction.CallbackContext());
-        }
-        
-        if (false)
-        {
-            OnConfirm(new InputAction.CallbackContext());
         }
     }
 }
