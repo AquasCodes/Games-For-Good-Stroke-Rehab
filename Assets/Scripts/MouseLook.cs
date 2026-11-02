@@ -25,6 +25,32 @@ public class MouseLook : MonoBehaviour
         transform.localRotation = Quaternion.Euler(xRotation, 0f, 0f);
     }
 
+    /// <summary>
+    /// Re-derives the look state from the transform's CURRENT orientation after
+    /// anything else rotated the camera while this component was disabled (e.g.
+    /// scripted pans). Folds the camera-local yaw/roll left behind by
+    /// world-space pans back onto the player body, and keeps the camera's local
+    /// rotation at the Euler(pitch, 0, 0) form this component maintains - so
+    /// re-enabling never snaps the view back to a stale pose.
+    /// </summary>
+    public void SyncLookFromTransform()
+    {
+        Quaternion bodyRot = playerBody != null ? playerBody.rotation : transform.parent != null ? transform.parent.rotation : Quaternion.identity;
+        Quaternion localAim = Quaternion.Inverse(bodyRot) * transform.rotation;
+        Vector3 euler = localAim.eulerAngles;
+        float pitch = euler.x > 180f ? euler.x - 360f : euler.x;
+        float yaw = euler.y > 180f ? euler.y - 360f : euler.y;
+
+        xRotation = Mathf.Clamp(pitch, -80f, 80f);
+
+        if (playerBody != null)
+        {
+            // Re-compose the yaw on the body and reset the camera to pitch-only
+            playerBody.rotation = bodyRot * Quaternion.Euler(0f, yaw, 0f);
+        }
+        transform.localRotation = Quaternion.Euler(xRotation, 0f, 0f);
+    }
+
     private void Awake()
     {
         if (inputActions != null)

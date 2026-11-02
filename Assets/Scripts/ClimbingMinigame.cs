@@ -21,35 +21,54 @@ public class ClimbingMinigame : MonoBehaviour
         Result
     }
 
-    [Header("Route Layout")]
-    // Optional transform marking where the route starts; falls back to the trigger's collider top when empty
-    [Tooltip("Optional: an empty object marking the spawn base. Ledges rise up from this position, with lanes " +
-             "spread along its right axis. Left empty, the trigger collider's top face is used.")]
+    [Header("Route Section 1")]
+    // Transform marking where the route starts; ledges stack along its LOCAL Y
+    [Tooltip("Empty object marking this section's spawn base. Ledges rise from this position, " +
+             "stacking along its local Y direction, with lanes spread along its right axis. " +
+             "Left empty, the trigger collider's top face is used.")]
     [SerializeField] private Transform spawnOrigin;
 
-    // Optional second section: its own origin, ledges stack along ITS local Y direction
-    [Tooltip("Optional: second route section - ledges continue the run from this origin, " +
-             "stacking along its LOCAL Y direction with its rotation as the base. " +
-             "Spawn the same number of ledges per section.")]
-    [SerializeField] private Transform spawnOrigin2;
-
-    // Total number of ledges spawned per route (how high the player must climb)
-    [Tooltip("Total number of ledges spawned per route. One grab per ledge.")]
+    // Ledges in section 1
+    [Tooltip("Number of ledges spawned in this section. One grab per ledge.")]
     [SerializeField] private int ledgeCount = 10;
 
-    // Min/max vertical gap between consecutive ledges (world units)
-    [Tooltip("Minimum vertical gap between consecutive ledges.")]
-    [SerializeField] private float ledgeMinGap = 1.0f;
-    [Tooltip("Maximum vertical gap between consecutive ledges.")]
-    [SerializeField] private float ledgeMaxGap = 2.0f;
+    // Horizontal (lane) gap between ledges: min/max spacing, randomized per section
+    [Tooltip("Min/max spacing between the 4 lane columns (world units, along the origin's right axis). " +
+             "Set the pair to -1 to spread lanes evenly across Lanes Width instead.")]
+    [SerializeField] private Vector2 ledgeGapX = new Vector2(-1f, -1f);
 
-    // Min/max gap between ledges in section 2 (world units); -1 = use the section 1 gap
-    [Tooltip("Min gap between consecutive ledges in the SECOND section (world units). " +
-             "Set the pair to -1 to reuse the first section's ledge gaps.")]
-    [SerializeField] private Vector2 ledge2Gap = new Vector2(-1f, -1f);
+    // Vertical gap between consecutive ledges
+    [Tooltip("Min/max gap between consecutive ledges (world units, along the origin's local Y axis).")]
+    [SerializeField] private Vector2 ledgeGapY = new Vector2(1f, 2f);
 
-    // Width of the lane strip; lanes are spread evenly inside it, centered on the trigger
-    [Tooltip("Total width covered by the four lanes, centered on the trigger.")]
+    // Scale multiplier for section 1's ledges
+    [Tooltip("Scale multiplier for this section's ledges. 1 = unchanged. For placeholder cubes this multiplies Ledge Size.")]
+    [SerializeField] private Vector3 ledgeScaleMultiplier = Vector3.one;
+
+    [Header("Route Section 2")]
+    // Optional second section: its own origin, ledges stack along ITS local Y direction
+    [Tooltip("Optional: second route section - ledges continue the run from this origin, " +
+             "stacking along its LOCAL Y direction with its rotation as the base.")]
+    [SerializeField] private Transform spawnOrigin2;
+
+    // Ledges in section 2
+    [Tooltip("Number of ledges spawned in the second section. 0 = same as the first section.")]
+    [SerializeField] private int ledgeCount2 = 0;
+
+    // Horizontal (lane) gap between ledges in section 2
+    [Tooltip("Min/max spacing between the 4 lane columns in the SECOND section. Set the pair to -1 to reuse the first section's lane gap.")]
+    [SerializeField] private Vector2 ledge2GapX = new Vector2(-1f, -1f);
+
+    // Vertical gap between ledges in section 2
+    [Tooltip("Min/max gap between consecutive ledges in the SECOND section (along its local Y axis). Set the pair to -1 to reuse the first section's gaps.")]
+    [SerializeField] private Vector2 ledge2GapY = new Vector2(-1f, -1f);
+
+    // Scale multiplier in section 2; zero = use section 1's
+    [Tooltip("Scale multiplier applied to the SECOND section's ledges. Zero vector = reuse the first section's scale multiplier.")]
+    [SerializeField] private Vector3 ledge2ScaleMultiplier = Vector3.zero;
+
+    // Width of the lane strip used when Gap X is (-1, -1); lanes spread evenly inside it
+    [Tooltip("Total width covered by the four lanes, centered on the origin. Used when the section's Gap X is set to (-1, -1).")]
     [SerializeField] private float laneWidth = 4f;
 
     // Size of the placeholder ledge cube (replace with a prefab for visuals)
@@ -66,10 +85,6 @@ public class ClimbingMinigame : MonoBehaviour
     [Tooltip("Rotation offset in degrees applied to every spawned ledge, on top of the route rotation. " +
              "Use e.g. Y = 180 to flip ledges around if they face the wrong way.")]
     [SerializeField] private Vector3 ledgeRotationOffset = Vector3.zero;
-
-    // Scale multiplier applied to every spawned ledge (placeholder cubes scale on top of ledgeSize)
-    [Tooltip("Scale multiplier for every spawned ledge. 1 = unchanged. For placeholder cubes this multiplies ledgeSize.")]
-    [SerializeField] private Vector3 ledgeScaleMultiplier = Vector3.one;
 
     [Header("Optional Prefab")]
     [Tooltip("Optional ledge prefab (e.g. a hold model). Falls back to a red cube placeholder when empty. " +
@@ -147,12 +162,21 @@ public class ClimbingMinigame : MonoBehaviour
     [Tooltip("Seconds the camera takes to return to the original view after the preview.")]
     [SerializeField] private float previewPanBackTime = 1.0f;
 
+    [Header("Summit Ending")]
+    // Seconds the player stays on the final ledge before climbing to the top position
+    [Tooltip("Seconds the player stays on the final ledge before gliding up to the preview look target (the top position).")]
+    [SerializeField] private float summitHoldDelay = 1f;
+
     private float lastCountedInputTime = -999f;     // time of the last counted lane press
     private Coroutine previewRoutine;               // running RoutePreview coroutine, if any
     private Quaternion previewRestoreRotation;      // camera rotation to restore after the preview
-    private MouseLook previewLockedLook;            // camera look locked while the preview plays
     private Transform previewCamera;                // the first-person camera used by the preview
-    private bool previewLookWasEnabled;
+    private readonly List<MouseLook> lockedLooks = new List<MouseLook>();        // MouseLooks disabled during cinematics/session
+    private readonly List<bool> lockedWasEnabled = new List<bool>();             // what to restore each to
+    private Vector3 previewRollReference = Vector3.forward; // frozen roll reference for vertical aims
+    private Coroutine summitRoutine;                // running SummitSequence coroutine, if any
+    private bool summitActive;                      // blocks lane input during the summit ending
+    private bool summitAwaitingInput;               // waiting for the final input that triggers the summit climb
 
     [Header("UI")]
     // Canvas showing the status text (auto-built if empty)
@@ -250,6 +274,7 @@ public class ClimbingMinigame : MonoBehaviour
         currentLedge = 0;
         misses = 0;
         SetPlayerMovement(false);
+        LockPreviewLook(null); // session owns the camera: no mouse reads until gameplay begins
         if (uiCanvas != null) uiCanvas.SetActive(false);
         Started?.Invoke();
 
@@ -257,25 +282,62 @@ public class ClimbingMinigame : MonoBehaviour
         previewRoutine = StartCoroutine(RoutePreview());
     }
 
-    /// <summary>Locks the camera's MouseLook during the cinematic pan so mouse look can't fight it.</summary>
+    /// <summary>
+    /// Locks ALL MouseLook components on the player (the session owns the camera
+    /// from start: no mouse reads fight any scripted camera move). Remembers what
+    /// was enabled so the matching unlock restores exactly that.
+    /// </summary>
     private void LockPreviewLook(Transform cam)
     {
-        previewLockedLook = cam != null ? cam.GetComponentInChildren<MouseLook>() : null;
-        if (previewLockedLook != null)
+        lockedLooks.Clear();
+        lockedWasEnabled.Clear();
+
+        PlayerController player = PlayerController.Instance;
+        MouseLook[] all = player != null ? player.GetComponentsInChildren<MouseLook>(true) : new MouseLook[0];
+        for (int i = 0; i < all.Length; i++)
         {
-            previewLookWasEnabled = previewLockedLook.enabled;
-            previewLockedLook.enabled = false;
+            if (all[i] == null) continue;
+            lockedLooks.Add(all[i]);
+            lockedWasEnabled.Add(all[i].enabled);
+            all[i].enabled = false;
         }
+
+        // Roll reference for vertical aims: frozen at lock time (before the camera
+        // moves) so pan frames can't feed back onto the aim direction
+        Vector3 rollRef = cam != null ? cam.forward : Vector3.forward;
+        rollRef.y = 0f;
+        previewRollReference = rollRef.sqrMagnitude > 0.0001f ? rollRef.normalized : Vector3.forward;
     }
 
-    /// <summary>Restores the camera's MouseLook after the preview (or mid-preview cancel).</summary>
+    /// <summary>Restores the MouseLook(s) to their pre-lock state (syncing pitch to whatever pose the scripted camera ended in).</summary>
     private void UnlockPreviewLook()
     {
-        if (previewLockedLook != null)
+        for (int i = 0; i < lockedLooks.Count; i++)
         {
-            previewLockedLook.enabled = previewLookWasEnabled;
-            previewLockedLook = null;
+            if (lockedLooks[i] == null) continue;
+            if (lockedWasEnabled[i])
+            {
+                lockedLooks[i].SyncLookFromTransform();
+                lockedLooks[i].enabled = true;
+            }
         }
+        lockedLooks.Clear();
+        lockedWasEnabled.Clear();
+    }
+
+    /// <summary>Hands the camera fully back to the player: unlocks everything and enables all MouseLooks (synced).</summary>
+    private void EnablePlayerLook()
+    {
+        PlayerController player = PlayerController.Instance;
+        MouseLook[] all = player != null ? player.GetComponentsInChildren<MouseLook>(true) : new MouseLook[0];
+        for (int i = 0; i < all.Length; i++)
+        {
+            if (all[i] == null) continue;
+            all[i].SyncLookFromTransform();
+            all[i].enabled = true;
+        }
+        lockedLooks.Clear();
+        lockedWasEnabled.Clear();
     }
 
     /// <summary>
@@ -322,7 +384,7 @@ public class ClimbingMinigame : MonoBehaviour
             Vector3 toTarget = targetPos - cam.position;
             if (toTarget.sqrMagnitude > 0.0001f)
             {
-                cam.rotation = Quaternion.Slerp(camRestoreRotation, Quaternion.LookRotation(toTarget), eased);
+                cam.rotation = Quaternion.Slerp(camRestoreRotation, StableLookRotation(toTarget, previewRollReference), eased);
             }
             yield return null;
         }
@@ -343,11 +405,11 @@ public class ClimbingMinigame : MonoBehaviour
         }
         cam.rotation = camRestoreRotation;
 
-        UnlockPreviewLook();
-
         previewRoutine = null;
         if (state == State.Preview)
         {
+            // Gameplay begins: hand the camera back to the player (look re-enabled, synced)
+            EnablePlayerLook();
             state = State.Playing;
             routeStartTime = Time.unscaledTime;
             ShowText($"Climb! Press lane key [1][2][3][4] to grab the ledge. (Next: lane {laneOrder[0] + 1})");
@@ -359,7 +421,32 @@ public class ClimbingMinigame : MonoBehaviour
     {
         Vector3 toTarget = targetPos - previewCamera.position;
         if (toTarget.sqrMagnitude < 0.0001f) return previewCamera.rotation;
-        return Quaternion.LookRotation(toTarget);
+        return StableLookRotation(toTarget, previewRollReference);
+    }
+
+    /// <summary>
+    /// A jitter-free look-at rotation. When the target is nearly straight
+    /// overhead/down (the summit case), LookRotation's default up vector is
+    /// unstable (look axis ~ parallel to up) and the aim tumbles every frame;
+    /// a FIXED horizontal roll reference (captured once at lock time) keeps
+    /// those aims smooth instead.
+    /// </summary>
+    private static Quaternion StableLookRotation(Vector3 toTarget, Vector3 rollRef)
+    {
+        Vector3 flat = toTarget;
+        flat.y = 0f;
+        Quaternion aim = flat.sqrMagnitude < 0.05f
+            ? Quaternion.LookRotation(toTarget, rollRef)
+            : Quaternion.LookRotation(toTarget);
+
+        // Clamp the aim pitch to MouseLook's range (its Update clamps at +/-80):
+        // a scripted aim beyond that would snap when look control hands back.
+        Vector3 euler = aim.eulerAngles;
+        float pitch = euler.x > 180f ? euler.x - 360f : euler.x;
+        if (pitch > 79f) aim = Quaternion.Euler(79f, euler.y, 0f);
+        else if (pitch < -79f) aim = Quaternion.Euler(-79f, euler.y, 0f);
+
+        return aim;
     }
 
     /// <summary>
@@ -369,6 +456,16 @@ public class ClimbingMinigame : MonoBehaviour
     public void OnLaneInput(int lane)
     {
         if (!IsPlaying) return;
+        if (summitActive)
+        {
+            // One final input at the summit point triggers the climb to the top
+            if (summitAwaitingInput && lane >= 0 && lane <= 3 && Time.unscaledTime - lastCountedInputTime >= inputMinInterval)
+            {
+                lastCountedInputTime = Time.unscaledTime;
+                summitAwaitingInput = false;
+            }
+            return;
+        }
         if (lane < 0 || lane > 3) return;
         if (Time.unscaledTime - lastCountedInputTime < inputMinInterval) return;
 
@@ -381,24 +478,11 @@ public class ClimbingMinigame : MonoBehaviour
 
             if (currentLedge >= spawnedLedges.Count)
             {
-                float duration = Time.unscaledTime - routeStartTime;
-
-                ResultData routeResult = new ResultData
-                {
-                    reachedTop = true,
-                    misses = misses,
-                    ledgesGrabbed = spawnedLedges.Count,
-                    durationSeconds = duration
-                };
-                CurrentResult = routeResult;
-                recordedResults.Add(routeResult);
-                UpdateScoreboard();
-
-                SetState(State.Result);
-                ShowTextFading($"You made it to the top!\nTime: {duration:0.0}s  ({misses} misses)");
-                Ended?.Invoke(true);
-                SetPlayerMovement(true);
-                ReleasePlayer();
+                // Summit ending: finish the glide to the last ledge, hold there,
+                // pan the camera up to the mountain top, THEN complete the session.
+                summitActive = true;
+                if (summitRoutine != null) StopCoroutine(summitRoutine);
+                summitRoutine = StartCoroutine(SummitSequence());
                 return;
             }
 
@@ -411,6 +495,79 @@ public class ClimbingMinigame : MonoBehaviour
         }
 
         LedgeGrabbed?.Invoke(lane);
+    }
+
+    /// <summary>
+    /// Summit ending: waits for the player's glide to the final ledge to finish,
+    /// hangs there for summitHoldDelay seconds, then prompts for ONE final lane
+    /// input; that input glides the player up to the top position (preview look
+    /// target) - arriving there completes the session.
+    /// The camera is not scripted at all; the player keeps their view.
+    /// </summary>
+    private IEnumerator SummitSequence()
+    {
+        PlayerController player = PlayerController.Instance;
+
+        // Wait for the settle on the final ledge, and for the summit wait
+        while (inTransit || moveRoutine != null) yield return null;
+
+        // Climb time is measured now, before the ending
+        float duration = Time.unscaledTime - routeStartTime;
+
+        yield return new WaitForSeconds(summitHoldDelay);
+
+        // Wait for the ONE final input that pulls the player up to the top
+        summitAwaitingInput = true;
+        ShowText("Pull yourself up! Press any lane key to reach the top");
+        while (summitAwaitingInput) yield return null;
+
+        // Glide to the top position (camera untouched: no scripted look)
+        if (player != null && previewLookTarget != null)
+        {
+            Vector3 targetPos = previewLookTarget.position;
+
+            // Block the LateUpdate ledge-attach while gliding
+            inTransit = true;
+            Vector3 from = player.transform.position;
+            float moveElapsed = 0f;
+            while (moveElapsed < grabMoveTime)
+            {
+                moveElapsed += Time.deltaTime;
+                float t = grabMoveTime <= 0f ? 1f : Mathf.Clamp01(moveElapsed / grabMoveTime);
+                float eased = 1f - (1f - t) * (1f - t);
+                player.transform.position = Vector3.Lerp(from, targetPos, eased);
+                yield return null;
+            }
+            player.transform.position = targetPos;
+            player.ResetVerticalVelocity();
+
+            currentHoldLedge = null; // no longer hanging on a ledge
+            inTransit = false;
+            SetHandsVisible(false);
+            EnablePlayerLook(); // look control handed back, synced to the arrival pose
+        }
+
+        // Complete the session
+        summitActive = false;
+        summitAwaitingInput = false;
+        summitRoutine = null;
+
+        ResultData routeResult = new ResultData
+        {
+            reachedTop = true,
+            misses = misses,
+            ledgesGrabbed = spawnedLedges.Count,
+            durationSeconds = duration
+        };
+        CurrentResult = routeResult;
+        recordedResults.Add(routeResult);
+        UpdateScoreboard();
+
+        SetState(State.Result);
+        ShowTextFading($"You made it to the top!\nTime: {duration:0.0}s  ({misses} misses)");
+        Ended?.Invoke(true);
+        SetPlayerMovement(true);
+        ReleasePlayer();
     }
 
     /// <summary>
@@ -440,6 +597,20 @@ public class ClimbingMinigame : MonoBehaviour
 
         if (IsPlaying)
         {
+            // Abort the summit ending mid-cinematic and restore the camera
+            if (summitRoutine != null)
+            {
+                StopCoroutine(summitRoutine);
+                summitRoutine = null;
+            }
+            summitActive = false;
+            summitAwaitingInput = false;
+            if (previewCamera != null && previewRestoreRotation != Quaternion.identity)
+            {
+                previewCamera.rotation = previewRestoreRotation;
+            }
+            UnlockPreviewLook();
+
             EndMinigame(false);
         }
     }
@@ -480,10 +651,6 @@ public class ClimbingMinigame : MonoBehaviour
         spawnedLedges = new List<GameObject>(ledgeCount * 2);
         laneOrder = new List<int>(ledgeCount * 2);
 
-        // Lane spread is shared across sections (centered on each origin)
-        float laneSpacing = laneWidth / 3f;
-        float startX = -laneWidth / 2f;
-
         int globalIndex = 0;
         for (int section = 0; section < sectionOrigins.Length; section++)
         {
@@ -512,17 +679,35 @@ public class ClimbingMinigame : MonoBehaviour
 
             if (section == 0) routeRotation = rotation;
 
-            // Per-section gap range: section 2 uses its own range when configured
-            float gapMin = ledgeMinGap;
-            float gapMax = ledgeMaxGap;
-            if (section > 0 && ledge2Gap.x >= 0f && ledge2Gap.y >= 0f)
+            // Per-section settings: ledge count, lane spacing (Gap X), vertical
+            // gap (Gap Y), and ledge scale; section 2 falls back to section 1
+            // when its fields are left on their reuse sentinels (-1 / zero)
+            int sectionCount = section > 0 && ledgeCount2 > 0 ? ledgeCount2 : ledgeCount;
+            Vector2 gapY = section > 0 ? ResolveGap(ledge2GapY, ledgeGapY) : ledgeGapY;
+            Vector2 gapX = section > 0 ? ResolveGap(ledge2GapX, ledgeGapX) : ledgeGapX;
+
+            // Lane spacing: randomized once per section over Gap X
+            // (sentinel (-1,-1) = even spread across Lanes Width)
+            float laneSpacing;
+            if (gapX.x < 0f || gapX.y < 0f)
             {
-                gapMin = ledge2Gap.x;
-                gapMax = Mathf.Max(ledge2Gap.x, ledge2Gap.y);
+                laneSpacing = laneWidth / 3f;
             }
+            else
+            {
+                laneSpacing = UnityEngine.Random.Range(
+                    Mathf.Min(gapX.x, gapX.y),
+                    Mathf.Max(gapX.x, gapX.y));
+            }
+            float startX = -laneSpacing * 1.5f;
+
+            // Per-section ledge scale
+            Vector3 sectionScale = section > 0 && ledge2ScaleMultiplier != Vector3.zero
+                ? ledge2ScaleMultiplier
+                : ledgeScaleMultiplier;
 
             float y = 0f;
-            for (int i = 0; i < ledgeCount; i++)
+            for (int i = 0; i < sectionCount; i++)
             {
                 int lane = UnityEngine.Random.Range(0, 4);
                 laneOrder.Add(lane);
@@ -530,17 +715,25 @@ public class ClimbingMinigame : MonoBehaviour
                 Vector3 pos = basePosition
                     + rightAxis * (startX + lane * laneSpacing)
                     + upAxis * y;
-                GameObject ledge = SpawnLedge(pos, rotation, lane, globalIndex);
+                GameObject ledge = SpawnLedge(pos, rotation, lane, globalIndex, sectionScale);
                 spawnedLedges.Add(ledge);
 
-                y += UnityEngine.Random.Range(gapMin, gapMax);
+                y += UnityEngine.Random.Range(
+                    Mathf.Min(gapY.x, gapY.y),
+                    Mathf.Max(gapY.x, gapY.y));
                 globalIndex++;
             }
         }
     }
 
+    /// <summary>Second-section gap override: falls back to the section 1 gap when on its (-1, -1) sentinel.</summary>
+    private static Vector2 ResolveGap(Vector2 sectionGap, Vector2 fallback)
+    {
+        return (sectionGap.x < 0f || sectionGap.y < 0f) ? fallback : sectionGap;
+    }
+
     /// <summary>Instantiates one ledge (prefab or placeholder cube) and tags it with its lane via the Ledge component.</summary>
-    private GameObject SpawnLedge(Vector3 position, Quaternion rotation, int lane, int index)
+    private GameObject SpawnLedge(Vector3 position, Quaternion rotation, int lane, int index, Vector3 scaleMultiplier)
     {
         position += rotation * ledgePositionOffset;
 
@@ -561,14 +754,14 @@ public class ClimbingMinigame : MonoBehaviour
             }
 
             Vector3 scaleBefore = ledge.transform.localScale;
-            ledge.transform.localScale = Vector3.Scale(scaleBefore, ledgeScaleMultiplier);
+            ledge.transform.localScale = Vector3.Scale(scaleBefore, scaleMultiplier);
         }
         else
         {
             ledge = GameObject.CreatePrimitive(PrimitiveType.Cube);
             ledge.transform.position = position;
             ledge.transform.rotation = rotation * Quaternion.Euler(ledgeRotationOffset);
-            ledge.transform.localScale = Vector3.Scale(Vector3.one * ledgeSize, ledgeScaleMultiplier);
+            ledge.transform.localScale = Vector3.Scale(Vector3.one * ledgeSize, scaleMultiplier);
             ledge.GetComponent<Renderer>().material.color = new Color(0.85f, 0.35f, 0.2f);
         }
 
@@ -825,6 +1018,7 @@ public class ClimbingMinigame : MonoBehaviour
         SetState(State.Idle);
         CurrentResult = null;
         SetPlayerMovement(true);
+        EnablePlayerLook(); // hand look input back after the session
         ReleasePlayer();
         HideUI();
         Ended?.Invoke(reachedTop);
