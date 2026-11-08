@@ -236,7 +236,8 @@ public class PauseMenu : MonoBehaviour
 
     private void BuildDefaultUIIfMissing()
     {
-        if (pausePanel != null && optionsPanel != null && travelPanel != null) return;
+        // An authored UI is present: never build a duplicate over it.
+        if (pausePanel != null) return;
 
         GameObject canvasGo = new GameObject("PauseMenuUI");
         Canvas canvas = canvasGo.AddComponent<Canvas>();
@@ -288,7 +289,7 @@ public class PauseMenu : MonoBehaviour
 
         backButton = CreateButton("BackToGameButton", "Back to Game", buttonArea);
         travelButton = CreateButton("TravelButton", "Travel", buttonArea);
-        optionsButton = CreateButton("OptionsButton", "Options", buttonArea);
+        optionsButton = CreateButton("SettingsButton", "Settings", buttonArea);
         saveQuitButton = CreateButton("SaveQuitButton", "Save and Quit", buttonArea);
 
         if (optionsPanel == null)

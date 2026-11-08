@@ -82,7 +82,7 @@ public static class PauseMenuUIBuilder
 
         Button backToGame = CreateButton("BackToGameButton", "Back to Game", buttonArea);
         Button travelButton = CreateButton("TravelButton", "Travel", buttonArea);
-        Button optionsButton = CreateButton("OptionsButton", "Options", buttonArea);
+        Button settingsButton = CreateButton("SettingsButton", "Settings", buttonArea);
         Button saveQuitButton = CreateButton("SaveQuitButton", "Save and Quit", buttonArea);
 
         // ---- Options panel ----
@@ -98,7 +98,7 @@ public static class PauseMenuUIBuilder
 
         OptionsPanel options = optionsGo.AddComponent<OptionsPanel>();
 
-        Text optionsTitle = CreateText("Title", "OPTIONS", 34, optionsGo.transform);
+        Text optionsTitle = CreateText("Title", "SETTINGS", 34, optionsGo.transform);
         AnchorTop(optionsTitle.rectTransform, 60f);
 
         RectTransform optionsArea = CreateVerticalArea("ControlsArea", optionsGo.transform,
@@ -148,7 +148,7 @@ public static class PauseMenuUIBuilder
         menuSo.FindProperty("travelPanel").objectReferenceValue = travel;
         menuSo.FindProperty("backButton").objectReferenceValue = backToGame;
         menuSo.FindProperty("travelButton").objectReferenceValue = travelButton;
-        menuSo.FindProperty("optionsButton").objectReferenceValue = optionsButton;
+        menuSo.FindProperty("optionsButton").objectReferenceValue = settingsButton;
         menuSo.FindProperty("saveQuitButton").objectReferenceValue = saveQuitButton;
         menuSo.ApplyModifiedPropertiesWithoutUndo();
 
