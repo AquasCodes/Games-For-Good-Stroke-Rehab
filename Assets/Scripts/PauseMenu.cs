@@ -48,8 +48,13 @@ public class PauseMenu : MonoBehaviour
     private void Awake()
     {
         BuildDefaultUIIfMissing();
-        pauseRoot = pausePanel != null ? pausePanel.transform.root.gameObject : null;
-        if (pausePanel != null) panelRt = pausePanel.GetComponent<RectTransform>();
+        if (pausePanel != null)
+        {
+            Transform parent = pausePanel.transform.parent;
+            pauseRoot = parent != null ? parent.gameObject : pausePanel;
+            panelRt = pausePanel.GetComponent<RectTransform>();
+        }
+        if (optionsPanel != null) optionsPanel.pauseMenu = this;
 
         if (inputActions != null)
         {
@@ -187,10 +192,12 @@ public class PauseMenu : MonoBehaviour
         panelHiddenPos = new Vector2(panelShownPos.x - width - panelRt.rect.width * 0.1f, panelShownPos.y);
         panelRt.anchoredPosition = panelHiddenPos;
 
-        CanvasGroup cg = panelRt.GetComponent<CanvasGroup>();
-        if (cg == null) return; // panel may not have a group; fine
-
-        dimGroup = pausePanel.transform.root.GetComponentInChildren<CanvasGroup>(true);
+        Transform canvasRoot = pausePanel.transform.parent;
+        if (canvasRoot != null)
+        {
+            Transform dim = canvasRoot.Find("DimBackground");
+            if (dim != null) dimGroup = dim.GetComponent<CanvasGroup>();
+        }
     }
 
     public void OnClickBackToGame() => SetPaused(false);
