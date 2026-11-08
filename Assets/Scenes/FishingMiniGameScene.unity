@@ -9246,9 +9246,9 @@ MonoBehaviour:
   castArcHeight: 1.5
   castLandingPoint: {fileID: 0}
   aimBasedCast: 1
-  minCastDistance: 2
-  maxCastDistance: 6
-  areaEdgePadding: 0.5
+  minCastDistance: 5
+  maxCastDistance: 15
+  areaEdgePadding: 1
   raycastWaterSurface: 1
   waterSurfaceLayers:
     serializedVersion: 2

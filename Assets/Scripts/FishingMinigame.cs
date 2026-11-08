@@ -234,6 +234,7 @@ public class FishingMinigame : MonoBehaviour
     private Vector3 rodEndLocalA;           // cached mesh end (rod-local space) for live tip re-pick
     private Vector3 rodEndLocalB;           // cached mesh end (rod-local space) for live tip re-pick
     private bool hasRodMeshEnds;            // whether rodEndLocalA/B are valid
+    private bool hasAuthoredRodTip;         // tip comes from the rig/Inspector; never overwrite it
 
     public bool IsPlaying => state != State.Idle;
 
@@ -550,7 +551,9 @@ public class FishingMinigame : MonoBehaviour
         if (tipRefreshRoutine != null) StopCoroutine(tipRefreshRoutine);
         tipRefreshRoutine = StartCoroutine(RefreshTipNextFrame());
 
-        bobber.gameObject.SetActive(true);
+        // Shown by RefreshTipNextFrame once the rod is held and the tip is live,
+        // so the bobber never flashes at its old scene position.
+        bobber.gameObject.SetActive(false);
     }
 
     /// <summary>Cast input down: starts charging the cast in WaitForCast (ignored for a brief gate after Start shares the same key press).</summary>
@@ -559,6 +562,9 @@ public class FishingMinigame : MonoBehaviour
         if (state != State.WaitForCast) return;
         // Start and Cast share a key; ignore the same press that started the session
         if (Time.unscaledTime - startedAt < 0.05f) return;
+        // Ignore repeat presses while a charge is already running, so another
+        // input source cannot reset chargeStart and shorten the cast.
+        if (chargingCast) return;
 
         chargingCast = true;
         chargeStart = Time.unscaledTime;
@@ -772,15 +778,28 @@ public class FishingMinigame : MonoBehaviour
         dir.y = 0f;
         dir = dir.sqrMagnitude >= 0.01f ? dir.normalized : (bobberLandingPos - start).normalized;
 
+        // Distance is measured from the PLAYER, not the moving rod tip, so the
+        // charged range stays consistent no matter how the rig/animation poses
+        // the rod. The bobber still launches from the tip; only the target is
+        // player-relative.
+        Vector3 origin = GetCastDistanceOrigin(start);
+
         // Max distance: how far the cast ray can travel and still land inside
         // the swim area (auto-scales with the area's size), unless overridden
         float maxDist = maxCastDistance > 0f
             ? maxCastDistance
-            : GetMaxCastDistance(start, dir);
+            : GetMaxCastDistance(origin, dir);
 
         // Charge scales the landing distance between the minimum and the max
         float landingDist = Mathf.Lerp(Mathf.Min(minCastDistance, maxDist), maxDist, power);
-        Vector3 end = start + dir * landingDist;
+
+        // Never aim behind the launch point: at very low charge the rod tip can
+        // already be farther than the requested distance, so keep the bobber
+        // moving forward instead of flying backward into the player.
+        float launchForward = Mathf.Max(0f, Vector3.Dot(start - origin, dir));
+        landingDist = Mathf.Max(landingDist, launchForward + 0.1f);
+
+        Vector3 end = origin + dir * landingDist;
         end.y = GetLandingHeight(end); // land on the actual water surface
 
         // Longer casts take longer in the air so the charge difference reads clearly
@@ -1036,6 +1055,11 @@ public class FishingMinigame : MonoBehaviour
             StopCoroutine(floatRoutine);
             floatRoutine = null;
         }
+        if (tipRefreshRoutine != null)
+        {
+            StopCoroutine(tipRefreshRoutine);
+            tipRefreshRoutine = null;
+        }
         bobber.gameObject.SetActive(false);
     }
 
@@ -1046,8 +1070,7 @@ public class FishingMinigame : MonoBehaviour
     /// </summary>
     private void ResolveRodTip()
     {
-        if (rodTip != null) return;
-
+        // Resolve the rod root first, even when a tip is assigned in the Inspector
         FishingRodHandler handler = FindAnyObjectByType<FishingRodHandler>();
         Transform rod = handler != null ? handler.RodTransform : null;
         if (rod == null)
@@ -1057,38 +1080,55 @@ public class FishingMinigame : MonoBehaviour
         }
         rodRoot = rod;
 
-        // Cache both mesh end points (used to re-pick the far end while held)
+        // An explicit Inspector override is authoritative; never move it
+        if (rodTip != null)
+        {
+            hasAuthoredRodTip = true;
+            return;
+        }
+
+        // Cache both mesh end points (used only for the no-authored-tip fallback)
         if (TryGetRodMeshEnds(rod, out rodEndLocalA, out rodEndLocalB))
         {
             hasRodMeshEnds = true;
         }
 
-        // Prefer a child explicitly named like a tip (set up in the model)
+        // Prefer an authored tip node/bone from the rig (exact "Tip" first, then
+        // any name containing "tip"). Rigged rods animate this bone, so it must
+        // stay the tip marker; RefreshRodTipToFarEnd will not replace it.
+        Transform namedTip = null;
+        Transform looseTip = null;
         foreach (Transform child in rod.GetComponentsInChildren<Transform>(true))
         {
-            if (child != rod && child.name.ToLower().Contains("tip"))
+            if (child == rod) continue;
+            string childName = child.name.ToLowerInvariant();
+            if (childName == "tip")
             {
-                rodTip = child;
-                return;
+                namedTip = child;
+                break;
             }
+            if (looseTip == null && childName.Contains("tip")) looseTip = child;
+        }
+        if (namedTip != null || looseTip != null)
+        {
+            rodTip = namedTip != null ? namedTip : looseTip;
+            hasAuthoredRodTip = true;
+            return;
         }
 
-        // No named tip: create a marker at the rod mesh end farthest from the
-        // player camera (the handle is nearest, so this is always the true tip).
+        // No authored tip: create a marker at the rod mesh end farthest in front
+        // of the camera (the handle is the end nearest the player).
         if (hasRodMeshEnds)
         {
             Vector3 worldA = rod.TransformPoint(rodEndLocalA);
             Vector3 worldB = rod.TransformPoint(rodEndLocalB);
-            Camera cam = GetPlayerCamera();
-            Vector3 camPos = cam != null ? cam.transform.position : Vector3.zero;
-            Vector3 localTip = (worldA - camPos).sqrMagnitude >= (worldB - camPos).sqrMagnitude
-                ? rod.InverseTransformPoint(worldA)
-                : rod.InverseTransformPoint(worldB);
+            Vector3 best = PickTipEnd(worldA, worldB, GetPlayerCamera());
 
             GameObject tipGo = new GameObject("Tip");
             tipGo.transform.SetParent(rod, false);
-            tipGo.transform.localPosition = localTip;
+            tipGo.transform.localPosition = rod.InverseTransformPoint(best);
             rodTip = tipGo.transform;
+            hasAuthoredRodTip = false;
         }
         else
         {
@@ -1102,7 +1142,21 @@ public class FishingMinigame : MonoBehaviour
                 }
             }
             rodTip = best != null ? best : rod;
+            hasAuthoredRodTip = false;
         }
+    }
+
+    /// <summary>
+    /// Picks the rod end that is farthest IN FRONT of the camera (largest depth
+    /// along the view direction), which is the tip while the rod is held. Using
+    /// view depth instead of 3D distance avoids picking the butt behind the player.
+    /// </summary>
+    private Vector3 PickTipEnd(Vector3 endA, Vector3 endB, Camera cam)
+    {
+        if (cam == null) return endA;
+        Vector3 camPos = cam.transform.position;
+        Vector3 forward = cam.transform.forward;
+        return Vector3.Dot(endA - camPos, forward) >= Vector3.Dot(endB - camPos, forward) ? endA : endB;
     }
 
     /// <summary>
@@ -1174,26 +1228,30 @@ public class FishingMinigame : MonoBehaviour
     /// </summary>
     public void RefreshRodTipToFarEnd()
     {
+        // An authored tip (Inspector override or a "Tip" bone in the rig) is
+        // authoritative and may be animated, so never replace or move it.
+        if (hasAuthoredRodTip && rodTip != null) return;
+
         if (rodRoot == null)
         {
             ResolveRodTip();
             if (rodRoot == null) return;
+            if (hasAuthoredRodTip && rodTip != null) return;
         }
 
         Camera cam = GetPlayerCamera();
         if (cam == null) return;
 
-        // Exact mesh end points cached once; the "tip" is the end FARTHEST from
-        // the camera (the handle is nearest the player while holding it), which
-        // is correct regardless of how the rod model's axes are authored.
-        // Falls back to the world AABB far corner when no mesh was found.
+        // Exact mesh end points cached once; the "tip" is the end farthest in
+        // front of the camera (the handle is nearest the player while holding
+        // it), which is correct regardless of how the rod model's axes are
+        // authored. Falls back to the world AABB far corner when no mesh was found.
         Vector3 best;
         if (hasRodMeshEnds)
         {
             Vector3 worldA = rodRoot.TransformPoint(rodEndLocalA);
             Vector3 worldB = rodRoot.TransformPoint(rodEndLocalB);
-            Vector3 camPos = cam.transform.position;
-            best = (worldA - camPos).sqrMagnitude >= (worldB - camPos).sqrMagnitude ? worldA : worldB;
+            best = PickTipEnd(worldA, worldB, cam);
         }
         else
         {
@@ -1208,17 +1266,17 @@ public class FishingMinigame : MonoBehaviour
             }
             if (!any) return;
             best = b.center;
-            float bestSqr = -1f;
+            float bestDepth = float.NegativeInfinity;
             for (int i = 0; i < 8; i++)
             {
                 Vector3 corner = b.center;
                 corner.x += ((i & 1) == 0 ? -1f : 1f) * b.extents.x;
                 corner.y += ((i & 2) == 0 ? -1f : 1f) * b.extents.y;
                 corner.z += ((i & 4) == 0 ? -1f : 1f) * b.extents.z;
-                float d = (corner - cam.transform.position).sqrMagnitude;
-                if (d > bestSqr)
+                float depth = Vector3.Dot(corner - cam.transform.position, cam.transform.forward);
+                if (depth > bestDepth)
                 {
-                    bestSqr = d;
+                    bestDepth = depth;
                     best = corner;
                 }
             }
@@ -1235,11 +1293,20 @@ public class FishingMinigame : MonoBehaviour
         rodTip.position = best;
     }
 
-    /// <summary>Re-picks the rod tip one frame after the session starts.</summary>
+    /// <summary>Re-picks the rod tip one frame after the session starts, then shows the bobber at the live tip.</summary>
     private IEnumerator RefreshTipNextFrame()
     {
         yield return null;
         RefreshRodTipToFarEnd();
+
+        // The rod is held now (PickUp ran on the Started event): put the bobber
+        // at the live/animatable tip and only then show it.
+        if (bobber != null && !bobberVisible && state != State.Idle)
+        {
+            if (!BobberIsParentedToRod()) bobber.position = GetCastStartPos();
+            bobber.gameObject.SetActive(true);
+        }
+
         tipRefreshRoutine = null;
     }
 
@@ -1257,6 +1324,21 @@ public class FishingMinigame : MonoBehaviour
         // No resolved tip yet: keep the bobber exactly where it is (its scene
         // placement) instead of guessing. Holds still; nothing drifts or fights.
         return bobber != null ? bobber.position : transform.position;
+    }
+
+    /// <summary>
+    /// Origin used to measure cast range: the player's position (horizontal),
+    /// so min/maxCastDistance stay stable even as the animated rod tip moves.
+    /// Falls back to the launch point when no player is found.
+    /// </summary>
+    private Vector3 GetCastDistanceOrigin(Vector3 launchPoint)
+    {
+        GameObject player = GameObject.FindGameObjectWithTag("Player");
+        if (player == null) return launchPoint;
+
+        Vector3 origin = player.transform.position;
+        origin.y = launchPoint.y; // only the horizontal distance matters for the cast
+        return origin;
     }
 
     /// <summary>
