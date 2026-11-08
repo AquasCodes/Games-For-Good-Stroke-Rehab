@@ -534,7 +534,7 @@ Transform:
   m_GameObject: {fileID: 113709339}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.38319483, z: -0, w: 0.92366755}
-  m_LocalPosition: {x: 608.66, y: 20.29607, z: 551.06}
+  m_LocalPosition: {x: 608.66, y: 20.65, z: 551.06}
   m_LocalScale: {x: 24.998224, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -4909,6 +4909,14 @@ PrefabInstance:
       propertyPath: moveSpeed
       value: 10
       objectReference: {fileID: 0}
+    - target: {fileID: 8540314383283426398, guid: ac3c14e7bf561cc4db8f44cc579c6a79, type: 3}
+      propertyPath: deceleration
+      value: 29.3
+      objectReference: {fileID: 0}
+    - target: {fileID: 8540314383283426398, guid: ac3c14e7bf561cc4db8f44cc579c6a79, type: 3}
+      propertyPath: accelerationTime
+      value: 0.6
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -8227,7 +8235,7 @@ Transform:
   m_GameObject: {fileID: 1761031382}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.91963744, z: -0, w: 0.39276832}
-  m_LocalPosition: {x: 597.51, y: 20.29607, z: 559.09}
+  m_LocalPosition: {x: 597.51, y: 20.6, z: 559.09}
   m_LocalScale: {x: 4.769161, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

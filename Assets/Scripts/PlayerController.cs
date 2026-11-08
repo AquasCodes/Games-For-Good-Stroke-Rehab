@@ -18,12 +18,23 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private float moveSpeed = 3.0f;
     [SerializeField] private float gravity = -9.81f;
 
+    [Tooltip("Seconds to reach full walk speed when starting (lower = snappier).")]
+    [SerializeField, Min(0.01f)] private float accelerationTime = 0.15f;
+
+    [Tooltip("Seconds to come to a stop after releasing input (lower = less glide).")]
+    [SerializeField, Min(0.01f)] private float decelerationTime = 0.12f;
+
+    [Tooltip("Stick/axis dead zone below which the player is treated as not moving.")]
+    [SerializeField, Range(0f, 0.5f)] private float inputDeadZone = 0.1f;
+
     [Header("Input")]
     [Tooltip("PlayerControls asset (Movement map). Falls back to legacy Input.GetAxis if not assigned.")]
     [SerializeField] private InputActionAsset inputActions;
 
     private CharacterController controller;
     private Vector3 velocity;
+    private float currentSpeed;
+    private Vector3 moveDirection;
     private InputAction moveAction;
 
     /// <summary>When false, movement input is ignored (gravity still applies).</summary>
@@ -65,6 +76,7 @@ public class PlayerController : MonoBehaviour
         // climbing minigame holds the player); velocity is reset on re-enable.
         if (!controller.enabled)
         {
+            currentSpeed = 0f;
             return;
         }
 
@@ -74,13 +86,28 @@ public class PlayerController : MonoBehaviour
             velocity.y = -2f;
         }
 
-        // New Input System (Movement/Move): WASD, arrows, gamepad stick.
+        // New Input System (Movement/Move): WASD and arrow keys.
         // Falls back to legacy axes if no asset is assigned.
         Vector2 input = GetMoveInput();
         if (!InputEnabled) input = Vector2.zero;
+        if (input.sqrMagnitude < inputDeadZone * inputDeadZone) input = Vector2.zero;
 
-        Vector3 moveDirection = transform.right * input.x + transform.forward * input.y;
-        controller.Move(moveDirection * (moveSpeed * Time.deltaTime));
+        // Direction changes instantly with the input; only the SPEED eases in/out.
+        // This keeps walking grounded instead of skating through turns.
+        Vector3 direction = transform.right * input.x + transform.forward * input.y;
+        float inputMagnitude = Mathf.Clamp01(direction.magnitude);
+        if (inputMagnitude > 0.0001f) moveDirection = direction / direction.magnitude;
+
+        float targetSpeed = inputMagnitude * moveSpeed;
+        float rate = targetSpeed > currentSpeed
+            ? moveSpeed / Mathf.Max(0.01f, accelerationTime)
+            : moveSpeed / Mathf.Max(0.01f, decelerationTime);
+        currentSpeed = Mathf.MoveTowards(currentSpeed, targetSpeed, rate * Time.deltaTime);
+
+        if (currentSpeed > 0.0001f && moveDirection.sqrMagnitude > 0.0001f)
+        {
+            controller.Move(moveDirection * (currentSpeed * Time.deltaTime));
+        }
 
         // Apply basic gravity
         velocity.y += gravity * Time.deltaTime;
