@@ -249,6 +249,8 @@ public class FishingMinigame : MonoBehaviour
     public event Action BiteStarted;
     public event Action<string> FishCaught;
     public event Action FishEscaped;
+    /// <summary>Raised when the catch confirmation appears (the caught fish reached the rod tip).</summary>
+    public event Action ResultShown;
     public event Action Ended;
 
     public string CaughtFish => caughtFish;
@@ -1428,6 +1430,7 @@ public class FishingMinigame : MonoBehaviour
         resultEnteredAt = Time.unscaledTime;
         ShowText($"You caught a {caughtFish}!\nPress [Confirm] to continue");
         PlaySfx(confirmSfx); // confirmation jingle
+        ResultShown?.Invoke();
 
         if (resultRoutine != null) StopCoroutine(resultRoutine);
         resultRoutine = StartCoroutine(ResultTimeout());
