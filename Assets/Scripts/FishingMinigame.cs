@@ -195,6 +195,34 @@ public class FishingMinigame : MonoBehaviour
     [Tooltip("Volume of all fishing SFX (0-1).")]
     [SerializeField, Range(0f, 1f)] private float sfxVolume = 1f;
 
+    [Header("Tutorial")]
+    [Tooltip("Show the walkthrough on the first-ever fishing session, then never again (tracked in PlayerPrefs).")]
+    [SerializeField] private bool tutorialOnFirstPlay = true;
+
+    [Tooltip("PlayerPrefs key that records that the fishing tutorial was completed.")]
+    [SerializeField] private string tutorialPrefsKey = "FishingTutorialCompleted";
+
+    [Tooltip("Force the tutorial on every session (debug/testing).")]
+    [SerializeField] private bool forceTutorial = false;
+
+    [Tooltip("Reel presses needed in the tutorial (overrides the fish's own requiredPresses).")]
+    [Min(1)] [SerializeField] private int tutorialRequiredPresses = 4;
+
+    [Header("Tutorial Text")]
+    [TextArea] [SerializeField] private string tutorialStartText =
+        "Tutorial: Hold this position to charge your cast. Watch the meter, then stop to cast.";
+    [TextArea] [SerializeField] private string tutorialCastText =
+        "Nice cast! Now wait for a fish to bite the bobber. Do not reel yet.";
+    [TextArea] [SerializeField] private string tutorialBiteText =
+        "A fish is on! Reel it in by lifting your arm. There is no timer in this tutorial, so take your time.";
+    [TextArea] [SerializeField] private string tutorialReelText = "Keep reeling";
+    [TextArea] [SerializeField] private string tutorialCaughtText =
+        "Great job! Now let the fish be reeled up to you.";
+    [TextArea] [SerializeField] private string tutorialCompleteText =
+        "Tutorial complete! You're ready to fish on your own.\nPress [Confirm] to continue.";
+
+    private bool tutorialActive;        // true while the walkthrough session runs
+
     private AudioSource sfxSource;      // shared 2D source for one-shot SFX
     private AudioSource waitingSource;  // dedicated source for the looped waiting clip
 
@@ -237,6 +265,9 @@ public class FishingMinigame : MonoBehaviour
     private bool hasAuthoredRodTip;         // tip comes from the rig/Inspector; never overwrite it
 
     public bool IsPlaying => state != State.Idle;
+
+    /// <summary>True while the first-time walkthrough session is running.</summary>
+    public bool IsTutorial => tutorialActive;
 
     public event Action Started;
     /// <summary>Raised when the cast input goes down and charge begins (for cast motion popups).</summary>
@@ -334,24 +365,33 @@ public class FishingMinigame : MonoBehaviour
         }
 
         SetState(State.FishOnLine);
-        reelPressesRemaining = Mathf.Max(1, currentFish.requiredPresses);
+        reelPressesRemaining = Mathf.Max(1, tutorialActive ? tutorialRequiredPresses : currentFish.requiredPresses);
         reelAwaitingRelease = false;
         hasStartedReeling = false;
-        ShowText($"Fish on! A {currentFish.fishName} took the bait!\nReel it in! ({reelPressesRemaining})");
+        ShowText(tutorialActive
+            ? tutorialBiteText
+            : $"Fish on! A {currentFish.fishName} took the bait!\nReel it in! ({reelPressesRemaining})");
         PlaySfx(biteSfx); // bite: the fish just took the bait
         StopWaitingSfx(); // no longer waiting once the fish is on
         BiteStarted?.Invoke();
 
         if (biteRoutine != null) StopCoroutine(biteRoutine);
-        // 3s idle timeout until the player starts reeling; then the per-fish fight timer
-        // (started on first press) governs landing it.
-        biteRoutine = StartCoroutine(IdleBreakOffTimer());
+        biteRoutine = null;
+        // The tutorial fish never breaks off: no idle timeout, it waits for the player.
+        if (!tutorialActive)
+        {
+            // 3s idle timeout until the player starts reeling; then the per-fish
+            // fight timer (started on first press) governs landing it.
+            biteRoutine = StartCoroutine(IdleBreakOffTimer());
+        }
     }
 
     /// <summary>Signal that the fish got away (e.g. bobber script decides, or catch window passed).</summary>
     /// <summary>Signal: the fish got away (bobber script or catch window passed). Resolves the catch as failed.</summary>
     public void OnFishEscaped()
     {
+        if (tutorialActive) return; // tutorial is a guaranteed catch
+
         if (state != State.FishOnLine && state != State.WaitingForBite) return;
 
         ResolveCatch(false);
@@ -369,7 +409,8 @@ public class FishingMinigame : MonoBehaviour
         }
 
         SetState(State.WaitingForBite);
-        ShowText("Waiting for a fish...");
+        if (tutorialActive) ShowText(tutorialCastText);
+        else HideUI(); // normal play: no "waiting for a fish" prompt
         PlaySfx(bobberSplashSfx); // bobber just hit the water, right before the waiting phase
         PlayWaitingSfx(); // looped waiting ambience until the fish bites or the session ends
         CastCompleted?.Invoke();
@@ -468,14 +509,20 @@ public class FishingMinigame : MonoBehaviour
             {
                 hasStartedReeling = true;
                 // First press switches from the idle timeout to the per-fish fight timer.
-                if (biteRoutine != null) StopCoroutine(biteRoutine);
-                biteRoutine = StartCoroutine(FightTimer(Mathf.Max(1f, currentFish.fightTimeSeconds)));
+                // The tutorial has no fight timer, so the fish waits for the player.
+                if (!tutorialActive)
+                {
+                    if (biteRoutine != null) StopCoroutine(biteRoutine);
+                    biteRoutine = StartCoroutine(FightTimer(Mathf.Max(1f, currentFish.fightTimeSeconds)));
+                }
             }
 
             reelPressesRemaining--;
             if (reelPressesRemaining > 0)
             {
-                ShowText($"Reel it in! ({reelPressesRemaining})");
+                ShowText(tutorialActive
+                    ? $"{tutorialReelText} ({reelPressesRemaining} left)"
+                    : $"Reel it in! ({reelPressesRemaining})");
                 return;
             }
             LandCatch();
@@ -515,9 +562,11 @@ public class FishingMinigame : MonoBehaviour
     {
         if (IsPlaying) return;
 
+        tutorialActive = forceTutorial || (tutorialOnFirstPlay && PlayerPrefs.GetInt(tutorialPrefsKey, 0) == 0);
+
         SetPlayerMovement(false);
         startedAt = Time.unscaledTime;
-        ShowText("Hold [Cast] to charge your cast\nRelease to cast");
+        ShowText(tutorialActive ? tutorialStartText : "hold this position to charge, and stop to cast");
         SetState(State.WaitForCast);
 
         PrepareBobberForSession();
@@ -573,7 +622,6 @@ public class FishingMinigame : MonoBehaviour
         SetupCastMeter();
         if (castMeter != null) castMeter.gameObject.SetActive(true);
         if (castMeterBackground != null) castMeterBackground.gameObject.SetActive(true);
-        if (castMeter == null) ShowText("Charging cast... 0%");
     }
 
     /// <summary>Cast input released: if charging, computes the normalized hold power, fires CastRequested(power), and enters the bobber-flight state until the bobber lands.</summary>
@@ -608,7 +656,6 @@ public class FishingMinigame : MonoBehaviour
         {
             float power = Mathf.Clamp01((Time.unscaledTime - chargeStart) / Mathf.Max(0.01f, castMaxCharge));
             if (castMeter != null) castMeter.fillAmount = power;
-            if (castMeter == null) ShowText($"Charging cast... {Mathf.RoundToInt(power * 100f)}%");
         }
 
         HoldBobberOnRod();
@@ -680,6 +727,13 @@ public class FishingMinigame : MonoBehaviour
         }
         else if (state == State.WaitingForBite)
         {
+            if (tutorialActive)
+            {
+                // Guaranteed tutorial: ignore early reels instead of cancelling.
+                ShowText(tutorialCastText);
+                return;
+            }
+
             // Reeling too early - cancel the minigame
             if (biteRoutine != null)
             {
@@ -1479,7 +1533,8 @@ public class FishingMinigame : MonoBehaviour
 
         // The fish now swims up the line; the confirmation appears when it arrives
         SetState(State.FishTravelling);
-        ShowText($"You reeled in the {caughtFish}!");
+        if (tutorialActive) ShowText(tutorialCaughtText);
+        else HideUI(); // normal play: no "you reeled in the..." prompt
         PlaySfx(landSfx); // fish landed: reeling it up the line
         HideBobber(); // line pulled in; the fishing line now follows the fish's mouth
 
@@ -1510,12 +1565,27 @@ public class FishingMinigame : MonoBehaviour
     {
         SetState(State.Result);
         resultEnteredAt = Time.unscaledTime;
-        ShowText($"You caught a {caughtFish}!\nPress [Confirm] to continue");
+        ShowText(tutorialActive
+            ? tutorialCompleteText
+            : $"You caught a {caughtFish}!\nPress [Confirm] to continue");
         PlaySfx(confirmSfx); // confirmation jingle
         ResultShown?.Invoke();
 
-        if (resultRoutine != null) StopCoroutine(resultRoutine);
-        resultRoutine = StartCoroutine(ResultTimeout());
+        if (resultRoutine != null)
+        {
+            StopCoroutine(resultRoutine);
+            resultRoutine = null;
+        }
+
+        if (tutorialActive)
+        {
+            // The tutorial waits for Confirm; it never auto-times-out.
+            MarkTutorialComplete();
+        }
+        else
+        {
+            resultRoutine = StartCoroutine(ResultTimeout());
+        }
     }
 
     /// <summary>Safety fallback: shows the confirmation even if the fish never reports arrival.</summary>
@@ -1580,6 +1650,7 @@ public class FishingMinigame : MonoBehaviour
         }
 
         SetState(State.Idle);
+        tutorialActive = false;
         CurrentResult = null;
         caughtFish = null;
         currentFish = null;
@@ -1603,6 +1674,32 @@ public class FishingMinigame : MonoBehaviour
     private void SetState(State newState)
     {
         state = newState;
+    }
+
+    /// <summary>Records tutorial completion so future sessions only show the motion refreshers.</summary>
+    private void MarkTutorialComplete()
+    {
+        if (string.IsNullOrEmpty(tutorialPrefsKey)) return;
+
+        PlayerPrefs.SetInt(tutorialPrefsKey, 1);
+        PlayerPrefs.Save();
+    }
+
+    /// <summary>Clears the saved tutorial flag so the walkthrough plays again (Editor testing helper).</summary>
+    [ContextMenu("Reset Fishing Tutorial")]
+    private void ResetFishingTutorial()
+    {
+        if (!string.IsNullOrEmpty(tutorialPrefsKey)) PlayerPrefs.DeleteKey(tutorialPrefsKey);
+        PlayerPrefs.Save();
+        Debug.Log("[FishingMinigame] Fishing tutorial reset - it will play again next session.");
+    }
+
+    /// <summary>Marks the tutorial complete so the next session skips straight to normal play (Editor testing helper).</summary>
+    [ContextMenu("Skip Fishing Tutorial")]
+    private void SkipFishingTutorial()
+    {
+        MarkTutorialComplete();
+        Debug.Log("[FishingMinigame] Fishing tutorial marked complete - it will be skipped next session.");
     }
 
     #region UI

@@ -487,6 +487,59 @@ Terrain:
   m_EnableTreesAndDetailsRayTracing: 0
   m_EnableHeightmapLODFrustumCulling: 1
   m_TreeMotionVectorModeOverride: 3
+--- !u!1 &113709339
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 113709341}
+  - component: {fileID: 113709340}
+  m_Layer: 0
+  m_Name: Barriers
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!65 &113709340
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 113709339}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 1, z: 1}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!4 &113709341
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 113709339}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.38319483, z: -0, w: 0.92366755}
+  m_LocalPosition: {x: 608.66, y: 20.29607, z: 551.06}
+  m_LocalScale: {x: 24.998224, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 45.063, z: 0}
 --- !u!1 &207778252
 GameObject:
   m_ObjectHideFlags: 0
@@ -4146,8 +4199,8 @@ Transform:
   m_GameObject: {fileID: 827060490}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.92320955, z: -0, w: 0.38429707}
-  m_LocalPosition: {x: 10.87, y: 9.721839, z: -45.03}
-  m_LocalScale: {x: 3.68283, y: 4.4364467, z: 9.077006}
+  m_LocalPosition: {x: 13.25, y: 9.721839, z: -47.55}
+  m_LocalScale: {x: 3.68283, y: 4.4364467, z: 15.9601}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 612414648}
@@ -6882,7 +6935,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: -0.026000647, y: 0.06475}
+  m_AnchoredPosition: {x: -0.026000647, y: 0.077}
   m_SizeDelta: {x: 900, y: 604}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1380361891
@@ -7729,6 +7782,59 @@ Terrain:
   m_EnableTreesAndDetailsRayTracing: 0
   m_EnableHeightmapLODFrustumCulling: 1
   m_TreeMotionVectorModeOverride: 3
+--- !u!1 &1535758955
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1535758957}
+  - component: {fileID: 1535758956}
+  m_Layer: 0
+  m_Name: Barriers (1)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!65 &1535758956
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1535758955}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 1, z: 1}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!4 &1535758957
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1535758955}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.38319483, z: -0, w: 0.92366755}
+  m_LocalPosition: {x: 604.93, y: 20.49, z: 548.02}
+  m_LocalScale: {x: 24.998224, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 45.063, z: 0}
 --- !u!1001 &1596459771
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -8074,6 +8180,59 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1758518521}
   m_Mesh: {fileID: -2865104911859505335, guid: 3c3f50a5c46c5e444bcec38da2a42d90, type: 3}
+--- !u!1 &1761031382
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1761031384}
+  - component: {fileID: 1761031383}
+  m_Layer: 0
+  m_Name: Barriers (2)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!65 &1761031383
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1761031382}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 1, z: 1}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!4 &1761031384
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1761031382}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.91963744, z: -0, w: 0.39276832}
+  m_LocalPosition: {x: 597.51, y: 20.29607, z: 559.09}
+  m_LocalScale: {x: 4.769161, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 133.746, z: 0}
 --- !u!1 &1830221672
 GameObject:
   m_ObjectHideFlags: 0
@@ -8997,11 +9156,11 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 12800000, guid: e96b131992776834ba2a389cc68f4806, type: 3}
-    m_FontSize: 131
+    m_FontSize: 300
     m_FontStyle: 0
     m_BestFit: 0
-    m_MinSize: 10
-    m_MaxSize: 131
+    m_MinSize: 5
+    m_MaxSize: 300
     m_Alignment: 1
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -9289,6 +9448,18 @@ MonoBehaviour:
   landSfx: {fileID: 8300000, guid: 12a8d11a9cfed3342a03b8ffde75620b, type: 3}
   confirmSfx: {fileID: 0}
   sfxVolume: 0.05
+  tutorialOnFirstPlay: 1
+  tutorialPrefsKey: FishingTutorialCompleted
+  forceTutorial: 0
+  tutorialRequiredPresses: 4
+  tutorialStartText: 'Tutorial: Hold this position to charge your cast. Watch the meter, then stop to cast.'
+  tutorialCastText: Nice cast! Now wait for a fish to bite the bobber. Do not reel yet.
+  tutorialBiteText: A fish is on! Reel it in by lifting your arm. Be quick with it!
+  tutorialReelText: Keep reeling
+  tutorialCaughtText: Great job! Now let the fish be reeled up to you.
+  tutorialCompleteText: 'Tutorial complete! You''re ready to fish on your own.
+
+    Press [Confirm] to continue.'
 --- !u!4 &2018288940
 Transform:
   m_ObjectHideFlags: 0
@@ -9811,3 +9982,6 @@ SceneRoots:
   - {fileID: 841448186}
   - {fileID: 1690468837}
   - {fileID: 1274795284}
+  - {fileID: 113709341}
+  - {fileID: 1535758957}
+  - {fileID: 1761031384}
