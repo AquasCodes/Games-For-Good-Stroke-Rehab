@@ -81,6 +81,7 @@ public static class PauseMenuUIBuilder
             new Vector2(0f, 0.25f), new Vector2(1f, 0.75f), 24f);
 
         Button backToGame = CreateButton("BackToGameButton", "Back to Game", buttonArea);
+        Button travelButton = CreateButton("TravelButton", "Travel", buttonArea);
         Button optionsButton = CreateButton("OptionsButton", "Options", buttonArea);
         Button saveQuitButton = CreateButton("SaveQuitButton", "Save and Quit", buttonArea);
 
@@ -114,13 +115,39 @@ public static class PauseMenuUIBuilder
 
         Button backToPauseButton = CreateButton("BackToPauseButton", "Back", optionsArea);
 
+        // ---- Travel panel ----
+        GameObject travelGo = NewUI("TravelPanel", canvasGo.transform);
+        Image travelImage = travelGo.AddComponent<Image>();
+        travelImage.color = new Color(0.08f, 0.09f, 0.11f, 0.97f);
+        RectTransform travelRt = travelGo.GetComponent<RectTransform>();
+        travelRt.anchorMin = new Vector2(0f, 0f);
+        travelRt.anchorMax = new Vector2(0f, 1f);
+        travelRt.pivot = new Vector2(0f, 0.5f);
+        travelRt.sizeDelta = new Vector2(320f, 0f);
+        travelRt.anchoredPosition = Vector2.zero;
+
+        TravelPanel travel = travelGo.AddComponent<TravelPanel>();
+
+        Text travelTitle = CreateText("Title", "TRAVEL", 34, travelGo.transform);
+        AnchorTop(travelTitle.rectTransform, 60f);
+
+        RectTransform travelArea = CreateVerticalArea("ControlsArea", travelGo.transform,
+            new Vector2(0f, 0.08f), new Vector2(1f, 0.85f), 20f);
+
+        Button hubButton = CreateButton("HubButton", "Hub", travelArea);
+        Button fishingButton = CreateButton("FishingButton", "Fishing", travelArea);
+        Button rockClimbingButton = CreateButton("RockClimbingButton", "Rock Climbing", travelArea);
+        Button travelBackButton = CreateButton("BackButton", "Back", travelArea);
+
         canvasGo.SetActive(false);
 
         // ---- Wire serialized references ----
         SerializedObject menuSo = new SerializedObject(pauseMenu);
         menuSo.FindProperty("pausePanel").objectReferenceValue = sidebar;
         menuSo.FindProperty("optionsPanel").objectReferenceValue = options;
+        menuSo.FindProperty("travelPanel").objectReferenceValue = travel;
         menuSo.FindProperty("backButton").objectReferenceValue = backToGame;
+        menuSo.FindProperty("travelButton").objectReferenceValue = travelButton;
         menuSo.FindProperty("optionsButton").objectReferenceValue = optionsButton;
         menuSo.FindProperty("saveQuitButton").objectReferenceValue = saveQuitButton;
         menuSo.ApplyModifiedPropertiesWithoutUndo();
@@ -135,6 +162,14 @@ public static class PauseMenuUIBuilder
         optionsSo.FindProperty("backToPauseButton").objectReferenceValue = backToPauseButton;
         optionsSo.FindProperty("pauseMenu").objectReferenceValue = pauseMenu;
         optionsSo.ApplyModifiedPropertiesWithoutUndo();
+
+        SerializedObject travelSo = new SerializedObject(travel);
+        travelSo.FindProperty("hubButton").objectReferenceValue = hubButton;
+        travelSo.FindProperty("fishingButton").objectReferenceValue = fishingButton;
+        travelSo.FindProperty("rockClimbingButton").objectReferenceValue = rockClimbingButton;
+        travelSo.FindProperty("backButton").objectReferenceValue = travelBackButton;
+        travelSo.FindProperty("pauseMenu").objectReferenceValue = pauseMenu;
+        travelSo.ApplyModifiedPropertiesWithoutUndo();
     }
 
     private static GameObject NewUI(string name, Transform parent)
