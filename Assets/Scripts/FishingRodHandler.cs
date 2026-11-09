@@ -23,6 +23,11 @@ public class FishingRodHandler : MonoBehaviour
     [Tooltip("Scale the rod is set to while held (barrel rods vary in size).")]
     [SerializeField] private float heldScale = 1f;
 
+    [Header("Bobber")]
+    // The bobber transform; assigned in the Inspector and parented to the rod in the scene for organization
+    [Tooltip("The fishing bobber. Parent it under the rod in the scene so it rides the rod automatically; it launches its cast from its own placed position.")]
+    [SerializeField] private Transform bobber;
+
     [Header("Orientation")]
     // World direction the player turns to face when the minigame starts (diagonal between +X and +Z = the water)
     [Tooltip("World direction the player turns to face when the minigame starts (normalized).")]
@@ -34,6 +39,10 @@ public class FishingRodHandler : MonoBehaviour
     // Optional scene target to turn towards; overrides lookDirection when set
     [Tooltip("Target in the scene whose position is looked at when the minigame starts. Overrides lookDirection if set.")]
     [SerializeField] private Transform waterLookTarget;
+
+    // Auto-face the center of the FishSwimmingArea instead of a fixed direction
+    [Tooltip("When on, the player faces the center of the FishSwimmingArea's volume (whole-lake areas welcome). waterLookTarget and lookDirection are fallbacks.")]
+    [SerializeField] private bool faceSwimAreaCenter = true;
 
     private Transform cameraTransform;   // the first-person camera the rod is parented to
     private MouseLook mouseLook;         // used to reset the camera pitch after the turn
@@ -82,6 +91,13 @@ public class FishingRodHandler : MonoBehaviour
         if (rod == null)
         {
             Debug.LogWarning("[FishingRodHandler] No rod assigned and none found as a child of " + name + ". Rod pickup disabled.");
+        }
+
+        if (bobber == null)
+        {
+            // Fallback: find the scene bobber by name
+            GameObject foundBobber = GameObject.Find("Bobber");
+            if (foundBobber != null) bobber = foundBobber.transform;
         }
 
         // Camera the rod is held by: MouseLook's transform (the first-person camera)
@@ -175,12 +191,21 @@ public class FishingRodHandler : MonoBehaviour
     /// </summary>
     private IEnumerator FaceWaterRoutine(Transform player)
     {
-        // Direction to face: the target (if set) or the configured world direction (diagonal +X/+Z by default)
+        // Direction to face: explicit target (if set), else the center of the
+        // fish swimming area (auto, covers whole-lake sized areas), else the
+        // configured world direction (diagonal +X/+Z by default)
         Vector3 targetForward = lookDirection;
-        if (waterLookTarget != null)
+        if (faceSwimAreaCenter && waterLookTarget == null)
+        {
+            FishSwimmingArea area = FindAnyObjectByType<FishSwimmingArea>();
+            if (area != null)
+            {
+                targetForward = area.AreaCenterWorld - player.position;
+            }
+        }
+        else if (waterLookTarget != null)
         {
             targetForward = waterLookTarget.position - player.position;
-            targetForward.y = 0f;
         }
         targetForward.y = 0f;
         if (targetForward.sqrMagnitude < 0.01f) yield break;
@@ -208,4 +233,7 @@ public class FishingRodHandler : MonoBehaviour
 
     /// <summary>The rod transform while held (world-space); null if no rod was found. Use for bobber/line visuals.</summary>
     public Transform RodTransform => rod != null ? rod.transform : null;
+
+    /// <summary>The bobber transform resolved from the Inspector or scene; null if none found.</summary>
+    public Transform BobberTransform => bobber;
 }

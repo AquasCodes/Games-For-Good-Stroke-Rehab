@@ -32,14 +32,15 @@ public class SwimmingFish : MonoBehaviour
     private Quaternion hookRotationBase;  // world-space facing when attached (bobber/rod tip)
     private float danglePhase;            // accumulated time for the dangle wiggle
     private float interestTimer;          // seconds left until the curious fish commits to the bobber
+    private bool hookAnimPlaying;         // swim/struggle animation is running (hooked/caught phases)
 
     // How close the fish must get to the bobber to count as hooked
     private const float hookAttachDistance = 0.5f;
-    // How far below the bobber the hooked fish hangs
-    private const float hookAttachDepth = 0.25f;
     // Pendulum swing and struggle wiggle (degrees) while hooked
     private const float hookSwingDegrees = 12f;
     private const float hookWiggleDegrees = 6f;
+    // World-space offset moving the fish so its mouth sits exactly on the anchor (rod tip/bobber)
+    private Vector3 mouthOffset = Vector3.zero;
     // Travel speed of a caught fish being reeled toward the rod tip
     private const float reelTravelSpeed = 4f;
     // Seconds before the beeline during which the fish swims straight to the bobber
@@ -48,7 +49,27 @@ public class SwimmingFish : MonoBehaviour
     public bool IsWandering => state == State.Wander;
     public bool WasCaught => wasCaught;
     public bool IsShown => state == State.Shown;
+    public bool IsOnLine => state == State.Hooked || state == State.Reeling || state == State.Shown;
     public Fish Species => species;
+
+    /// <summary>
+    /// World position of the fish's mouth tip (far end of the rendered body along
+    /// its forward axis) - the contact point where it bites the bobber/lure.
+    /// </summary>
+    public bool TryGetMouthPoint(out Vector3 mouthPoint)
+    {
+        mouthPoint = transform.position;
+        Renderer rend = GetComponentInChildren<Renderer>();
+        if (rend == null) return false;
+
+        Bounds b = rend.bounds;
+        Vector3 fwd = transform.forward;
+        float halfLength = Mathf.Abs(b.extents.x * fwd.x) +
+                           Mathf.Abs(b.extents.y * fwd.y) +
+                           Mathf.Abs(b.extents.z * fwd.z);
+        mouthPoint = b.center + fwd * halfLength;
+        return true;
+    }
 
     /// <summary>Wires up the fish with its area and species; must be called before any behavior starts.</summary>
     public void Init(FishSwimmingArea owner, Fish fishSpecies)
@@ -214,6 +235,34 @@ public class SwimmingFish : MonoBehaviour
             outward.y = 0f;
         }
         hookRotationBase = Quaternion.LookRotation(outward.normalized, Vector3.up);
+
+        ComputeMouthOffset();
+    }
+
+    /// <summary>
+    /// Measures how far the fish's mouth tip lies from its pivot along its
+    /// forward axis (using the model bounds) and stores the world offset that
+    /// places the mouth precisely on the anchor during the dangle.
+    /// </summary>
+    private void ComputeMouthOffset()
+    {
+        Renderer rend = GetComponentInChildren<Renderer>();
+        if (rend == null)
+        {
+            mouthOffset = Vector3.zero;
+            return;
+        }
+
+        Bounds b = rend.bounds;
+        Vector3 fwd = transform.forward;
+        // Extent of the bounds along the fish's forward axis (half the body length)
+        float halfLength = Mathf.Abs(b.extents.x * fwd.x) +
+                           Mathf.Abs(b.extents.y * fwd.y) +
+                           Mathf.Abs(b.extents.z * fwd.z);
+        Vector3 mouthPos = b.center + fwd * halfLength;
+
+        // Offset to apply each frame so fish position + offset puts the mouth at the anchor
+        mouthOffset = transform.position - mouthPos;
     }
 
     /// <summary>Attaches to the bobber; the fish hangs just under it, like a hooked fish on a line.</summary>
@@ -222,7 +271,56 @@ public class SwimmingFish : MonoBehaviour
         state = State.Hooked;
         danglePhase = 0f;
         AttachToAnchor(area.Bobber);
+        PlayHookAnim();
         StartDangle();
+    }
+
+    /// <summary>
+    /// Plays the species' swim/struggle clip on loop while the fish is on the
+    /// line. Only runs when the model has no Animator of its own and the Fish
+    /// asset has a swimClip assigned: builds a generic Avatar plus a runtime
+    /// controller (editor only; see note at SetHookAnim).
+    /// </summary>
+    private void PlayHookAnim()
+    {
+        if (hookAnimPlaying || species == null || species.swimClip == null) return;
+
+        if (GetComponentInChildren<Animator>() != null ||
+            GetComponentInChildren<Animation>() != null)
+        {
+            // Model animates itself; nothing to drive here.
+            return;
+        }
+
+#if UNITY_EDITOR
+        Animator animator = GetComponent<Animator>();
+        if (animator == null) animator = gameObject.AddComponent<Animator>();
+        animator.avatar = AvatarBuilder.BuildGenericAvatar(gameObject, "");
+
+        var controller = new UnityEditor.Animations.AnimatorController();
+        controller.AddLayer("Swim");
+        UnityEditor.Animations.AnimatorState animState = controller.layers[0].stateMachine.AddState("Swim");
+        animState.motion = species.swimClip;
+
+        animator.runtimeAnimatorController = controller;
+        animator.Play(animState.nameHash);
+        hookAnimPlaying = true;
+#else
+        Debug.LogWarning("[SwimmingFish] Runtime-built hook animation is editor-only; assign the model an AnimatorController before building.");
+#endif
+    }
+
+    /// <summary>Stops the hook animation once the fish is back to normal swimming.</summary>
+    private void StopHookAnim()
+    {
+        if (!hookAnimPlaying) return;
+        hookAnimPlaying = false;
+
+        Animator animator = GetComponent<Animator>();
+        if (animator != null)
+        {
+            animator.enabled = false;
+        }
     }
 
     /// <summary>Pendulum swing below the anchor so it looks hooked, not circling.</summary>
@@ -239,11 +337,11 @@ public class SwimmingFish : MonoBehaviour
             danglePhase += Time.deltaTime;
             if (hookParent != null)
             {
-                // World-space tracking: hang straight down from the anchor and
-                // swing like a pendulum, plus a small body struggle.
+                // World-space tracking: keep the fish's mouth exactly on the
+                // anchor and swing like a pendulum, plus a small body struggle.
                 // (No parenting, so no hierarchy scale can warp the fish.)
                 float swing = Mathf.Sin(danglePhase * 2.2f) * hookSwingDegrees;
-                transform.position = hookParent.position + Vector3.down * hookAttachDepth;
+                transform.position = hookParent.position + mouthOffset;
                 transform.rotation = hookRotationBase *
                     Quaternion.Euler(0f, Mathf.Sin(danglePhase * 3.1f) * hookWiggleDegrees, swing);
             }
@@ -322,19 +420,23 @@ public class SwimmingFish : MonoBehaviour
     {
         state = State.Shown;
 
+        // Report arrival so the minigame can show the catch confirmation
+        area.OnCaughtFishArrived(this);
+
         if (area.RodTip != null)
         {
             // Move the tip marker to the rod's far end (live, away from the camera)
             area.RefreshRodTipToFarEnd();
             AttachToAnchor(area.RodTip);
 
-            // Caught look: the fish hangs VERTICALLY from the rod tip (head
-            // down, like held by the lip), not facing outward horizontally.
+            // Caught look: the fish hangs VERTICALLY from the rod tip, flipped
+            // 180 so the mouth points at the rod (held by the lip), not the tail.
             Vector3 outward = transform.position - hookParent.position;
             outward.y = 0f;
             if (outward.sqrMagnitude < 0.01f) outward = transform.forward;
             outward.y = 0f;
-            hookRotationBase = Quaternion.LookRotation(Vector3.down, outward.normalized);
+            hookRotationBase = Quaternion.LookRotation(Vector3.down, outward.normalized) *
+                Quaternion.Euler(0f, 180f, 0f);
 
             danglePhase = 0f;
             StartDangle();
@@ -366,6 +468,7 @@ public class SwimmingFish : MonoBehaviour
             if (phaseRoutine != null) StopCoroutine(phaseRoutine);
             phaseRoutine = null;
             state = State.Spawning;
+            StopHookAnim();
         }
     }
 
@@ -384,6 +487,7 @@ public class SwimmingFish : MonoBehaviour
         }
         hookParent = null;
         gameObject.SetActive(true); // may have been hidden under the bobber; ensure visible
+        StopHookAnim();
 
         state = State.Wander;
         PickNewWanderTarget();

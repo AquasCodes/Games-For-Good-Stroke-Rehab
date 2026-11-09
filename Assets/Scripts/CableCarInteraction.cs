@@ -1,45 +1,143 @@
+using System.Collections;
 using UnityEngine;
 
 public class CableCarInteraction : MonoBehaviour
 {
     [Header("UI References")]
-    [Tooltip("The canvas or panel containing the quick travel map buttons.")]
+    [Tooltip("The map panel that scales in from the center of the screen.")]
     [SerializeField] private GameObject mapUIPanel;
+
+    [Header("Map Anchor")]
+    [Tooltip("Optional: a transform on the cable car's navigation panel. When set, the map opens from this " +
+             "point on screen instead of the screen center, and tracks it while open. Left empty, the map " +
+             "opens from the center of the screen as before.")]
+    [SerializeField] private Transform navigationPanel;
+
+    [Tooltip("Keep the map fully on screen when anchored to the navigation panel (clamps to these margins).")]
+    [SerializeField] private bool clampToScreen = true;
+
+    [Tooltip("Screen-space margin (pixels) used when clamping the map on screen.")]
+    [SerializeField] private Vector2 screenMargin = new Vector2(40f, 40f);
+
+    [Header("Animation Settings")]
+    [Tooltip("Seconds it takes the map to fully grow in.")]
+    [SerializeField] private float growDuration = 0.6f;
+    [Tooltip("Scale the map grows to when fully open (x and y).")]
+    [SerializeField] private Vector2 openScale = new Vector2(0.61f, 0.92f);
+
+    private Coroutine growRoutine;
+    private CanvasGroup panelGroup;
+    private Vector3 openScaleVec;
+    private bool mapOpen;           // the map is currently shown/opening
 
     private void Start()
     {
-        // Ensure the map UI is hidden when the game starts
         if (mapUIPanel != null)
         {
+            panelGroup = mapUIPanel.GetComponent<CanvasGroup>();
+            if (panelGroup == null) panelGroup = mapUIPanel.AddComponent<CanvasGroup>();
+            openScaleVec = new Vector3(openScale.x, openScale.y, 1f);
             mapUIPanel.SetActive(false);
         }
     }
 
+    private void Update()
+    {
+        // Keep the map anchored over the cable car's navigation panel while it is open,
+        // so it stays visually "attached" if the car (or camera) moves.
+        if (mapOpen && navigationPanel != null && mapUIPanel != null)
+        {
+            PositionMapOverNavigation();
+        }
+    }
+
+    /// <summary>
+    /// Moves the map panel so it appears to open from the navigation panel: projects the
+    /// navigation panel's world position into screen space and places the map's center there,
+    /// optionally clamped so it stays fully visible.
+    /// </summary>
+    private void PositionMapOverNavigation()
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return;
+
+        RectTransform rt = mapUIPanel.GetComponent<RectTransform>();
+        if (rt == null) return;
+
+        Vector3 screenPos = cam.WorldToScreenPoint(navigationPanel.position);
+        if (screenPos.z <= 0f) return; // navigation panel is behind the camera; keep last position
+
+        // Scale-aware center: the panel may be mid-grow, so clamp against its current on-screen size
+        Vector2 margin = clampToScreen ? screenMargin : Vector2.zero;
+        float halfW = rt.rect.width * rt.lossyScale.x * 0.5f;
+        float halfH = rt.rect.height * rt.lossyScale.y * 0.5f;
+
+        // Canvas overlay coordinates match Screen.width/height in overlay mode; other modes handled approximately
+        Canvas canvas = rt.GetComponentInParent<Canvas>();
+        Vector2 canvasSize = canvas != null ? canvas.pixelRect.size : new Vector2(Screen.width, Screen.height);
+        float scaleX = canvasSize.x / Screen.width;
+        float scaleY = canvasSize.y / Screen.height;
+
+        // Clamp, guarding against panel wider than the screen (min > max case)
+        float minX = margin.x + halfW, maxX = canvasSize.x - margin.x - halfW;
+        float minY = margin.y + halfH, maxY = canvasSize.y - margin.y - halfH;
+        float x = maxX >= minX ? Mathf.Clamp(screenPos.x * scaleX, minX, maxX) : canvasSize.x * 0.5f;
+        float y = maxY >= minY ? Mathf.Clamp(screenPos.y * scaleY, minY, maxY) : canvasSize.y * 0.5f;
+        rt.position = new Vector3(x, y, rt.position.z);
+    }
+
     private void OnTriggerEnter(Collider other)
     {
-        if (other.CompareTag("Player"))
+        if (other.CompareTag("Player") && mapUIPanel != null)
         {
-            if (mapUIPanel != null)
-            {
-                mapUIPanel.SetActive(true);
-                // Unlock cursor so user can click map buttons
-                Cursor.lockState = CursorLockMode.None;
-                Cursor.visible = true;
-            }
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+
+            mapOpen = true;
+            mapUIPanel.SetActive(true);
+            mapUIPanel.transform.localScale = Vector3.zero;
+            if (navigationPanel != null) PositionMapOverNavigation();
+            if (growRoutine != null) StopCoroutine(growRoutine);
+            growRoutine = StartCoroutine(GrowMap(true));
         }
     }
 
     private void OnTriggerExit(Collider other)
     {
-        if (other.CompareTag("Player"))
+        if (other.CompareTag("Player") && mapUIPanel != null)
         {
-            if (mapUIPanel != null)
-            {
-                mapUIPanel.SetActive(false);
-                // Relock cursor when exiting cable car zone
-                Cursor.lockState = CursorLockMode.Locked;
-                Cursor.visible = false;
-            }
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+
+            mapOpen = false;
+
+            if (growRoutine != null) StopCoroutine(growRoutine);
+            growRoutine = StartCoroutine(GrowMap(false));
         }
+    }
+
+    private IEnumerator GrowMap(bool open)
+    {
+        Vector3 startScale = mapUIPanel.transform.localScale;
+        Vector3 openVec = openScaleVec;
+        Vector3 startLerp = open ? startScale : openVec;
+        Vector3 endLerp = open ? openVec : Vector3.zero;
+
+        float aStart = panelGroup != null ? panelGroup.alpha : 1f;
+        float aEnd = open ? 1f : 0f;
+
+        float elapsed = 0f;
+        while (elapsed < growDuration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / growDuration));
+            mapUIPanel.transform.localScale = Vector3.LerpUnclamped(startLerp, endLerp, t);
+            if (panelGroup != null) panelGroup.alpha = Mathf.Lerp(aStart, aEnd, t);
+            yield return null;
+        }
+
+        mapUIPanel.transform.localScale = endLerp;
+        if (panelGroup != null) panelGroup.alpha = aEnd;
+        if (!open) mapUIPanel.SetActive(false);
     }
 }

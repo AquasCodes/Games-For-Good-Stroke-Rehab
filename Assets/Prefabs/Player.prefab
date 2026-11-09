@@ -15,7 +15,7 @@ GameObject:
   - component: {fileID: 1572996582643442981}
   m_Layer: 0
   m_Name: PlayerView
-  m_TagString: Untagged
+  m_TagString: MainCamera
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -150,10 +150,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4ff53754306e8f14ba2f49dea4a08ec1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MouseLook
-  mouseSensitivity: 500
+  mouseSensitivity: 1
   gamepadLookSensitivity: 100
   playerBody: {fileID: 3014456210389072566}
-  inputActions: {fileID: 0}
+  inputActions: {fileID: -944628639613478452, guid: 7e2ed767f430df447ae1c1489e4ca30e, type: 3}
 --- !u!1 &5047280031669776962
 GameObject:
   m_ObjectHideFlags: 0
@@ -168,6 +168,7 @@ GameObject:
   - component: {fileID: 1802654186324290074}
   - component: {fileID: 6742777682380584023}
   - component: {fileID: 8540314383283426398}
+  - component: {fileID: 7081644357523468665}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -183,8 +184,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5047280031669776962}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -375.48416, y: 1.6, z: 1.96072}
+  m_LocalRotation: {x: -0, y: 0.93321365, z: -0, w: 0.35932204}
+  m_LocalPosition: {x: 390.1615, y: 31.4, z: 322.46463}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -308,6 +309,34 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d0249b013c169be45869d738cd89399e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
+  inputMode: 0
   moveSpeed: 10
   gravity: -9.81
   inputActions: {fileID: 0}
+--- !u!54 &7081644357523468665
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5047280031669776962}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 0
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
