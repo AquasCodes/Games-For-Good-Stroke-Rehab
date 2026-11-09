@@ -7997,8 +7997,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_FontData:
-    m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
-    m_FontSize: 131
+    m_Font: {fileID: 12800000, guid: 5865f8f2e792968468e8017aacc55777, type: 3}
+    m_FontSize: 300
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 5
@@ -8962,7 +8962,7 @@ MonoBehaviour:
   rod: {fileID: 1447172896}
   heldLocalPosition: {x: 0.61, y: -1.21, z: 0.98}
   heldLocalEulerAngles: {x: -2.1, y: -123, z: -5.75}
-  heldScale: 35
+  heldScale: 27
   bobber: {fileID: 2105964551}
   lookDirection: {x: 0.7071, y: 0, z: 0.7071}
   faceWaterDuration: 0.5
