@@ -315,7 +315,7 @@ MonoBehaviour:
   accelerationTime: 0.15
   decelerationTime: 0.12
   inputDeadZone: 0.1
-  inputActions: {fileID: 0}
+  inputActions: {fileID: -944628639613478452, guid: 7e2ed767f430df447ae1c1489e4ca30e, type: 3}
 --- !u!54 &7081644357523468665
 Rigidbody:
   m_ObjectHideFlags: 0
