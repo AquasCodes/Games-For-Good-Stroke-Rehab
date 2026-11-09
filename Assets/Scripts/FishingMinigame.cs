@@ -248,6 +248,7 @@ public class FishingMinigame : MonoBehaviour
     private Transform bobberHomeParent;     // what the bobber is parented to before the cast (e.g. the rod)
     private Vector3 bobberHomeLocalPos;     // bobber's original local pose, restored when the line comes in
     private Quaternion bobberHomeLocalRot;
+    private Vector3 bobberHomeLocalScale;   // original local scale, restored so re-parenting never compounds
     private Vector3 bobberLandingPos;       // legacy full-power landing reference (fallback direction/height)
     private Vector3 bobberFloatPos;         // world position of THIS cast's landing (bobber bobs around it)
     private Coroutine castRoutine;          // running cast flight coroutine, if any
@@ -589,6 +590,7 @@ public class FishingMinigame : MonoBehaviour
             bobberHomeParent = bobber.parent;
             bobberHomeLocalPos = bobber.localPosition;
             bobberHomeLocalRot = bobber.localRotation;
+            bobberHomeLocalScale = bobber.localScale;
             bobberLandingPos = castLandingPoint != null ? castLandingPoint.position : bobber.position;
         }
 
@@ -1091,6 +1093,10 @@ public class FishingMinigame : MonoBehaviour
             bobber.position = bobberLandingPos;
             bobber.rotation = Quaternion.identity;
         }
+        // Restore the original scale on every reset. Without this, each cast bakes
+        // the rod/camera world scale into the bobber's localScale and compounds it
+        // (the rod rides a non-uniformly scaled camera), making it grow/flatten.
+        bobber.localScale = bobberHomeLocalScale;
         bobberVisible = false;
     }
 
