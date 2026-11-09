@@ -138,13 +138,13 @@ public class InventoryUI : MonoBehaviour
         if (IsOpen) RefreshGrid();
     }
 
-    // ---- Event from minigame: use the current fish's inspector-set stats ----
+    // ---- Event from minigame: roll this catch's stats from the species ranges ----
 
     private void OnFishCaught(string fishName)
     {
         Fish fish = minigame != null ? minigame.CurrentFish : null;
-        float weight = fish != null ? fish.weight : 1f;
-        float size = fish != null ? fish.size : 30f;
+        float weight = fish != null ? fish.RollWeight() : 1f;
+        float size = fish != null ? fish.RollSize() : 10f;
         Fish.Rarity rarity = fish != null ? fish.rarity : Fish.Rarity.Common;
         AddCatch(new CaughtFishEntry(fish, weight, size, rarity));
     }
@@ -311,8 +311,8 @@ public class InventoryUI : MonoBehaviour
             detailIcon.enabled = detailIcon.sprite != null;
         }
         if (detailName != null) detailName.text = entry.DisplayName;
-        if (detailWeight != null) detailWeight.text = $"Weight: {entry.weight:0.0} kg";
-        if (detailSize != null) detailSize.text = $"Size: {entry.size:0.0} cm";
+        if (detailWeight != null) detailWeight.text = $"Weight: {entry.weight:0.0} lbs";
+        if (detailSize != null) detailSize.text = $"Size: {entry.size:0.0} in";
         if (detailRarity != null) detailRarity.text = $"Rarity: {entry.rarity}";
     }
 

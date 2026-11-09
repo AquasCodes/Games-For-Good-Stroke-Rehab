@@ -6,8 +6,6 @@ public class MouseLook : MonoBehaviour
 {
     [Header("Sensitivity Settings")]
     [SerializeField] private float mouseSensitivity = 150f;
-    [Tooltip("Sensitivity multiplier for gamepad right-stick look.")]
-    [SerializeField] private float gamepadLookSensitivity = 100f;
 
     [Header("Player Body Reference")]
     [Tooltip("Drag the parent Player capsule object here.")]
@@ -121,18 +119,6 @@ public class MouseLook : MonoBehaviour
                 Vector2 delta = lookAction.ReadValue<Vector2>();
                 mouseDelta.x = delta.x * mouseSensitivity * 0.1f;
                 mouseDelta.y = delta.y * mouseSensitivity * 0.1f;
-
-                // Gamepad right-stick look (additive)
-                var gamepad = Gamepad.current;
-                if (gamepad != null)
-                {
-                    Vector2 stick = gamepad.rightStick.ReadValue();
-                    if (stick.sqrMagnitude > 0.01f)
-                    {
-                        mouseDelta.x += stick.x * gamepadLookSensitivity * Time.deltaTime;
-                        mouseDelta.y += stick.y * gamepadLookSensitivity * Time.deltaTime;
-                    }
-                }
             }
             else
             {

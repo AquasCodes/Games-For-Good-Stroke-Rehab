@@ -21,7 +21,9 @@ public class PauseMenu : MonoBehaviour
     [Tooltip("Panel that slides in from the left edge. If empty, one is generated.")]
     [SerializeField] private GameObject pausePanel;
     [SerializeField] private OptionsPanel optionsPanel;
+    [SerializeField] private TravelPanel travelPanel;
     [SerializeField] private Button backButton;
+    [SerializeField] private Button travelButton;
     [SerializeField] private Button optionsButton;
     [SerializeField] private Button saveQuitButton;
 
@@ -48,8 +50,14 @@ public class PauseMenu : MonoBehaviour
     private void Awake()
     {
         BuildDefaultUIIfMissing();
-        pauseRoot = pausePanel != null ? pausePanel.transform.root.gameObject : null;
-        if (pausePanel != null) panelRt = pausePanel.GetComponent<RectTransform>();
+        if (pausePanel != null)
+        {
+            Transform parent = pausePanel.transform.parent;
+            pauseRoot = parent != null ? parent.gameObject : pausePanel;
+            panelRt = pausePanel.GetComponent<RectTransform>();
+        }
+        if (optionsPanel != null) optionsPanel.pauseMenu = this;
+        if (travelPanel != null) travelPanel.pauseMenu = this;
 
         if (inputActions != null)
         {
@@ -60,6 +68,7 @@ public class PauseMenu : MonoBehaviour
         }
 
         if (backButton != null) backButton.onClick.AddListener(OnClickBackToGame);
+        if (travelButton != null) travelButton.onClick.AddListener(OnClickTravel);
         if (optionsButton != null) optionsButton.onClick.AddListener(OnClickOptions);
         if (saveQuitButton != null) saveQuitButton.onClick.AddListener(OnClickSaveAndQuit);
 
@@ -107,7 +116,8 @@ public class PauseMenu : MonoBehaviour
         if (IsPaused == paused) return;
         IsPaused = paused;
 
-        if (paused && optionsPanel != null) optionsPanel.HideOptions();
+        if (optionsPanel != null) optionsPanel.HideOptions();
+        if (travelPanel != null) travelPanel.HideTravel();
 
         if (pauseRoot != null) pauseRoot.SetActive(true);
 
@@ -187,17 +197,26 @@ public class PauseMenu : MonoBehaviour
         panelHiddenPos = new Vector2(panelShownPos.x - width - panelRt.rect.width * 0.1f, panelShownPos.y);
         panelRt.anchoredPosition = panelHiddenPos;
 
-        CanvasGroup cg = panelRt.GetComponent<CanvasGroup>();
-        if (cg == null) return; // panel may not have a group; fine
-
-        dimGroup = pausePanel.transform.root.GetComponentInChildren<CanvasGroup>(true);
+        Transform canvasRoot = pausePanel.transform.parent;
+        if (canvasRoot != null)
+        {
+            Transform dim = canvasRoot.Find("DimBackground");
+            if (dim != null) dimGroup = dim.GetComponent<CanvasGroup>();
+        }
     }
 
     public void OnClickBackToGame() => SetPaused(false);
 
     public void OnClickOptions()
     {
+        if (travelPanel != null) travelPanel.HideTravel();
         if (optionsPanel != null) optionsPanel.ShowOptions();
+    }
+
+    public void OnClickTravel()
+    {
+        if (optionsPanel != null) optionsPanel.HideOptions();
+        if (travelPanel != null) travelPanel.ShowTravel();
     }
 
     public void OnClickSaveAndQuit()
@@ -217,7 +236,8 @@ public class PauseMenu : MonoBehaviour
 
     private void BuildDefaultUIIfMissing()
     {
-        if (pausePanel != null && optionsPanel != null) return;
+        // An authored UI is present: never build a duplicate over it.
+        if (pausePanel != null) return;
 
         GameObject canvasGo = new GameObject("PauseMenuUI");
         Canvas canvas = canvasGo.AddComponent<Canvas>();
@@ -268,7 +288,8 @@ public class PauseMenu : MonoBehaviour
         RectTransform buttonArea = CreateButtonArea(pausePanel.transform);
 
         backButton = CreateButton("BackToGameButton", "Back to Game", buttonArea);
-        optionsButton = CreateButton("OptionsButton", "Options", buttonArea);
+        travelButton = CreateButton("TravelButton", "Travel", buttonArea);
+        optionsButton = CreateButton("SettingsButton", "Settings", buttonArea);
         saveQuitButton = CreateButton("SaveQuitButton", "Save and Quit", buttonArea);
 
         if (optionsPanel == null)
@@ -289,6 +310,25 @@ public class PauseMenu : MonoBehaviour
             optionsPanel = optionsGo.AddComponent<OptionsPanel>();
             ConfigureOptionsLayout(optionsPanel);
             optionsGo.SetActive(false);
+        }
+
+        if (travelPanel == null)
+        {
+            // Travel slides over the sidebar area, same as options.
+            GameObject travelGo = new GameObject("TravelPanel");
+            travelGo.transform.SetParent(canvasGo.transform, false);
+            Image bg = travelGo.AddComponent<Image>();
+            bg.color = new Color(0.08f, 0.09f, 0.11f, 0.97f);
+            bg.raycastTarget = true;
+            RectTransform rt = travelGo.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0f, 0f);
+            rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0f, 0.5f);
+            rt.sizeDelta = new Vector2(320f, 0f);
+            rt.anchoredPosition = Vector2.zero;
+
+            travelPanel = travelGo.AddComponent<TravelPanel>();
+            travelGo.SetActive(false);
         }
 
         pauseRoot = canvasGo;

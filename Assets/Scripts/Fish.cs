@@ -38,11 +38,35 @@ public class Fish : ScriptableObject
     [Tooltip("Icon shown in the inventory grid and detail pane.")]
     public Sprite icon;
 
-    [Tooltip("Default weight (kg) shown in the inventory for this fish.")]
-    public float weight = 1f;
+    [Header("Weight Range (lbs)")]
+    [Tooltip("Minimum weight (lbs) a caught fish of this species can roll.")]
+    [Min(0f)] public float minWeight = 1f;
 
-    [Tooltip("Default size (cm) shown in the inventory for this fish.")]
-    public float size = 30f;
+    [Tooltip("Maximum weight (lbs) a caught fish of this species can roll.")]
+    [Min(0f)] public float maxWeight = 5f;
+
+    [Header("Size Range (inches)")]
+    [Tooltip("Minimum size (inches) a caught fish of this species can roll.")]
+    [Min(0f)] public float minSize = 10f;
+
+    [Tooltip("Maximum size (inches) a caught fish of this species can roll.")]
+    [Min(0f)] public float maxSize = 20f;
+
+    /// <summary>Rolls this catch's weight (lbs) uniformly inside the species' weight range.</summary>
+    public float RollWeight()
+    {
+        float lo = Mathf.Min(minWeight, maxWeight);
+        float hi = Mathf.Max(minWeight, maxWeight);
+        return Random.Range(lo, hi);
+    }
+
+    /// <summary>Rolls this catch's size (inches) uniformly inside the species' size range.</summary>
+    public float RollSize()
+    {
+        float lo = Mathf.Min(minSize, maxSize);
+        float hi = Mathf.Max(minSize, maxSize);
+        return Random.Range(lo, hi);
+    }
 
     public enum Rarity { Common, Uncommon, Rare, Epic, Legendary }
 

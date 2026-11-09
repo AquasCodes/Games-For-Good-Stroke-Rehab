@@ -195,6 +195,34 @@ public class FishingMinigame : MonoBehaviour
     [Tooltip("Volume of all fishing SFX (0-1).")]
     [SerializeField, Range(0f, 1f)] private float sfxVolume = 1f;
 
+    [Header("Tutorial")]
+    [Tooltip("Show the walkthrough on the first-ever fishing session, then never again (tracked in PlayerPrefs).")]
+    [SerializeField] private bool tutorialOnFirstPlay = true;
+
+    [Tooltip("PlayerPrefs key that records that the fishing tutorial was completed.")]
+    [SerializeField] private string tutorialPrefsKey = "FishingTutorialCompleted";
+
+    [Tooltip("Force the tutorial on every session (debug/testing).")]
+    [SerializeField] private bool forceTutorial = false;
+
+    [Tooltip("Reel presses needed in the tutorial (overrides the fish's own requiredPresses).")]
+    [Min(1)] [SerializeField] private int tutorialRequiredPresses = 4;
+
+    [Header("Tutorial Text")]
+    [TextArea] [SerializeField] private string tutorialStartText =
+        "Tutorial: Hold this position to charge your cast. Watch the meter, then stop to cast.";
+    [TextArea] [SerializeField] private string tutorialCastText =
+        "Nice cast! Now wait for a fish to bite the bobber. Do not reel yet.";
+    [TextArea] [SerializeField] private string tutorialBiteText =
+        "A fish is on! Reel it in by lifting your arm. There is no timer in this tutorial, so take your time.";
+    [TextArea] [SerializeField] private string tutorialReelText = "Keep reeling";
+    [TextArea] [SerializeField] private string tutorialCaughtText =
+        "Great job! Now let the fish be reeled up to you.";
+    [TextArea] [SerializeField] private string tutorialCompleteText =
+        "Tutorial complete! You're ready to fish on your own.\nPress [Confirm] to continue.";
+
+    private bool tutorialActive;        // true while the walkthrough session runs
+
     private AudioSource sfxSource;      // shared 2D source for one-shot SFX
     private AudioSource waitingSource;  // dedicated source for the looped waiting clip
 
@@ -234,8 +262,12 @@ public class FishingMinigame : MonoBehaviour
     private Vector3 rodEndLocalA;           // cached mesh end (rod-local space) for live tip re-pick
     private Vector3 rodEndLocalB;           // cached mesh end (rod-local space) for live tip re-pick
     private bool hasRodMeshEnds;            // whether rodEndLocalA/B are valid
+    private bool hasAuthoredRodTip;         // tip comes from the rig/Inspector; never overwrite it
 
     public bool IsPlaying => state != State.Idle;
+
+    /// <summary>True while the first-time walkthrough session is running.</summary>
+    public bool IsTutorial => tutorialActive;
 
     public event Action Started;
     /// <summary>Raised when the cast input goes down and charge begins (for cast motion popups).</summary>
@@ -333,24 +365,33 @@ public class FishingMinigame : MonoBehaviour
         }
 
         SetState(State.FishOnLine);
-        reelPressesRemaining = Mathf.Max(1, currentFish.requiredPresses);
+        reelPressesRemaining = Mathf.Max(1, tutorialActive ? tutorialRequiredPresses : currentFish.requiredPresses);
         reelAwaitingRelease = false;
         hasStartedReeling = false;
-        ShowText($"Fish on! A {currentFish.fishName} took the bait!\nReel it in! ({reelPressesRemaining})");
+        ShowText(tutorialActive
+            ? tutorialBiteText
+            : $"Fish on! A {currentFish.fishName} took the bait!\nReel it in! ({reelPressesRemaining})");
         PlaySfx(biteSfx); // bite: the fish just took the bait
         StopWaitingSfx(); // no longer waiting once the fish is on
         BiteStarted?.Invoke();
 
         if (biteRoutine != null) StopCoroutine(biteRoutine);
-        // 3s idle timeout until the player starts reeling; then the per-fish fight timer
-        // (started on first press) governs landing it.
-        biteRoutine = StartCoroutine(IdleBreakOffTimer());
+        biteRoutine = null;
+        // The tutorial fish never breaks off: no idle timeout, it waits for the player.
+        if (!tutorialActive)
+        {
+            // 3s idle timeout until the player starts reeling; then the per-fish
+            // fight timer (started on first press) governs landing it.
+            biteRoutine = StartCoroutine(IdleBreakOffTimer());
+        }
     }
 
     /// <summary>Signal that the fish got away (e.g. bobber script decides, or catch window passed).</summary>
     /// <summary>Signal: the fish got away (bobber script or catch window passed). Resolves the catch as failed.</summary>
     public void OnFishEscaped()
     {
+        if (tutorialActive) return; // tutorial is a guaranteed catch
+
         if (state != State.FishOnLine && state != State.WaitingForBite) return;
 
         ResolveCatch(false);
@@ -368,7 +409,8 @@ public class FishingMinigame : MonoBehaviour
         }
 
         SetState(State.WaitingForBite);
-        ShowText("Waiting for a fish...");
+        if (tutorialActive) ShowText(tutorialCastText);
+        else HideUI(); // normal play: no "waiting for a fish" prompt
         PlaySfx(bobberSplashSfx); // bobber just hit the water, right before the waiting phase
         PlayWaitingSfx(); // looped waiting ambience until the fish bites or the session ends
         CastCompleted?.Invoke();
@@ -467,14 +509,20 @@ public class FishingMinigame : MonoBehaviour
             {
                 hasStartedReeling = true;
                 // First press switches from the idle timeout to the per-fish fight timer.
-                if (biteRoutine != null) StopCoroutine(biteRoutine);
-                biteRoutine = StartCoroutine(FightTimer(Mathf.Max(1f, currentFish.fightTimeSeconds)));
+                // The tutorial has no fight timer, so the fish waits for the player.
+                if (!tutorialActive)
+                {
+                    if (biteRoutine != null) StopCoroutine(biteRoutine);
+                    biteRoutine = StartCoroutine(FightTimer(Mathf.Max(1f, currentFish.fightTimeSeconds)));
+                }
             }
 
             reelPressesRemaining--;
             if (reelPressesRemaining > 0)
             {
-                ShowText($"Reel it in! ({reelPressesRemaining})");
+                ShowText(tutorialActive
+                    ? $"{tutorialReelText} ({reelPressesRemaining} left)"
+                    : $"Reel it in! ({reelPressesRemaining})");
                 return;
             }
             LandCatch();
@@ -514,9 +562,11 @@ public class FishingMinigame : MonoBehaviour
     {
         if (IsPlaying) return;
 
+        tutorialActive = forceTutorial || (tutorialOnFirstPlay && PlayerPrefs.GetInt(tutorialPrefsKey, 0) == 0);
+
         SetPlayerMovement(false);
         startedAt = Time.unscaledTime;
-        ShowText("Hold [Cast] to charge your cast\nRelease to cast");
+        ShowText(tutorialActive ? tutorialStartText : "hold this position to charge, and stop to cast");
         SetState(State.WaitForCast);
 
         PrepareBobberForSession();
@@ -550,7 +600,9 @@ public class FishingMinigame : MonoBehaviour
         if (tipRefreshRoutine != null) StopCoroutine(tipRefreshRoutine);
         tipRefreshRoutine = StartCoroutine(RefreshTipNextFrame());
 
-        bobber.gameObject.SetActive(true);
+        // Shown by RefreshTipNextFrame once the rod is held and the tip is live,
+        // so the bobber never flashes at its old scene position.
+        bobber.gameObject.SetActive(false);
     }
 
     /// <summary>Cast input down: starts charging the cast in WaitForCast (ignored for a brief gate after Start shares the same key press).</summary>
@@ -559,6 +611,9 @@ public class FishingMinigame : MonoBehaviour
         if (state != State.WaitForCast) return;
         // Start and Cast share a key; ignore the same press that started the session
         if (Time.unscaledTime - startedAt < 0.05f) return;
+        // Ignore repeat presses while a charge is already running, so another
+        // input source cannot reset chargeStart and shorten the cast.
+        if (chargingCast) return;
 
         chargingCast = true;
         chargeStart = Time.unscaledTime;
@@ -567,7 +622,6 @@ public class FishingMinigame : MonoBehaviour
         SetupCastMeter();
         if (castMeter != null) castMeter.gameObject.SetActive(true);
         if (castMeterBackground != null) castMeterBackground.gameObject.SetActive(true);
-        if (castMeter == null) ShowText("Charging cast... 0%");
     }
 
     /// <summary>Cast input released: if charging, computes the normalized hold power, fires CastRequested(power), and enters the bobber-flight state until the bobber lands.</summary>
@@ -602,7 +656,6 @@ public class FishingMinigame : MonoBehaviour
         {
             float power = Mathf.Clamp01((Time.unscaledTime - chargeStart) / Mathf.Max(0.01f, castMaxCharge));
             if (castMeter != null) castMeter.fillAmount = power;
-            if (castMeter == null) ShowText($"Charging cast... {Mathf.RoundToInt(power * 100f)}%");
         }
 
         HoldBobberOnRod();
@@ -674,6 +727,13 @@ public class FishingMinigame : MonoBehaviour
         }
         else if (state == State.WaitingForBite)
         {
+            if (tutorialActive)
+            {
+                // Guaranteed tutorial: ignore early reels instead of cancelling.
+                ShowText(tutorialCastText);
+                return;
+            }
+
             // Reeling too early - cancel the minigame
             if (biteRoutine != null)
             {
@@ -772,15 +832,28 @@ public class FishingMinigame : MonoBehaviour
         dir.y = 0f;
         dir = dir.sqrMagnitude >= 0.01f ? dir.normalized : (bobberLandingPos - start).normalized;
 
+        // Distance is measured from the PLAYER, not the moving rod tip, so the
+        // charged range stays consistent no matter how the rig/animation poses
+        // the rod. The bobber still launches from the tip; only the target is
+        // player-relative.
+        Vector3 origin = GetCastDistanceOrigin(start);
+
         // Max distance: how far the cast ray can travel and still land inside
         // the swim area (auto-scales with the area's size), unless overridden
         float maxDist = maxCastDistance > 0f
             ? maxCastDistance
-            : GetMaxCastDistance(start, dir);
+            : GetMaxCastDistance(origin, dir);
 
         // Charge scales the landing distance between the minimum and the max
         float landingDist = Mathf.Lerp(Mathf.Min(minCastDistance, maxDist), maxDist, power);
-        Vector3 end = start + dir * landingDist;
+
+        // Never aim behind the launch point: at very low charge the rod tip can
+        // already be farther than the requested distance, so keep the bobber
+        // moving forward instead of flying backward into the player.
+        float launchForward = Mathf.Max(0f, Vector3.Dot(start - origin, dir));
+        landingDist = Mathf.Max(landingDist, launchForward + 0.1f);
+
+        Vector3 end = origin + dir * landingDist;
         end.y = GetLandingHeight(end); // land on the actual water surface
 
         // Longer casts take longer in the air so the charge difference reads clearly
@@ -1036,6 +1109,11 @@ public class FishingMinigame : MonoBehaviour
             StopCoroutine(floatRoutine);
             floatRoutine = null;
         }
+        if (tipRefreshRoutine != null)
+        {
+            StopCoroutine(tipRefreshRoutine);
+            tipRefreshRoutine = null;
+        }
         bobber.gameObject.SetActive(false);
     }
 
@@ -1046,8 +1124,7 @@ public class FishingMinigame : MonoBehaviour
     /// </summary>
     private void ResolveRodTip()
     {
-        if (rodTip != null) return;
-
+        // Resolve the rod root first, even when a tip is assigned in the Inspector
         FishingRodHandler handler = FindAnyObjectByType<FishingRodHandler>();
         Transform rod = handler != null ? handler.RodTransform : null;
         if (rod == null)
@@ -1057,38 +1134,55 @@ public class FishingMinigame : MonoBehaviour
         }
         rodRoot = rod;
 
-        // Cache both mesh end points (used to re-pick the far end while held)
+        // An explicit Inspector override is authoritative; never move it
+        if (rodTip != null)
+        {
+            hasAuthoredRodTip = true;
+            return;
+        }
+
+        // Cache both mesh end points (used only for the no-authored-tip fallback)
         if (TryGetRodMeshEnds(rod, out rodEndLocalA, out rodEndLocalB))
         {
             hasRodMeshEnds = true;
         }
 
-        // Prefer a child explicitly named like a tip (set up in the model)
+        // Prefer an authored tip node/bone from the rig (exact "Tip" first, then
+        // any name containing "tip"). Rigged rods animate this bone, so it must
+        // stay the tip marker; RefreshRodTipToFarEnd will not replace it.
+        Transform namedTip = null;
+        Transform looseTip = null;
         foreach (Transform child in rod.GetComponentsInChildren<Transform>(true))
         {
-            if (child != rod && child.name.ToLower().Contains("tip"))
+            if (child == rod) continue;
+            string childName = child.name.ToLowerInvariant();
+            if (childName == "tip")
             {
-                rodTip = child;
-                return;
+                namedTip = child;
+                break;
             }
+            if (looseTip == null && childName.Contains("tip")) looseTip = child;
+        }
+        if (namedTip != null || looseTip != null)
+        {
+            rodTip = namedTip != null ? namedTip : looseTip;
+            hasAuthoredRodTip = true;
+            return;
         }
 
-        // No named tip: create a marker at the rod mesh end farthest from the
-        // player camera (the handle is nearest, so this is always the true tip).
+        // No authored tip: create a marker at the rod mesh end farthest in front
+        // of the camera (the handle is the end nearest the player).
         if (hasRodMeshEnds)
         {
             Vector3 worldA = rod.TransformPoint(rodEndLocalA);
             Vector3 worldB = rod.TransformPoint(rodEndLocalB);
-            Camera cam = GetPlayerCamera();
-            Vector3 camPos = cam != null ? cam.transform.position : Vector3.zero;
-            Vector3 localTip = (worldA - camPos).sqrMagnitude >= (worldB - camPos).sqrMagnitude
-                ? rod.InverseTransformPoint(worldA)
-                : rod.InverseTransformPoint(worldB);
+            Vector3 best = PickTipEnd(worldA, worldB, GetPlayerCamera());
 
             GameObject tipGo = new GameObject("Tip");
             tipGo.transform.SetParent(rod, false);
-            tipGo.transform.localPosition = localTip;
+            tipGo.transform.localPosition = rod.InverseTransformPoint(best);
             rodTip = tipGo.transform;
+            hasAuthoredRodTip = false;
         }
         else
         {
@@ -1102,7 +1196,21 @@ public class FishingMinigame : MonoBehaviour
                 }
             }
             rodTip = best != null ? best : rod;
+            hasAuthoredRodTip = false;
         }
+    }
+
+    /// <summary>
+    /// Picks the rod end that is farthest IN FRONT of the camera (largest depth
+    /// along the view direction), which is the tip while the rod is held. Using
+    /// view depth instead of 3D distance avoids picking the butt behind the player.
+    /// </summary>
+    private Vector3 PickTipEnd(Vector3 endA, Vector3 endB, Camera cam)
+    {
+        if (cam == null) return endA;
+        Vector3 camPos = cam.transform.position;
+        Vector3 forward = cam.transform.forward;
+        return Vector3.Dot(endA - camPos, forward) >= Vector3.Dot(endB - camPos, forward) ? endA : endB;
     }
 
     /// <summary>
@@ -1174,26 +1282,30 @@ public class FishingMinigame : MonoBehaviour
     /// </summary>
     public void RefreshRodTipToFarEnd()
     {
+        // An authored tip (Inspector override or a "Tip" bone in the rig) is
+        // authoritative and may be animated, so never replace or move it.
+        if (hasAuthoredRodTip && rodTip != null) return;
+
         if (rodRoot == null)
         {
             ResolveRodTip();
             if (rodRoot == null) return;
+            if (hasAuthoredRodTip && rodTip != null) return;
         }
 
         Camera cam = GetPlayerCamera();
         if (cam == null) return;
 
-        // Exact mesh end points cached once; the "tip" is the end FARTHEST from
-        // the camera (the handle is nearest the player while holding it), which
-        // is correct regardless of how the rod model's axes are authored.
-        // Falls back to the world AABB far corner when no mesh was found.
+        // Exact mesh end points cached once; the "tip" is the end farthest in
+        // front of the camera (the handle is nearest the player while holding
+        // it), which is correct regardless of how the rod model's axes are
+        // authored. Falls back to the world AABB far corner when no mesh was found.
         Vector3 best;
         if (hasRodMeshEnds)
         {
             Vector3 worldA = rodRoot.TransformPoint(rodEndLocalA);
             Vector3 worldB = rodRoot.TransformPoint(rodEndLocalB);
-            Vector3 camPos = cam.transform.position;
-            best = (worldA - camPos).sqrMagnitude >= (worldB - camPos).sqrMagnitude ? worldA : worldB;
+            best = PickTipEnd(worldA, worldB, cam);
         }
         else
         {
@@ -1208,17 +1320,17 @@ public class FishingMinigame : MonoBehaviour
             }
             if (!any) return;
             best = b.center;
-            float bestSqr = -1f;
+            float bestDepth = float.NegativeInfinity;
             for (int i = 0; i < 8; i++)
             {
                 Vector3 corner = b.center;
                 corner.x += ((i & 1) == 0 ? -1f : 1f) * b.extents.x;
                 corner.y += ((i & 2) == 0 ? -1f : 1f) * b.extents.y;
                 corner.z += ((i & 4) == 0 ? -1f : 1f) * b.extents.z;
-                float d = (corner - cam.transform.position).sqrMagnitude;
-                if (d > bestSqr)
+                float depth = Vector3.Dot(corner - cam.transform.position, cam.transform.forward);
+                if (depth > bestDepth)
                 {
-                    bestSqr = d;
+                    bestDepth = depth;
                     best = corner;
                 }
             }
@@ -1235,11 +1347,20 @@ public class FishingMinigame : MonoBehaviour
         rodTip.position = best;
     }
 
-    /// <summary>Re-picks the rod tip one frame after the session starts.</summary>
+    /// <summary>Re-picks the rod tip one frame after the session starts, then shows the bobber at the live tip.</summary>
     private IEnumerator RefreshTipNextFrame()
     {
         yield return null;
         RefreshRodTipToFarEnd();
+
+        // The rod is held now (PickUp ran on the Started event): put the bobber
+        // at the live/animatable tip and only then show it.
+        if (bobber != null && !bobberVisible && state != State.Idle)
+        {
+            if (!BobberIsParentedToRod()) bobber.position = GetCastStartPos();
+            bobber.gameObject.SetActive(true);
+        }
+
         tipRefreshRoutine = null;
     }
 
@@ -1257,6 +1378,21 @@ public class FishingMinigame : MonoBehaviour
         // No resolved tip yet: keep the bobber exactly where it is (its scene
         // placement) instead of guessing. Holds still; nothing drifts or fights.
         return bobber != null ? bobber.position : transform.position;
+    }
+
+    /// <summary>
+    /// Origin used to measure cast range: the player's position (horizontal),
+    /// so min/maxCastDistance stay stable even as the animated rod tip moves.
+    /// Falls back to the launch point when no player is found.
+    /// </summary>
+    private Vector3 GetCastDistanceOrigin(Vector3 launchPoint)
+    {
+        GameObject player = GameObject.FindGameObjectWithTag("Player");
+        if (player == null) return launchPoint;
+
+        Vector3 origin = player.transform.position;
+        origin.y = launchPoint.y; // only the horizontal distance matters for the cast
+        return origin;
     }
 
     /// <summary>
@@ -1397,7 +1533,8 @@ public class FishingMinigame : MonoBehaviour
 
         // The fish now swims up the line; the confirmation appears when it arrives
         SetState(State.FishTravelling);
-        ShowText($"You reeled in the {caughtFish}!");
+        if (tutorialActive) ShowText(tutorialCaughtText);
+        else HideUI(); // normal play: no "you reeled in the..." prompt
         PlaySfx(landSfx); // fish landed: reeling it up the line
         HideBobber(); // line pulled in; the fishing line now follows the fish's mouth
 
@@ -1428,12 +1565,27 @@ public class FishingMinigame : MonoBehaviour
     {
         SetState(State.Result);
         resultEnteredAt = Time.unscaledTime;
-        ShowText($"You caught a {caughtFish}!\nPress [Confirm] to continue");
+        ShowText(tutorialActive
+            ? tutorialCompleteText
+            : $"You caught a {caughtFish}!\nPress [Confirm] to continue");
         PlaySfx(confirmSfx); // confirmation jingle
         ResultShown?.Invoke();
 
-        if (resultRoutine != null) StopCoroutine(resultRoutine);
-        resultRoutine = StartCoroutine(ResultTimeout());
+        if (resultRoutine != null)
+        {
+            StopCoroutine(resultRoutine);
+            resultRoutine = null;
+        }
+
+        if (tutorialActive)
+        {
+            // The tutorial waits for Confirm; it never auto-times-out.
+            MarkTutorialComplete();
+        }
+        else
+        {
+            resultRoutine = StartCoroutine(ResultTimeout());
+        }
     }
 
     /// <summary>Safety fallback: shows the confirmation even if the fish never reports arrival.</summary>
@@ -1498,6 +1650,7 @@ public class FishingMinigame : MonoBehaviour
         }
 
         SetState(State.Idle);
+        tutorialActive = false;
         CurrentResult = null;
         caughtFish = null;
         currentFish = null;
@@ -1521,6 +1674,32 @@ public class FishingMinigame : MonoBehaviour
     private void SetState(State newState)
     {
         state = newState;
+    }
+
+    /// <summary>Records tutorial completion so future sessions only show the motion refreshers.</summary>
+    private void MarkTutorialComplete()
+    {
+        if (string.IsNullOrEmpty(tutorialPrefsKey)) return;
+
+        PlayerPrefs.SetInt(tutorialPrefsKey, 1);
+        PlayerPrefs.Save();
+    }
+
+    /// <summary>Clears the saved tutorial flag so the walkthrough plays again (Editor testing helper).</summary>
+    [ContextMenu("Reset Fishing Tutorial")]
+    private void ResetFishingTutorial()
+    {
+        if (!string.IsNullOrEmpty(tutorialPrefsKey)) PlayerPrefs.DeleteKey(tutorialPrefsKey);
+        PlayerPrefs.Save();
+        Debug.Log("[FishingMinigame] Fishing tutorial reset - it will play again next session.");
+    }
+
+    /// <summary>Marks the tutorial complete so the next session skips straight to normal play (Editor testing helper).</summary>
+    [ContextMenu("Skip Fishing Tutorial")]
+    private void SkipFishingTutorial()
+    {
+        MarkTutorialComplete();
+        Debug.Log("[FishingMinigame] Fishing tutorial marked complete - it will be skipped next session.");
     }
 
     #region UI

@@ -1311,7 +1311,7 @@ Transform:
   m_GameObject: {fileID: 112233445566778800}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.33775923, z: -0, w: -0.94123256}
-  m_LocalPosition: {x: 70.06, y: 20.33, z: -96.81}
+  m_LocalPosition: {x: 73.193, y: 20.61, z: -99.988}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1977,6 +1977,90 @@ MonoBehaviour:
   screenMargin: {x: 40, y: 40}
   growDuration: 0.6
   openScale: {x: 0.61, y: 0.92}
+--- !u!1 &3048513380566634741
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3311166347486458800}
+  m_Layer: 0
+  m_Name: ArrivalWalkEnd
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3311166347486458800
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3048513380566634741}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.9232095, z: -0, w: 0.38429707}
+  m_LocalPosition: {x: 43.809753, y: 20.388744, z: -72.130005}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6300036498388335912}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &3983865906444894795
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 734842525313595495}
+  - component: {fileID: 6656041651477623047}
+  m_Layer: 0
+  m_Name: ArrivalWalk
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &734842525313595495
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3983865906444894795}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -565.4103, y: -0.07125664, z: -619.28}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6300036498388335912}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6656041651477623047
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3983865906444894795}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 32cd5187b4d9fa948a57949c5f75f716, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ArrivalWalk
+  player: {fileID: 0}
+  endPoint: {fileID: 3311166347486458800}
+  walkSpeed: 7
+  turnSpeed: 360
+  arriveDistance: 0.4
+  startDelay: 0.7
+  gravity: -9.81
+  playOnStart: 1
+  restoreControlOnArrival: 1
 --- !u!1 &4363461126173271069
 GameObject:
   m_ObjectHideFlags: 0
@@ -2645,6 +2729,8 @@ Transform:
   - {fileID: 6025209541995745345}
   - {fileID: 1769959730032836019}
   - {fileID: 112233445566778801}
+  - {fileID: 3311166347486458800}
+  - {fileID: 734842525313595495}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7517556676034786908
