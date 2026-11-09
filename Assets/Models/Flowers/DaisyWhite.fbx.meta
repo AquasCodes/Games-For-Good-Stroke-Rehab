@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: eb016ba8bcd44924eac02cbfa2146706
+guid: e8c9b6b7f3cd9844392df26bca076a8d
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
@@ -49,8 +49,8 @@ ModelImporter:
     importPhysicalCameras: 1
     importVisibility: 1
     importBlendShapes: 1
-    importCameras: 0
-    importLights: 0
+    importCameras: 1
+    importLights: 1
     nodeNameCollisionStrategy: 1
     fileIdsGeneration: 2
     swapUVChannels: 0
