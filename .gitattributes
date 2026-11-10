@@ -172,3 +172,8 @@ LightingData.asset     binary
 
 # Terrain export for Unity
 *.terrain.asset        binary
+
+# Split Terrain Toolbox tiles are binary TerrainData (e.g. Terrain_4_4_<guid>.asset).
+# Must override the generic "*.asset unity-yaml" rule above so they never get
+# line-ending normalization or the UnityYAMLMerge driver applied.
+Assets/Terrains/**/*.asset   binary
