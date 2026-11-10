@@ -16,10 +16,11 @@ GameObject:
   - component: {fileID: 7289502287550491003}
   - component: {fileID: 8370262437771681099}
   - component: {fileID: 1183401408279006135}
+  - component: {fileID: 1868960133709802487}
   m_Layer: 0
   m_Name: AICompanion
   m_TagString: Untagged
-  m_Icon: {fileID: -5487077368411116049, guid: 0000000000000000d000000000000000, type: 0}
+  m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
@@ -293,6 +294,39 @@ MonoBehaviour:
   shadowOffset: {x: 4, y: 4}
   hideBottomReplyBox: 1
   lingerSeconds: 2.5
+--- !u!114 &1868960133709802487
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3214783738970739236}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 299dca0dd5725034eaf996385a7f92d2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PigeonProceduralAnimator
+  body: {fileID: 0}
+  lipSync: {fileID: 0}
+  head: {fileID: 0}
+  beakUpper: {fileID: 0}
+  beakLower: {fileID: 0}
+  headParts: []
+  staticParts: []
+  breathSpeed: 0.35
+  breathScale: 0.012
+  swayDegrees: 1
+  idlePitchDegrees: 1
+  tiltDegrees: 10
+  tiltEvery: {x: 3, y: 7}
+  tiltDuration: 1.2
+  talkBobDegrees: 6
+  talkBobSpeed: 5
+  talkRockDegrees: 2.5
+  headPivotLow: 0.55
+  beakOpenDegrees: 18
+  beakAxis: {x: 1, y: 0, z: 0}
+  blendSpeed: 5
 --- !u!1 &6426668350602241404
 GameObject:
   m_ObjectHideFlags: 0
