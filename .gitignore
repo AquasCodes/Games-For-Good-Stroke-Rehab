@@ -121,3 +121,15 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# AI Avatar API key files
+avatar_key.txt
+elevenlabs_key.txt
+
+# AI Avatar memory files
+*_memory.md
+*_pending.txt
+
+# Unity MCP plugins for avatar development
+/Assets/Plugins/NuGet/
+/Assets/Plugins/NuGet.meta
