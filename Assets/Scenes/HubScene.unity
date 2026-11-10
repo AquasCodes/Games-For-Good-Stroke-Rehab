@@ -533,10 +533,34 @@ PrefabInstance:
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 5047280031669776962, guid: ac3c14e7bf561cc4db8f44cc579c6a79, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 863705931}
     - targetCorrespondingSourceObject: {fileID: 1862212904213724388, guid: ac3c14e7bf561cc4db8f44cc579c6a79, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1145109450}
   m_SourcePrefab: {fileID: 100100000, guid: ac3c14e7bf561cc4db8f44cc579c6a79, type: 3}
+--- !u!1 &863705930 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 5047280031669776962, guid: ac3c14e7bf561cc4db8f44cc579c6a79, type: 3}
+  m_PrefabInstance: {fileID: 863705929}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &863705931
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 863705930}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19767e9e6e81d2b4396701a0b7f9736b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SceneMusic
+  clip: {fileID: 8300000, guid: 115fedfdc113b914e98f1ace39f0d860, type: 3}
+  loop: 1
+  volume: 0.5
+  fadeIn: 1
 --- !u!1 &889354782 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: -8751924813524725515, guid: 3633475078c307440849d126e64fc7a2, type: 3}

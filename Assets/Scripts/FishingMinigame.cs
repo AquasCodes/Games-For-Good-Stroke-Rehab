@@ -248,6 +248,7 @@ public class FishingMinigame : MonoBehaviour
     private Transform bobberHomeParent;     // what the bobber is parented to before the cast (e.g. the rod)
     private Vector3 bobberHomeLocalPos;     // bobber's original local pose, restored when the line comes in
     private Quaternion bobberHomeLocalRot;
+    private Vector3 bobberHomeLocalScale;   // original local scale, restored so re-parenting never compounds
     private Vector3 bobberLandingPos;       // legacy full-power landing reference (fallback direction/height)
     private Vector3 bobberFloatPos;         // world position of THIS cast's landing (bobber bobs around it)
     private Coroutine castRoutine;          // running cast flight coroutine, if any
@@ -589,6 +590,7 @@ public class FishingMinigame : MonoBehaviour
             bobberHomeParent = bobber.parent;
             bobberHomeLocalPos = bobber.localPosition;
             bobberHomeLocalRot = bobber.localRotation;
+            bobberHomeLocalScale = bobber.localScale;
             bobberLandingPos = castLandingPoint != null ? castLandingPoint.position : bobber.position;
         }
 
@@ -677,9 +679,11 @@ public class FishingMinigame : MonoBehaviour
     {
         if (bobber == null || bobberVisible || castRoutine != null) return;
         if (!bobber.gameObject.activeSelf) return;
-        if (BobberIsParentedToRod()) return; // rides the rod on its own
         if (rodTip == null) return;          // Update's hold keeps retrying the tip resolution
 
+        // Always sit on the (animated) rod tip until the cast, even when the
+        // bobber is parented under the rod: the rig animates a Tip bone, not
+        // the rod root, so parenting alone does not track the charge pose.
         bobber.position = rodTip.position;
     }
 
@@ -696,21 +700,19 @@ public class FishingMinigame : MonoBehaviour
         // Rod tip not resolvable yet: retry the resolution (the rod handler may
         // only have finished finding its rod by now) but do NOT move the bobber
         // to a guessed position - leave it exactly where it is.
-        if (rodTip == null && !BobberIsParentedToRod())
+        if (rodTip == null)
         {
             ResolveRodTip();
-            hasLastBobberWrite = false;
-            return;
+            if (rodTip == null)
+            {
+                hasLastBobberWrite = false;
+                return;
+            }
         }
 
-        if (BobberIsParentedToRod())
-        {
-            // Rides the rod on its own parenting - don't override its placement
-            hasLastBobberWrite = false;
-            return;
-        }
-
-        lastBobberWrite = GetCastStartPos();
+        // Track the animated tip every frame, whether or not the bobber is
+        // parented under the rod (the rig animates a Tip bone, not the root).
+        lastBobberWrite = rodTip.position;
         bobber.position = lastBobberWrite;
         hasLastBobberWrite = true;
     }
@@ -782,7 +784,7 @@ public class FishingMinigame : MonoBehaviour
         // Guarantees "thrown from where it visibly sits": when not riding the
         // rod by parenting, snap it onto the tip marker first, then launch from
         // its own (now correct) position.
-        if (!BobberIsParentedToRod() && rodTip != null)
+        if (rodTip != null)
         {
             bobber.position = rodTip.position;
         }
@@ -1091,6 +1093,10 @@ public class FishingMinigame : MonoBehaviour
             bobber.position = bobberLandingPos;
             bobber.rotation = Quaternion.identity;
         }
+        // Restore the original scale on every reset. Without this, each cast bakes
+        // the rod/camera world scale into the bobber's localScale and compounds it
+        // (the rod rides a non-uniformly scaled camera), making it grow/flatten.
+        bobber.localScale = bobberHomeLocalScale;
         bobberVisible = false;
     }
 
@@ -1357,7 +1363,7 @@ public class FishingMinigame : MonoBehaviour
         // at the live/animatable tip and only then show it.
         if (bobber != null && !bobberVisible && state != State.Idle)
         {
-            if (!BobberIsParentedToRod()) bobber.position = GetCastStartPos();
+            bobber.position = GetCastStartPos();
             bobber.gameObject.SetActive(true);
         }
 
@@ -1367,9 +1373,9 @@ public class FishingMinigame : MonoBehaviour
     /// <summary>World position the cast launches from: the rod-parented bobber's own placed position, then the rod tip. The bobber is never glued to the camera.</summary>
     private Vector3 GetCastStartPos()
     {
-        // A bobber parented under the rod launches from where IT sits on the rod
-        // (its placed position) - never below or behind the visual tip.
-        if (bobber != null && !bobberVisible && BobberIsParentedToRod()) return bobber.position;
+        // A parented bobber launches from the live (animated) tip when we have it.
+        if (bobber != null && !bobberVisible && BobberIsParentedToRod())
+            return rodTip != null ? rodTip.position : bobber.position;
 
         // Otherwise use the tip marker: parented to the rod, set in rod-LOCAL
         // space so it stays on the rod's true tip in any held pose.
