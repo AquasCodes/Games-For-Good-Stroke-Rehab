@@ -1387,7 +1387,7 @@ MonoBehaviour:
           m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
           m_IntArgument: 0
           m_FloatArgument: 0
-          m_StringArgument: CalibrationScene
+          m_StringArgument: HubScene
           m_BoolArgument: 0
         m_CallState: 2
 --- !u!114 &1790900288
@@ -1440,7 +1440,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cd64d7a76f6e6b74fb2c8dca3fdc2384, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LoadSceneOnButtonClick
-  sceneName: CalibrationScene
+  sceneName: HubScene
   button: {fileID: 0}
   autoWire: 1
 --- !u!1 &1916885416
