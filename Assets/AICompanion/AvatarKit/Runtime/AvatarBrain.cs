@@ -59,6 +59,16 @@ public class AvatarBrain : MonoBehaviour
     /// <summary>The line she is saying (or just said). AvatarSpeechBubble reads this.</summary>
     public string LastReply { get { return _lastReply; } }
 
+    /// <summary>True once Boot() has finished folding in old memory and the brain can speak.
+    /// The dialogue system waits for this before playing scripted lines.</summary>
+    public bool IsReady { get; private set; }
+    public bool IsError { get { return _state == State.Error; } }
+    public State CurrentState { get { return _state; } }
+
+    /// <summary>While true, push-to-talk is ignored. The DialogueDirector holds this for the whole
+    /// scripted sequence (including the gaps between lines) so a SPACE press can't collide with a scripted line.</summary>
+    [System.NonSerialized] public bool ScriptedLock;
+
     State _state = State.Idle;
     string _status = "", _lastUser = "", _lastReply = "", _mic;
     AudioClip _recording;
@@ -132,6 +142,7 @@ public class AvatarBrain : MonoBehaviour
             yield return StartCoroutine(memory.UpdateNow(persona));
             _status = "";
         }
+        IsReady = true;
         if (greetOnStart && !string.IsNullOrEmpty(persona.greeting))
             yield return StartCoroutine(Greet());
     }
@@ -166,7 +177,7 @@ public class AvatarBrain : MonoBehaviour
     {
         if (_state == State.Error) return;
 
-        bool held = _buttonHeld || TalkKeyHeld();
+        bool held = !ScriptedLock && (_buttonHeld || TalkKeyHeld());
         if (held && _state == State.Idle) StartRecording();
         else if (!held && _state == State.Recording) StopAndSend();
 
@@ -306,6 +317,56 @@ public class AvatarBrain : MonoBehaviour
         else _state = State.Idle;
     }
 
+    /// <summary>
+    /// SCRIPTED LINE: Buddy says exactly this text, through the same voice, speech bubble and
+    /// talking animation as a normal reply. Used by DialogueDirector. If a clip is given it is
+    /// played instead of calling text-to-speech. A TTS failure is soft: the text still shows
+    /// in the bubble for an estimated time, and the brain does NOT enter the Error state, so
+    /// normal conversation keeps working. Finishes when the audio has finished playing.
+    /// </summary>
+    public IEnumerator SayScripted(string line, AudioClip clip = null)
+    {
+        if (_state == State.Error || persona == null) yield break;
+        line = (line ?? "").Trim();
+        if (line.Length == 0 && clip == null) yield break;
+
+        _lastReply = line;
+        _history.Add(new AvatarVoiceAPI.Msg { role = "assistant", content = line });
+        while (_history.Count > Mathf.Max(2, persona.memoryTurns)) _history.RemoveAt(0);
+        if (voice != null && voice.isPlaying) voice.Stop();
+
+        AudioClip toPlay = clip;
+        if (toPlay == null && line.Length > 0)
+        {
+            _status = "speaking...";
+            string err = null;
+            var speak = VoiceOn ? avatarVoice.Speak(line, c => toPlay = c, e => err = e)
+                                : AvatarVoiceAPI.Speak(persona, line, c => toPlay = c, e => err = e);
+            yield return StartCoroutine(speak);
+            if (err != null) Debug.LogWarning("[AvatarKit] Scripted line voice failed -- showing text only: " + err);
+        }
+
+        if (toPlay != null && voice != null)
+        {
+            voice.clip = toPlay;
+            voice.Play();
+            _state = State.Speaking;
+            float guard = Time.time + toPlay.length + 3f;
+            yield return null;
+            while (voice != null && voice.isPlaying && Time.time < guard) yield return null;
+        }
+        else
+        {
+            // No audio available: keep the words on screen long enough to read.
+            float secs = Mathf.Clamp(line.Length / 14f, 2f, 15f);
+            var bubble = GetComponent<AvatarSpeechBubble>();
+            if (bubble != null) bubble.Show(line, secs);
+            yield return new WaitForSeconds(secs);
+        }
+        if (_state == State.Speaking) _state = State.Idle;
+        _status = "";
+    }
+
     void Fail(string msg)
     {
         Debug.LogError("[AvatarKit] " + msg);
@@ -340,7 +401,8 @@ public class AvatarBrain : MonoBehaviour
             GUI.Label(new Rect(28, h - 246, w - 56, 30), "you:  " + _lastUser, _small);
 
         var r = new Rect(w * 0.5f - 150, h - 96, 300, 60);
-        string label = _state == State.Recording ? "listening -- release to send"
+        string label = ScriptedLock ? "Please listen..."
+                     : _state == State.Recording ? "listening -- release to send"
                      : _state == State.Thinking ? "thinking..."
                      : _state == State.Speaking ? "speaking (hold to interrupt)"
                                                 : "HOLD to talk  (or hold SPACE)";

@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 41ffd88057502bb4f828b710e0eab0fb, type: 3}
+  m_Name: Fishing_Announcement
+  m_EditorClassIdentifier: Assembly-CSharp::DialogueSequence
+  id: Fishing_Announcement
+  description: Overhead announcement from the narrative script (Fishing section), then Buddy's reaction. Plays after the arrival walk. The script's blank lake name is written as 'the Lake'.
+  playPolicy: 1
+  lines:
+  - speaker: 1
+    text: Welcome to the Lake. Our Pond guy accidentally ordered 100 unique foreign species from South America that have been breeding with the local species to spawn these really unique fish that unfortunately are not compatible with our climate.
+    audioClip: {fileID: 0}
+    delayBefore: 0.3
+    delayAfter: 0.4
+    enabled: 1
+  - speaker: 1
+    text: Your job is to catch some of these fish so that we can relocate them to somewhere suitable. The current ecosystem of the lake has been thrown out of homeostasis due to their insatiable hunger for the vegetation and smaller prey in the lake.
+    audioClip: {fileID: 0}
+    delayBefore: 0.3
+    delayAfter: 0.4
+    enabled: 1
+  - speaker: 1
+    text: We haven't even touched the tip of the iceberg when it comes to these species, so if you could catch as many as you can that would be fantastic.
+    audioClip: {fileID: 0}
+    delayBefore: 0.3
+    delayAfter: 0.4
+    enabled: 1
+  - speaker: 1
+    text: Heck, you'll even be credited for discovering new species. You'll earn your title in the history books. Thanks so much and enjoy your time fishing.
+    audioClip: {fileID: 0}
+    delayBefore: 0.3
+    delayAfter: 0.4
+    enabled: 1
+  - speaker: 0
+    text: You heard the man! Let's catch some fish.
+    audioClip: {fileID: 0}
+    delayBefore: 0.8
+    delayAfter: 0.3
+    enabled: 1
