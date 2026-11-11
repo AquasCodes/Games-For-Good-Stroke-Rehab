@@ -158,14 +158,14 @@ public class FishingInputReader : MonoBehaviour
     private GameObject rElbow;
     private GameObject rWrist;
 
-    private bool rIsCurled = false;
+    private bool rIsExtended = false;
     
     
     private GameObject lShoulder;
     private GameObject lElbow;
     private GameObject lWrist;
 
-    private bool lIsCurled = false;
+    private bool lIsExtended = false;
     
 
     private GameObject rHip;
@@ -252,51 +252,48 @@ public class FishingInputReader : MonoBehaviour
                 }
             }
 
-            ////// CURL CHECKING //////
             
+            ////// ELBOW EXT. CHECKING //////
+
             Vector3 rShoulderToElbow = (rElbow.transform.position - rShoulder.transform.position).normalized;
             Vector3 rElbowToWrist = (rWrist.transform.position - rElbow.transform.position).normalized;
-            float rCurlAmount = -Vector3.Dot(rShoulderToElbow, rElbowToWrist);
-            
-            if (rIsCurled)
+            float rExtensionAmount = Vector3.Dot(rShoulderToElbow, rElbowToWrist);
+
+            if (rIsExtended)
             {
-                if (rCurlAmount < -0.4)
+                if (rExtensionAmount < 0.4)
                 {
-                    rIsCurled = false;
-                    OnReelRelease(new InputAction.CallbackContext());
+                    rIsExtended = false;
                 }
             }
             else
             {
-                if (rCurlAmount > 0.65)
+                if (rExtensionAmount > 0.85)
                 {
-                    rIsCurled = true;
-                    
+                    rIsExtended = true;
                     OnStart(new InputAction.CallbackContext());
                     OnReel(new InputAction.CallbackContext());
                     OnConfirm(new InputAction.CallbackContext());
                 }
             }
-            
-            
+
+
             Vector3 lShoulderToElbow = (lElbow.transform.position - lShoulder.transform.position).normalized;
             Vector3 lElbowToWrist = (lWrist.transform.position - lElbow.transform.position).normalized;
-            float lCurlAmount = -Vector3.Dot(lShoulderToElbow, lElbowToWrist);
-            
-            if (lIsCurled)
+            float lExtensionAmount = Vector3.Dot(lShoulderToElbow, lElbowToWrist);
+
+            if (lIsExtended)
             {
-                if (lCurlAmount < -0.4)
+                if (lExtensionAmount < 0.4)
                 {
-                    lIsCurled = false;
-                    OnReelRelease(new InputAction.CallbackContext());
+                    lIsExtended = false;
                 }
             }
             else
             {
-                if (lCurlAmount > 0.65)
+                if (lExtensionAmount > 0.85)
                 {
-                    lIsCurled = true;
-                    
+                    lIsExtended = true;
                     OnStart(new InputAction.CallbackContext());
                     OnReel(new InputAction.CallbackContext());
                     OnConfirm(new InputAction.CallbackContext());

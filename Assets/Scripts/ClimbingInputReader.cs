@@ -160,14 +160,14 @@ public class ClimbingInputReader : MonoBehaviour
     private GameObject rElbow;
     private GameObject rWrist;
 
-    private bool rIsCurled = false;
+    private bool rIsExtended = false;
 
 
     private GameObject lShoulder;
     private GameObject lElbow;
     private GameObject lWrist;
 
-    private bool lIsCurled = false;
+    private bool lIsExtended = false;
     
     
     private GameObject rHip;
@@ -182,6 +182,15 @@ public class ClimbingInputReader : MonoBehaviour
 
     private bool isRaisingLKnee = false;
 
+    private int rArmSweepStep = 0;
+    private int lArmSweepStep = 0;
+
+    private bool rLegBackBent = false;
+    private bool lLegBackBent = false;
+
+    private bool rSideArmRaised = false;
+    private bool lSideArmRaised = false;
+    
     // Captury implementation
     private void Update()
     {
@@ -218,7 +227,8 @@ public class ClimbingInputReader : MonoBehaviour
                 if (!isRaisingRKnee)
                 {
                     isRaisingRKnee = true;
-                    OnLedgeStartedManual(1);
+                    OnLedgeStartedManual(0);
+                    OnLedgeCanceled(new InputAction.CallbackContext());
                 }
             }
             else
@@ -226,7 +236,6 @@ public class ClimbingInputReader : MonoBehaviour
                 if (isRaisingRKnee)
                 {
                     isRaisingRKnee = false;
-                    OnLedgeCanceled(new InputAction.CallbackContext());
                 }
             }
             
@@ -238,7 +247,8 @@ public class ClimbingInputReader : MonoBehaviour
                 if (!isRaisingLKnee)
                 {
                     isRaisingLKnee = true;
-                    OnLedgeStartedManual(2);
+                    OnLedgeStartedManual(0);
+                    OnLedgeCanceled(new InputAction.CallbackContext());
                 }
             }
             else
@@ -246,55 +256,210 @@ public class ClimbingInputReader : MonoBehaviour
                 if (isRaisingLKnee)
                 {
                     isRaisingLKnee = false;
-                    OnLedgeCanceled(new InputAction.CallbackContext());
                 }
             }
             
-            ////// CURL CHECKING //////
+            ////// ELBOW EXT. CHECKING //////
 
             Vector3 rShoulderToElbow = (rElbow.transform.position - rShoulder.transform.position).normalized;
             Vector3 rElbowToWrist = (rWrist.transform.position - rElbow.transform.position).normalized;
-            float rCurlAmount = -Vector3.Dot(rShoulderToElbow, rElbowToWrist);
-
-            if (rIsCurled)
+            float rExtensionAmount = Vector3.Dot(rShoulderToElbow, rElbowToWrist);
+            
+            
+            if (rIsExtended)
             {
-                if (rCurlAmount < -0.4)
+                if (rExtensionAmount < 0.4)
                 {
-                    rIsCurled = false;
-                    OnLedgeCanceled(new InputAction.CallbackContext());
+                    rIsExtended = false;
                 }
             }
             else
             {
-                if (rCurlAmount > 0.65)
+                if (rExtensionAmount > 0.85)
                 {
-                    rIsCurled = true;
-                
+                    rIsExtended = true;
                     OnStart(new InputAction.CallbackContext());
-                    OnLedgeStartedManual(0);
+                    OnLedgeStartedManual(1);
+                    OnLedgeCanceled(new InputAction.CallbackContext());
                 }
             }
 
 
             Vector3 lShoulderToElbow = (lElbow.transform.position - lShoulder.transform.position).normalized;
             Vector3 lElbowToWrist = (lWrist.transform.position - lElbow.transform.position).normalized;
-            float lCurlAmount = -Vector3.Dot(lShoulderToElbow, lElbowToWrist);
+            float lExtensionAmount = Vector3.Dot(lShoulderToElbow, lElbowToWrist);
 
-            if (lIsCurled)
+            if (lIsExtended)
             {
-                if (lCurlAmount < -0.4)
+                if (lExtensionAmount < 0.4)
                 {
-                    lIsCurled = false;
+                    lIsExtended = false;
                 }
             }
             else
             {
-                if (lCurlAmount > 0.65)
+                if (lExtensionAmount > 0.85)
                 {
-                    lIsCurled = true;
-
+                    lIsExtended = true;
                     OnStart(new InputAction.CallbackContext());
-                    OnLedgeStarted(new InputAction.CallbackContext());
+                    OnLedgeStartedManual(1);
+                    OnLedgeCanceled(new InputAction.CallbackContext());
+                }
+            }
+            
+            
+            // ////// ARM SWEEP CHECKING //////
+            //
+            // Vector3 rArmDir = (rWrist.transform.position - rShoulder.transform.position).normalized;
+            // switch (rArmSweepStep)
+            // {
+            //     case 0:
+            //         if (Vector3.Dot(rArmDir, Vector3.forward) > 0.75f)
+            //         {
+            //             rArmSweepStep++;
+            //         }
+            //         break;
+            //     case 1:
+            //         if (Vector3.Dot(rArmDir, Vector3.right) > 0.75f)
+            //         {
+            //             rArmSweepStep++;
+            //         }
+            //         break;
+            //     case 2:
+            //         if (Vector3.Dot(rArmDir, Vector3.down) > 0.8f)
+            //         {
+            //             rArmSweepStep = 0;
+            //             OnLedgeStartedManual(2);
+            //             OnLedgeCanceled(new InputAction.CallbackContext());
+            //         }
+            //         break;
+            //     default:
+            //         Debug.Log("This code should be unreachable. If you see this, something is very wrong!");
+            //         break;
+            // }
+            //
+            //
+            // Vector3 lArmDir = (lWrist.transform.position - lShoulder.transform.position).normalized;
+            // switch (lArmSweepStep)
+            // {
+            //     case 0:
+            //         if (Vector3.Dot(lArmDir, Vector3.forward) > 0.75f)
+            //         {
+            //             lArmSweepStep++;
+            //         }
+            //         break;
+            //     case 1:
+            //         if (Vector3.Dot(lArmDir, Vector3.left) > 0.75f)
+            //         {
+            //             lArmSweepStep++;
+            //         }
+            //         break;
+            //     case 2:
+            //         if (Vector3.Dot(lArmDir, Vector3.down) > 0.8f)
+            //         {
+            //             lArmSweepStep = 0;
+            //             OnLedgeStartedManual(2);
+            //             OnLedgeCanceled(new InputAction.CallbackContext());
+            //         }
+            //         break;
+            //     default:
+            //         Debug.Log("This code should be unreachable. If you see this, something is very wrong!");
+            //         break;
+            // }
+            
+            
+            ////// LEG STANCE CHECKING //////
+            
+            Vector3 rHipToKneeDir = (rKnee.transform.position - rHip.transform.position).normalized;
+            Vector3 rKneeToFootDir = (rFoot.transform.position - rKnee.transform.position).normalized;
+            if (Vector3.Dot(rHipToKneeDir, Vector3.down) > 0.8f)
+            {
+                if (!rLegBackBent)
+                {
+                    if (Vector3.Dot(rKneeToFootDir, Vector3.down) < 0.7f && rKnee.transform.position.z > rFoot.transform.position.z)
+                    {
+                        rLegBackBent = true;
+                        Debug.Log("Right");
+                        OnLedgeStartedManual(2);
+                        OnLedgeCanceled(new InputAction.CallbackContext());
+                    }
+                }
+                else
+                {
+                    if (Vector3.Dot(rKneeToFootDir, Vector3.down) > 0.8f)
+                    {
+                        rLegBackBent = false;
+                    }
+                }
+            }
+            
+            
+            Vector3 lHipToKneeDir = (lKnee.transform.position - lHip.transform.position).normalized;
+            Vector3 lKneeToFootDir = (lFoot.transform.position - lKnee.transform.position).normalized;
+            if (Vector3.Dot(lHipToKneeDir, Vector3.down) > 0.8f)
+            {
+                if (!lLegBackBent)
+                {
+                    if (Vector3.Dot(lKneeToFootDir, Vector3.down) < 0.7f && lKnee.transform.position.z > lFoot.transform.position.z)
+                    {
+                        lLegBackBent = true;
+                        Debug.Log("Left");
+                        OnLedgeStartedManual(2);
+                        OnLedgeCanceled(new InputAction.CallbackContext());
+                    }
+                }
+                else
+                {
+                    if (Vector3.Dot(lKneeToFootDir, Vector3.down) > 0.8f)
+                    {
+                        lLegBackBent = false;
+                    }
+                }
+            }
+            
+            
+            ////// SIDE ARM RAISES //////
+            
+            Vector3 rShoulderToWristDir = (rWrist.transform.position - rShoulder.transform.position).normalized;
+            if (Mathf.Abs(rShoulderToWristDir.z) < 0.4f)
+            {
+                if (!rSideArmRaised)
+                {
+                    if (rShoulderToWristDir.y > -0.3f)
+                    {
+                        rSideArmRaised = true;
+                        OnLedgeStartedManual(3);
+                        OnLedgeCanceled(new InputAction.CallbackContext());
+                    }
+                }
+                else
+                {
+                    if (rShoulderToWristDir.y < -0.6f)
+                    {
+                        rSideArmRaised = false;
+                    }
+                }
+            }
+            
+            
+            Vector3 lShoulderToWristDir = (lWrist.transform.position - lShoulder.transform.position).normalized;
+            if (Mathf.Abs(lShoulderToWristDir.z) < 0.4f)
+            {
+                if (!lSideArmRaised)
+                {
+                    if (lShoulderToWristDir.y > -0.3f)
+                    {
+                        lSideArmRaised = true;
+                        OnLedgeStartedManual(3);
+                        OnLedgeCanceled(new InputAction.CallbackContext());
+                    }
+                }
+                else
+                {
+                    if (lShoulderToWristDir.y < -0.6f)
+                    {
+                        lSideArmRaised = false;
+                    }
                 }
             }
         }
