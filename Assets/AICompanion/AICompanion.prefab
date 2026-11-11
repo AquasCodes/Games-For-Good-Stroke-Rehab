@@ -229,7 +229,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AvatarMemory
   updateEveryExchanges: 3
-  fileLabel: 
+  fileLabel: highland_companion
 --- !u!114 &8370262437771681099
 MonoBehaviour:
   m_ObjectHideFlags: 0
