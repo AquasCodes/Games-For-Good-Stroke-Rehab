@@ -79,22 +79,8 @@ LODGroup:
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
-  - screenRelativeHeight: 0
+  - screenRelativeHeight: 0.999
     fadeTransitionWidth: 0
-    renderers:
-    - renderer: {fileID: 1936056502117395805}
-  - screenRelativeHeight: 0
-    fadeTransitionWidth: 0
-    renderers:
-    - renderer: {fileID: 1936056502117395805}
-  - screenRelativeHeight: 0
-    fadeTransitionWidth: 0
-    renderers:
-    - renderer: {fileID: 1936056502117395805}
+    renderers: []
   m_Enabled: 1
   m_GlobalIlluminationLOD: 0
---- !u!23 &1936056502117395805 stripped
-MeshRenderer:
-  m_CorrespondingSourceObject: {fileID: -7511558181221131132, guid: 0525cb067b6b56b4e8e69246042f60e7, type: 3}
-  m_PrefabInstance: {fileID: 945708094525567449}
-  m_PrefabAsset: {fileID: 0}
