@@ -268,7 +268,7 @@ public class ClimbingInputReader : MonoBehaviour
             
             if (rIsExtended)
             {
-                if (rExtensionAmount < 0.4)
+                if (rExtensionAmount < 0.6)
                 {
                     rIsExtended = false;
                 }
@@ -291,7 +291,7 @@ public class ClimbingInputReader : MonoBehaviour
 
             if (lIsExtended)
             {
-                if (lExtensionAmount < 0.4)
+                if (lExtensionAmount < 0.6)
                 {
                     lIsExtended = false;
                 }

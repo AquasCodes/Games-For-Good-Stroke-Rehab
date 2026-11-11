@@ -261,7 +261,7 @@ public class FishingInputReader : MonoBehaviour
 
             if (rIsExtended)
             {
-                if (rExtensionAmount < 0.4)
+                if (rExtensionAmount < 0.6)
                 {
                     rIsExtended = false;
                 }
@@ -273,6 +273,7 @@ public class FishingInputReader : MonoBehaviour
                     rIsExtended = true;
                     OnStart(new InputAction.CallbackContext());
                     OnReel(new InputAction.CallbackContext());
+                    OnReelRelease(new InputAction.CallbackContext());
                     OnConfirm(new InputAction.CallbackContext());
                 }
             }
@@ -284,7 +285,7 @@ public class FishingInputReader : MonoBehaviour
 
             if (lIsExtended)
             {
-                if (lExtensionAmount < 0.4)
+                if (lExtensionAmount < 0.6)
                 {
                     lIsExtended = false;
                 }
@@ -296,6 +297,7 @@ public class FishingInputReader : MonoBehaviour
                     lIsExtended = true;
                     OnStart(new InputAction.CallbackContext());
                     OnReel(new InputAction.CallbackContext());
+                    OnReelRelease(new InputAction.CallbackContext());
                     OnConfirm(new InputAction.CallbackContext());
                 }
             }
