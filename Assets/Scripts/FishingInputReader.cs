@@ -173,12 +173,15 @@ public class FishingInputReader : MonoBehaviour
     private GameObject rKnee;
 
     private bool isRaisingRKnee = false;
-
-    private int rLegRollStep = 0;
     
     private GameObject lHip;
     private GameObject lFoot;
+    private GameObject lKnee;
 
+    private bool isRaisingLKnee = false;
+    
+    
+    private int rLegRollStep = 0;
     private int lLegRollStep = 0;
     
     // Captury implementation
@@ -204,8 +207,11 @@ public class FishingInputReader : MonoBehaviour
                 
                 lHip = UserBodyInterface.GetLimb("LeftUpLeg");
                 lFoot = UserBodyInterface.GetLimb("LeftFoot");
+                lKnee = UserBodyInterface.GetLimb("LeftLeg");
             }
 
+            ////// KNEE RAISE CHECKING //////
+            
             Vector3 rLegRaiseDir = (rKnee.transform.position - rHip.transform.position).normalized;
             float rLegDownDot = Vector3.Dot(rLegRaiseDir, Vector3.down);
 
@@ -222,6 +228,26 @@ public class FishingInputReader : MonoBehaviour
                 if (isRaisingRKnee)
                 {
                     isRaisingRKnee = false;
+                    OnCastRelease(new InputAction.CallbackContext());
+                }
+            }
+            
+            Vector3 lLegRaiseDir = (lKnee.transform.position - lHip.transform.position).normalized;
+            float lLegDownDot = Vector3.Dot(lLegRaiseDir, Vector3.down);
+
+            if (lLegDownDot < 0.75f && lKnee.transform.position.z > lHip.transform.position.z)
+            {
+                if (!isRaisingLKnee)
+                {
+                    isRaisingLKnee = true;
+                    OnCast(new InputAction.CallbackContext());
+                }
+            }
+            else
+            {
+                if (isRaisingLKnee)
+                {
+                    isRaisingLKnee = false;
                     OnCastRelease(new InputAction.CallbackContext());
                 }
             }
