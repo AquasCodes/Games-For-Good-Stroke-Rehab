@@ -167,6 +167,21 @@ public class ClimbingMinigame : MonoBehaviour
     [Tooltip("Seconds the player stays on the final ledge before gliding up to the preview look target (the top position).")]
     [SerializeField] private float summitHoldDelay = 1f;
 
+    [Header("Next Ledge Camera Aim")]
+    [Tooltip("While climbing, turn the player's view toward the next ledge after each grab so the route ahead stays in view.")]
+    [SerializeField] private bool aimCameraAtNextLedge = true;
+
+    [Tooltip("Only auto-aim in Captury mode, where the camera's vertical look is locked. " +
+             "Mouse & Keyboard keeps manual look control.")]
+    [SerializeField] private bool aimOnlyInCapturyMode = true;
+
+    [Tooltip("How quickly the view turns toward the next ledge (higher = snappier).")]
+    [SerializeField, Min(0.01f)] private float aimTurnSpeed = 4f;
+
+    [Tooltip("Maximum upward angle (degrees) used when aiming at a ledge, so a nearly overhead " +
+             "ledge does not flip the view. MouseLook's own pitch limit is 80.")]
+    [SerializeField, Range(1f, 89f)] private float aimMaxPitch = 79f;
+
     private float lastCountedInputTime = -999f;     // time of the last counted lane press
     private Coroutine previewRoutine;               // running RoutePreview coroutine, if any
     private Quaternion previewRestoreRotation;      // camera rotation to restore after the preview
@@ -177,6 +192,12 @@ public class ClimbingMinigame : MonoBehaviour
     private Coroutine summitRoutine;                // running SummitSequence coroutine, if any
     private bool summitActive;                      // blocks lane input during the summit ending
     private bool summitAwaitingInput;               // waiting for the final input that triggers the summit climb
+    private bool climbAimActive;                    // auto-aim toward the next ledge is running
+    private Transform climbAimTarget;               // ledge (or summit point) the camera is turning toward
+    private Transform climbAimCamera;               // cached first-person camera used for the aim
+    private Vector3 climbAimRollRef = Vector3.forward; // frozen horizon reference for vertical aims
+    private Quaternion climbAimRotation;            // persisted aim pose (MouseLook resets the camera each Update)
+    private bool climbAimRotationValid;             // the persisted aim pose has been initialized
 
     [Header("UI")]
     // Canvas showing the status text (auto-built if empty)
@@ -412,6 +433,10 @@ public class ClimbingMinigame : MonoBehaviour
             EnablePlayerLook();
             state = State.Playing;
             routeStartTime = Time.unscaledTime;
+            // Show the first ledge ahead so the climb has a readable starting point
+            BeginClimbAim(spawnedLedges != null && spawnedLedges.Count > 0 && spawnedLedges[0] != null
+                ? spawnedLedges[0].transform
+                : null);
             ShowText($"Climb! Press lane key [1][2][3][4] to grab the ledge. (Next: lane {laneOrder[0] + 1})");
         }
     }
@@ -431,7 +456,7 @@ public class ClimbingMinigame : MonoBehaviour
     /// a FIXED horizontal roll reference (captured once at lock time) keeps
     /// those aims smooth instead.
     /// </summary>
-    private static Quaternion StableLookRotation(Vector3 toTarget, Vector3 rollRef)
+    private static Quaternion StableLookRotation(Vector3 toTarget, Vector3 rollRef, float maxPitch = 79f)
     {
         Vector3 flat = toTarget;
         flat.y = 0f;
@@ -441,12 +466,98 @@ public class ClimbingMinigame : MonoBehaviour
 
         // Clamp the aim pitch to MouseLook's range (its Update clamps at +/-80):
         // a scripted aim beyond that would snap when look control hands back.
+        float limit = Mathf.Clamp(maxPitch, 1f, 89f);
         Vector3 euler = aim.eulerAngles;
         float pitch = euler.x > 180f ? euler.x - 360f : euler.x;
-        if (pitch > 79f) aim = Quaternion.Euler(79f, euler.y, 0f);
-        else if (pitch < -79f) aim = Quaternion.Euler(-79f, euler.y, 0f);
+        if (pitch > limit) aim = Quaternion.Euler(limit, euler.y, 0f);
+        else if (pitch < -limit) aim = Quaternion.Euler(-limit, euler.y, 0f);
 
         return aim;
+    }
+
+    /// <summary>
+    /// Starts (or retargets) the automatic view toward the next ledge. The camera
+    /// is aimed from LateUpdate, after MouseLook applies its own rotation, so this
+    /// also works while Captury mode locks the vertical look. No-op when disabled,
+    /// when there is no target, or in mouse mode while Aim Only In Captury Mode is on.
+    /// </summary>
+    private void BeginClimbAim(Transform target)
+    {
+        if (!aimCameraAtNextLedge || target == null)
+        {
+            climbAimActive = false;
+            climbAimRotationValid = false;
+            return;
+        }
+
+        PlayerController player = PlayerController.Instance;
+        if (player == null
+            || (aimOnlyInCapturyMode && player.inputMode != PlayerController.InputModes.Captury))
+        {
+            climbAimActive = false;
+            climbAimRotationValid = false;
+            return;
+        }
+
+        climbAimTarget = target;
+        climbAimActive = true;
+
+        // Freeze a horizon reference when the aim starts so the view does not roll
+        // while the body (and therefore the camera's parent) turns.
+        Transform cam = ResolveClimbCamera();
+        Vector3 forward = cam != null ? cam.forward : player.transform.forward;
+        forward.y = 0f;
+        climbAimRollRef = forward.sqrMagnitude > 0.0001f ? forward.normalized : Vector3.forward;
+
+        // Seed the persisted pose once; later retargets continue from the current aim.
+        if (!climbAimRotationValid)
+        {
+            climbAimRotation = cam != null ? cam.rotation : player.transform.rotation;
+            climbAimRotationValid = true;
+        }
+    }
+
+    /// <summary>
+    /// Applies the current climb view aim. Runs from LateUpdate so it wins over
+    /// MouseLook.Update, which would otherwise reset the camera each frame.
+    /// </summary>
+    private void UpdateClimbAim(PlayerController player)
+    {
+        if (!climbAimActive || climbAimTarget == null || summitActive) return;
+        if (aimOnlyInCapturyMode && player.inputMode != PlayerController.InputModes.Captury) return;
+
+        Transform cam = ResolveClimbCamera();
+        if (cam == null) return;
+
+        Vector3 toTarget = climbAimTarget.position - cam.position;
+        if (toTarget.sqrMagnitude < 0.0001f) return;
+
+        Quaternion desired = StableLookRotation(toTarget, climbAimRollRef, aimMaxPitch);
+        float t = 1f - Mathf.Exp(-aimTurnSpeed * Time.deltaTime);
+
+        // Carry our own pose forward: MouseLook.Update resets the camera's local
+        // rotation each frame, so Slerping from cam.rotation would restart from the
+        // pre-aim view every frame (the "snap back" flicker).
+        if (!climbAimRotationValid)
+        {
+            climbAimRotation = cam.rotation;
+            climbAimRotationValid = true;
+        }
+        climbAimRotation = Quaternion.Slerp(climbAimRotation, desired, t);
+        cam.rotation = climbAimRotation;
+    }
+
+    /// <summary>Resolves and caches the first-person camera (MouseLook's transform, like RoutePreview).</summary>
+    private Transform ResolveClimbCamera()
+    {
+        if (climbAimCamera != null) return climbAimCamera;
+
+        PlayerController player = PlayerController.Instance;
+        MouseLook look = player != null ? player.GetComponentInChildren<MouseLook>() : null;
+        climbAimCamera = look != null ? look.transform
+                       : Camera.main != null ? Camera.main.transform
+                       : player != null ? player.transform : null;
+        return climbAimCamera;
     }
 
     /// <summary>
@@ -475,6 +586,19 @@ public class ClimbingMinigame : MonoBehaviour
         {
             GrabLedge(currentLedge);
             currentLedge++;
+
+            // Look ahead to the ledge the player must take next (the summit point
+            // after the final grab) so the route stays readable while climbing.
+            Transform nextLookTarget = null;
+            if (currentLedge < spawnedLedges.Count && spawnedLedges[currentLedge] != null)
+            {
+                nextLookTarget = spawnedLedges[currentLedge].transform;
+            }
+            else if (previewLookTarget != null)
+            {
+                nextLookTarget = previewLookTarget;
+            }
+            BeginClimbAim(nextLookTarget);
 
             if (currentLedge >= spawnedLedges.Count)
             {
@@ -848,13 +972,22 @@ public class ClimbingMinigame : MonoBehaviour
     /// </summary>
     private void LateUpdate()
     {
-        if (state != State.Playing || currentHoldLedge == null || inTransit) return;
+        if (state != State.Playing) return;
 
         PlayerController player = PlayerController.Instance;
         if (player == null) return;
 
-        player.transform.position = GetHoldPosition(currentHoldLedge);
-        SnapHandsToLedge(currentHoldLedge);
+        // Keep the player attached to the current hold ledge (skipped while gliding,
+        // and while the summit ending has released the hold).
+        if (currentHoldLedge != null && !inTransit)
+        {
+            player.transform.position = GetHoldPosition(currentHoldLedge);
+            SnapHandsToLedge(currentHoldLedge);
+        }
+
+        // Runs after MouseLook.Update, so the scripted view still wins in Captury
+        // mode where the vertical look is locked.
+        UpdateClimbAim(player);
     }
 
     /// <summary>Route-space rotation of a ledge: its own rotation minus the ledge rotation offset.</summary>
@@ -974,6 +1107,11 @@ public class ClimbingMinigame : MonoBehaviour
             moveRoutine = null;
         }
         inTransit = false;
+
+        // Stop the next-ledge aim when the session ends
+        climbAimActive = false;
+        climbAimTarget = null;
+        climbAimRotationValid = false;
 
         // Hands are only visible while the player is hanging on a route
         SetHandsVisible(false);

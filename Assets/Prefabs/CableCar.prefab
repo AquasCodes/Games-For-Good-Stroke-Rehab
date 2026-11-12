@@ -2018,6 +2018,7 @@ GameObject:
   m_Component:
   - component: {fileID: 734842525313595495}
   - component: {fileID: 6656041651477623047}
+  - component: {fileID: 6656041651477623048}
   m_Layer: 0
   m_Name: ArrivalWalk
   m_TagString: Untagged
@@ -2061,6 +2062,24 @@ MonoBehaviour:
   gravity: -9.81
   playOnStart: 1
   restoreControlOnArrival: 1
+  waitForGetUp: 1
+  getUpPrompt: {fileID: 0}
+  getUpPromptMessage: Press Space to get up
+--- !u!114 &6656041651477623048
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3983865906444894795}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 902780bd-95ae-4b4a-951c-e2ded4fb5fad, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ArrivalWalkInputReader
+  inputActions: {fileID: -944628639613478452, guid: 58d4c33d-edc3-4cd6-951a-f29a3e03188f, type: 3}
+  arrivalWalk: {fileID: 6656041651477623047}
+  logActions: 0
 --- !u!1 &4363461126173271069
 GameObject:
   m_ObjectHideFlags: 0

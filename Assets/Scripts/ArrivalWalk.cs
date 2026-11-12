@@ -1,8 +1,12 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 /// <summary>
-/// Small arrival "cutscene": walks the player from wherever the SpawnPoint put
+/// Small arrival "cutscene": holds the player in the cable car until a Get Up
+/// input is received (Space via ArrivalWalkInputReader, or ArrivalWalk.GetUp()
+/// from a captury gesture), then walks them from wherever the SpawnPoint put
 /// them to an end marker (e.g., the dock trigger), with player input disabled,
 /// then hands control back. Place it under the cable car (or any scene object);
 /// it finds the player automatically.
@@ -39,17 +43,45 @@ public class ArrivalWalk : MonoBehaviour
     [Tooltip("Hand control back to the player when the walk finishes.")]
     [SerializeField] private bool restoreControlOnArrival = true;
 
+    [Header("Get Up (Cutscene Start)")]
+    [Tooltip("Wait for the Get Up input ([Space] via ArrivalWalkInputReader) before the scripted walk begins. " +
+             "Captury gestures can call ArrivalWalk.GetUp() instead.")]
+    [SerializeField] private bool waitForGetUp = true;
+
+    [Tooltip("Optional prompt panel shown while waiting for Get Up. Left empty, a simple screen-space prompt is built at runtime.")]
+    [SerializeField] private GameObject getUpPrompt;
+
+    [Tooltip("Message shown by the auto-built Get Up prompt when no panel is assigned.")]
+    [SerializeField] private string getUpPromptMessage = "Press Space to get up";
+
+    [Header("Seated Camera")]
+    [Tooltip("Lower the first-person camera while waiting to get up so the player looks seated.")]
+    [SerializeField] private bool lowerCameraWhileSeated = true;
+
+    [Tooltip("How far down (in camera-local units) to lower the camera while seated.")]
+    [SerializeField, Min(0f)] private float seatedCameraDrop = 0.35f;
+
+    [Tooltip("Seconds to lower the camera into the seated pose and raise it again on get up.")]
+    [SerializeField, Min(0f)] private float seatedCameraMoveTime = 0.3f;
+
     private CharacterController controller;
     private PlayerController playerController;
     private MouseLook mouseLook;
+    private Transform cameraTransform;
+    private Vector3 standingCameraLocalPosition;
+    private bool standingCameraPoseCaptured;
     private Rigidbody body;
     private bool bodyWasKinematic;
     private bool bodyUsedGravity;
     private bool bodyFrozen;
     private float verticalVelocity;
     private Coroutine walkRoutine;
+    private bool waitingForGetUp;
+    private bool getUpRequested;
+    private GameObject autoGetUpPrompt;
 
-    public bool IsWalking => walkRoutine != null;
+    public bool IsWalking => walkRoutine != null && !waitingForGetUp;
+    public bool IsWaitingForGetUp => waitingForGetUp;
 
     private void Awake()
     {
@@ -70,7 +102,21 @@ public class ArrivalWalk : MonoBehaviour
     public void Play()
     {
         if (walkRoutine != null) StopCoroutine(walkRoutine);
+        waitingForGetUp = false;
+        getUpRequested = false;
+        HideGetUpPrompt();
+        RestoreCameraInstant();
         walkRoutine = StartCoroutine(WalkRoutine());
+    }
+
+    /// <summary>
+    /// Stands the player up so the scripted walk can begin. Called by
+    /// ArrivalWalkInputReader ([Space]) and available for captury gestures.
+    /// </summary>
+    public void GetUp()
+    {
+        getUpRequested = true;
+        waitingForGetUp = false;
     }
 
     private void ResolveReferences()
@@ -98,6 +144,20 @@ public class ArrivalWalk : MonoBehaviour
         if (playerController == null) playerController = player.GetComponent<PlayerController>();
         if (controller == null) controller = player.GetComponent<CharacterController>();
         if (mouseLook == null) mouseLook = player.GetComponentInChildren<MouseLook>();
+        if (cameraTransform == null)
+        {
+            cameraTransform = mouseLook != null ? mouseLook.transform : null;
+            if (cameraTransform == null)
+            {
+                Camera cam = player.GetComponentInChildren<Camera>();
+                if (cam != null) cameraTransform = cam.transform;
+            }
+        }
+        if (cameraTransform != null && !standingCameraPoseCaptured)
+        {
+            standingCameraLocalPosition = cameraTransform.localPosition;
+            standingCameraPoseCaptured = true;
+        }
         if (body == null) body = player.GetComponent<Rigidbody>();
 
         // Prefab-friendly fallback: find the consistently named end marker.
@@ -131,6 +191,53 @@ public class ArrivalWalk : MonoBehaviour
         bodyFrozen = false;
     }
 
+    /// <summary>Lowers the first-person camera into the seated pose.</summary>
+    private IEnumerator LowerCameraForSeat()
+    {
+        if (!lowerCameraWhileSeated || cameraTransform == null || !standingCameraPoseCaptured) yield break;
+
+        Vector3 seated = standingCameraLocalPosition;
+        seated.y -= seatedCameraDrop;
+        yield return MoveCameraLocalPosition(seated, seatedCameraMoveTime);
+    }
+
+    /// <summary>Raises the camera back to the standing pose after get up.</summary>
+    private IEnumerator RestoreCameraAfterStand()
+    {
+        if (cameraTransform == null || !standingCameraPoseCaptured) yield break;
+        yield return MoveCameraLocalPosition(standingCameraLocalPosition, seatedCameraMoveTime);
+    }
+
+    /// <summary>Restores the standing camera pose immediately (used on abort or replay).</summary>
+    private void RestoreCameraInstant()
+    {
+        if (cameraTransform == null || !standingCameraPoseCaptured) return;
+        cameraTransform.localPosition = standingCameraLocalPosition;
+    }
+
+    /// <summary>Smoothly moves the camera's local position to a target pose.</summary>
+    private IEnumerator MoveCameraLocalPosition(Vector3 target, float duration)
+    {
+        if (cameraTransform == null) yield break;
+
+        Vector3 from = cameraTransform.localPosition;
+        if (duration <= 0f)
+        {
+            cameraTransform.localPosition = target;
+            yield break;
+        }
+
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / duration));
+            cameraTransform.localPosition = Vector3.LerpUnclamped(from, target, t);
+            yield return null;
+        }
+        cameraTransform.localPosition = target;
+    }
+
     private IEnumerator WalkRoutine()
     {
         ResolveReferences();
@@ -149,7 +256,7 @@ public class ArrivalWalk : MonoBehaviour
         }
 
         // Freeze physics and ignore input, but keep PlayerController running so
-        // its gravity/grounding still applies during the delay.
+        // its gravity/grounding still applies while SpawnPoint positions the player.
         FreezeBody();
         if (playerController != null) playerController.InputEnabled = false;
 
@@ -164,6 +271,35 @@ public class ArrivalWalk : MonoBehaviour
             walkRoutine = null;
             yield break;
         }
+
+        // Stay seated until the player gets up (keyboard, UI, or captury gesture).
+        if (waitForGetUp)
+        {
+            waitingForGetUp = true;
+            ShowGetUpPrompt();
+
+            // Hold them in the seat: no gravity/movement while waiting.
+            if (playerController != null) playerController.enabled = false;
+
+            // Settle into the lower, seated camera pose.
+            yield return LowerCameraForSeat();
+
+            while (waitingForGetUp && !getUpRequested)
+            {
+                // Safety net for when ArrivalWalkInputReader/its input asset is not
+                // present yet (e.g., a scene using an older prefab instance).
+                Keyboard keyboard = Keyboard.current;
+                if (keyboard != null && keyboard.spaceKey.wasPressedThisFrame) GetUp();
+                yield return null;
+            }
+
+            waitingForGetUp = false;
+            HideGetUpPrompt();
+
+            // Stand back up before the walk begins.
+            yield return RestoreCameraAfterStand();
+        }
+        getUpRequested = false;
 
         if (mouseLook != null) mouseLook.enabled = false;
 
@@ -212,6 +348,7 @@ public class ArrivalWalk : MonoBehaviour
     {
         if (!force && !restoreControlOnArrival) return;
 
+        RestoreCameraInstant();
         RestoreBody();
 
         if (playerController != null)
@@ -221,6 +358,60 @@ public class ArrivalWalk : MonoBehaviour
             playerController.ResetVerticalVelocity();
         }
         if (mouseLook != null) mouseLook.enabled = true;
+    }
+
+    /// <summary>Shows the assigned prompt panel, or builds a simple runtime one when none is assigned.</summary>
+    private void ShowGetUpPrompt()
+    {
+        GameObject prompt = getUpPrompt;
+        if (prompt == null)
+        {
+            BuildDefaultGetUpPrompt();
+            prompt = autoGetUpPrompt;
+        }
+        if (prompt != null) prompt.SetActive(true);
+    }
+
+    /// <summary>Hides both the assigned and the auto-built prompt.</summary>
+    private void HideGetUpPrompt()
+    {
+        if (getUpPrompt != null) getUpPrompt.SetActive(false);
+        if (autoGetUpPrompt != null) autoGetUpPrompt.SetActive(false);
+    }
+
+    /// <summary>Builds the fallback "get up" prompt while the player is seated in the cable car.</summary>
+    private void BuildDefaultGetUpPrompt()
+    {
+        if (autoGetUpPrompt != null) return;
+
+        GameObject canvasGo = new GameObject("ArrivalGetUpPromptUI");
+        Canvas canvas = canvasGo.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 100;
+        canvasGo.AddComponent<CanvasScaler>();
+        canvasGo.AddComponent<GraphicRaycaster>();
+
+        GameObject textGo = new GameObject("PromptText");
+        textGo.transform.SetParent(canvasGo.transform, false);
+        Text text = textGo.AddComponent<Text>();
+        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        text.fontSize = 30;
+        text.alignment = TextAnchor.MiddleCenter;
+        text.color = Color.white;
+        text.text = getUpPromptMessage;
+
+        Outline outline = textGo.AddComponent<Outline>();
+        outline.effectColor = Color.black;
+
+        RectTransform rt = text.rectTransform;
+        rt.anchorMin = new Vector2(0.5f, 0.18f);
+        rt.anchorMax = new Vector2(0.5f, 0.18f);
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.sizeDelta = new Vector2(900f, 60f);
+        rt.anchoredPosition = Vector2.zero;
+
+        autoGetUpPrompt = canvasGo;
+        canvasGo.SetActive(false);
     }
 
     private void OnDrawGizmosSelected()
