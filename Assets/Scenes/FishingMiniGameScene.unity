@@ -11408,7 +11408,7 @@ MonoBehaviour:
   debugCasting: 0
   bobberFlightFallback: 3
   reelMinInterval: 0.25
-  biteIdleBreakOff: 3
+  biteIdleBreakOff: 15
   reelBackDuration: 0.6
   caughtArrivalFallback: 8
   biteMinWait: 5
