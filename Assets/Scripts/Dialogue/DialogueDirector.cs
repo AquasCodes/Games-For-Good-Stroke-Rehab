@@ -145,7 +145,7 @@ public class DialogueDirector : MonoBehaviour
             }
             else
             {
-                if (announcer == null) announcer = FindFirstObjectByType<OverheadAnnouncer>();
+                if (announcer == null) announcer = FindAnyObjectByType<OverheadAnnouncer>();
                 if (announcer == null)
                     Log("Skipping Announcer line " + (i + 1) + ": no OverheadAnnouncer in this scene.");
                 else

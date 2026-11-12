@@ -35,24 +35,24 @@ public class FishingMotionPopup : MonoBehaviour
     private Coroutine prepareRoutine;      // running Prepare-then-Play coroutine, if any
     [Header("Debug")]
     [Tooltip("Prints popup show/prepare/play/error steps to the Console.")]
-    [SerializeField] private bool logPopups = true;
+    [SerializeField] private bool logPopups = false;
 
     private void Awake()
     {
         EnsureBuilt();
         if (videoPlayer != null)
         {
-        videoPlayer.errorReceived += (source, message) => Debug.LogWarning($"[FishingMotionPopup] Video error: {message}");
-        videoPlayer.prepareCompleted += (source) => Debug.Log("[FishingMotionPopup] Clip prepared");
-        videoPlayer.started += (source) => Debug.Log("[FishingMotionPopup] Clip playing");
-        // When the one-shot bite clip ends, the fight continues with the reel loop.
-        videoPlayer.loopPointReached += (source) =>
-        {
-            if (playingClip == biteMotion && biteMotion != null)
+            videoPlayer.errorReceived += (source, message) => Debug.LogWarning($"[FishingMotionPopup] Video error: {message}");
+            videoPlayer.prepareCompleted += (source) => Debug.Log("[FishingMotionPopup] Clip prepared");
+            videoPlayer.started += (source) => Debug.Log("[FishingMotionPopup] Clip playing");
+            // When the one-shot bite clip ends, the fight continues with the reel loop.
+            videoPlayer.loopPointReached += (source) =>
             {
-                Show(reelMotion, loop: true);
-            }
-        };
+                if (playingClip == biteMotion && biteMotion != null)
+                {
+                    Show(reelMotion, loop: true);
+                }
+            };
         }
     }
 
@@ -70,8 +70,8 @@ public class FishingMotionPopup : MonoBehaviour
         minigame.CastRequested += OnCastRequested;
         minigame.BiteStarted += OnBiteStarted;
         minigame.ReelPerformed += OnReelPerformed;
-        minigame.FishCaught += OnFishResolved;
-        minigame.FishEscaped += OnFishResolved;
+        minigame.FishCaught += OnFishCaught;
+        minigame.FishEscaped += OnFishEscaped;
         minigame.Ended += Hide;
 
         EnsureBuilt();
@@ -88,8 +88,8 @@ public class FishingMotionPopup : MonoBehaviour
         minigame.CastRequested -= OnCastRequested;
         minigame.BiteStarted -= OnBiteStarted;
         minigame.ReelPerformed -= OnReelPerformed;
-        minigame.FishCaught -= OnFishResolved;
-        minigame.FishEscaped -= OnFishResolved;
+        minigame.FishCaught -= OnFishCaught;
+        minigame.FishEscaped -= OnFishEscaped;
         minigame.Ended -= Hide;
     }
 
@@ -213,8 +213,8 @@ public class FishingMotionPopup : MonoBehaviour
     }
 
     /// <summary>The fish was landed or lost: the reel window is over - hide the reel motion.</summary>
-    private void OnFishResolved(string _) => Hide();
-    private void OnFishResolved() => Hide();
+    private void OnFishCaught(string _) => Hide();
+    private void OnFishEscaped() => Hide();
 
     /// <summary>While playing, guarantees the RawImage's texture has the frames:
     /// copies the player's output (targetTexture or, in case the player ignores

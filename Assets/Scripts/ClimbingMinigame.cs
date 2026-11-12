@@ -194,7 +194,6 @@ public class ClimbingMinigame : MonoBehaviour
     private bool summitAwaitingInput;               // waiting for the final input that triggers the summit climb
     private bool climbAimActive;                    // auto-aim toward the next ledge is running
     private Transform climbAimTarget;               // ledge (or summit point) the camera is turning toward
-    private Transform climbAimCamera;               // cached first-person camera used for the aim
     private Vector3 climbAimRollRef = Vector3.forward; // frozen horizon reference for vertical aims
     private Quaternion climbAimRotation;            // persisted aim pose (MouseLook resets the camera each Update)
     private bool climbAimRotationValid;             // the persisted aim pose has been initialized
@@ -371,16 +370,10 @@ public class ClimbingMinigame : MonoBehaviour
     /// </summary>
     private IEnumerator RoutePreview()
     {
-        PlayerController player = PlayerController.Instance;
-        Transform playerT = player != null ? player.transform : trigger.transform;
-
-        // Resolve the actual first-person camera: MouseLook's transform is the
-        // player camera (same approach as FishingRodHandler); Camera.main can
-        // point at some other camera in scenes without a MainCamera tag.
-        MouseLook look = player != null ? player.GetComponentInChildren<MouseLook>() : null;
-        Transform cam = look != null ? look.transform
-                      : Camera.main != null ? Camera.main.transform
-                      : playerT;
+        // Resolve the actual first-person camera once (MouseLook's transform is
+        // the player camera; Camera.main can point elsewhere in some scenes).
+        Transform cam = ResolveClimbCamera();
+        if (cam == null) cam = trigger != null ? trigger.transform : transform;
         previewCamera = cam;
 
         Quaternion camRestoreRotation = cam.rotation;
@@ -547,17 +540,17 @@ public class ClimbingMinigame : MonoBehaviour
         cam.rotation = climbAimRotation;
     }
 
-    /// <summary>Resolves and caches the first-person camera (MouseLook's transform, like RoutePreview).</summary>
+    /// <summary>Resolves and caches the first-person camera used by both the preview and the climb aim.</summary>
     private Transform ResolveClimbCamera()
     {
-        if (climbAimCamera != null) return climbAimCamera;
+        if (previewCamera != null) return previewCamera;
 
         PlayerController player = PlayerController.Instance;
         MouseLook look = player != null ? player.GetComponentInChildren<MouseLook>() : null;
-        climbAimCamera = look != null ? look.transform
-                       : Camera.main != null ? Camera.main.transform
-                       : player != null ? player.transform : null;
-        return climbAimCamera;
+        previewCamera = look != null ? look.transform
+                      : Camera.main != null ? Camera.main.transform
+                      : player != null ? player.transform : null;
+        return previewCamera;
     }
 
     /// <summary>

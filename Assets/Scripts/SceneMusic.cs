@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 /// <summary>
@@ -12,7 +13,7 @@ public class SceneMusic : MonoBehaviour
     [Tooltip("Audio clip played as this scene's background music.")]
     [SerializeField] private AudioClip clip;
 
-    [Tooltip("Restart volume/music when the scene (re)loads; leave on for per-scene music.")]
+    [Tooltip("Loop the clip while this scene is loaded.")]
     [SerializeField] private bool loop = true;
 
     [Tooltip("Music volume (0-1).")]
@@ -40,7 +41,7 @@ public class SceneMusic : MonoBehaviour
         if (fadeIn > 0f) StartCoroutine(FadeIn());
     }
 
-    private System.Collections.IEnumerator FadeIn()
+    private IEnumerator FadeIn()
     {
         float t = 0f;
         while (t < fadeIn && source != null)
@@ -56,10 +57,16 @@ public class SceneMusic : MonoBehaviour
     public void StopWithFade(float seconds)
     {
         if (source == null || !source.isPlaying) return;
+
+        if (seconds <= 0f)
+        {
+            source.Stop();
+            return;
+        }
         StartCoroutine(FadeOut(seconds));
     }
 
-    private System.Collections.IEnumerator FadeOut(float seconds)
+    private IEnumerator FadeOut(float seconds)
     {
         float startVolume = source.volume;
         float t = 0f;
@@ -69,6 +76,10 @@ public class SceneMusic : MonoBehaviour
             source.volume = Mathf.Lerp(startVolume, 0f, t / seconds);
             yield return null;
         }
-        if (source != null && !loop) source.Stop();
+        if (source != null)
+        {
+            source.volume = 0f;
+            source.Stop();
+        }
     }
 }

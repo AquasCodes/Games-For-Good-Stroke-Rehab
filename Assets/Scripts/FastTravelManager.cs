@@ -6,7 +6,7 @@ using UnityEngine.UI;
 /// <summary>
 /// Singleton that handles quick travel from the cable car map: fades the screen
 /// to black, loads the requested scene, then fades back in. The fade overlay
-/// (FadeCanvas/FadeImage + FadeClickBlocker) is created in code and also persists.
+/// (FadeCanvas/FadeImage) is created in code and also persists.
 /// </summary>
 public class FastTravelManager : MonoBehaviour
 {
@@ -45,7 +45,8 @@ public class FastTravelManager : MonoBehaviour
 
     /// <summary>
     /// Builds the persistent screen-space overlay: a full-screen invisible black
-    /// Image used by Fade(), plus FadeClickBlocker to stop clicks while it is visible.
+    /// Image used by Fade(). Its raycastTarget is toggled during transitions so
+    /// map buttons cannot be double-pressed.
     /// </summary>
     private void CreateFadeOverlay()
     {
@@ -67,10 +68,6 @@ public class FastTravelManager : MonoBehaviour
         rect.anchorMax = Vector2.one;
         rect.offsetMin = Vector2.zero;
         rect.offsetMax = Vector2.zero;
-
-        // Block clicks during fades so the map buttons can't be double-pressed
-        var blocker = imageObj.AddComponent<FadeClickBlocker>();
-        blocker.image = fadeImage;
     }
 
     /// <summary>

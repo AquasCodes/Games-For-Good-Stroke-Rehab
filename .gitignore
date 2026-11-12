@@ -133,3 +133,6 @@ elevenlabs_key.txt
 # Unity MCP plugins for avatar development
 /Assets/Plugins/NuGet/
 /Assets/Plugins/NuGet.meta
+
+# Recovery for crashes
+_Recovery/

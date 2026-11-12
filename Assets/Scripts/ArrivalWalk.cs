@@ -1,7 +1,6 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
 
 /// <summary>
 /// Small arrival "cutscene": holds the player in the cable car until a Get Up
@@ -384,34 +383,14 @@ public class ArrivalWalk : MonoBehaviour
     {
         if (autoGetUpPrompt != null) return;
 
-        GameObject canvasGo = new GameObject("ArrivalGetUpPromptUI");
-        Canvas canvas = canvasGo.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 100;
-        canvasGo.AddComponent<CanvasScaler>();
-        canvasGo.AddComponent<GraphicRaycaster>();
-
-        GameObject textGo = new GameObject("PromptText");
-        textGo.transform.SetParent(canvasGo.transform, false);
-        Text text = textGo.AddComponent<Text>();
-        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        text.fontSize = 30;
-        text.alignment = TextAnchor.MiddleCenter;
-        text.color = Color.white;
-        text.text = getUpPromptMessage;
-
-        Outline outline = textGo.AddComponent<Outline>();
-        outline.effectColor = Color.black;
-
-        RectTransform rt = text.rectTransform;
-        rt.anchorMin = new Vector2(0.5f, 0.18f);
-        rt.anchorMax = new Vector2(0.5f, 0.18f);
-        rt.pivot = new Vector2(0.5f, 0.5f);
-        rt.sizeDelta = new Vector2(900f, 60f);
-        rt.anchoredPosition = Vector2.zero;
-
-        autoGetUpPrompt = canvasGo;
-        canvasGo.SetActive(false);
+        autoGetUpPrompt = RuntimePromptUI.Build(
+            "ArrivalGetUpPromptUI",
+            getUpPromptMessage,
+            30,
+            new Vector2(0.5f, 0.18f),
+            new Vector2(900f, 60f),
+            sortingOrder: 100);
+        autoGetUpPrompt.SetActive(false);
     }
 
     private void OnDrawGizmosSelected()

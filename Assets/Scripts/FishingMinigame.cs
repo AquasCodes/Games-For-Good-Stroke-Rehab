@@ -258,7 +258,6 @@ public class FishingMinigame : MonoBehaviour
     private bool bobberVisible;             // true while the bobber is landed and floating
     private Rigidbody[] bobberBodies;       // physics bodies on the bobber (disabled: ALL bobber motion is script-driven)
     private Vector3 lastBobberWrite;        // where the tip-hold last placed the bobber (external-motion watchdog)
-    private bool hasLastBobberWrite;
     private Transform rodRoot;              // the rod object itself (for live tip refresh)
     private Vector3 rodEndLocalA;           // cached mesh end (rod-local space) for live tip re-pick
     private Vector3 rodEndLocalB;           // cached mesh end (rod-local space) for live tip re-pick
@@ -693,7 +692,6 @@ public class FishingMinigame : MonoBehaviour
         if (bobber == null || bobberVisible || castRoutine != null) return;
         if (!bobber.gameObject.activeSelf)
         {
-            hasLastBobberWrite = false;
             return;
         }
 
@@ -703,18 +701,16 @@ public class FishingMinigame : MonoBehaviour
         if (rodTip == null)
         {
             ResolveRodTip();
-            if (rodTip == null)
-            {
-                hasLastBobberWrite = false;
-                return;
-            }
+        if (rodTip == null)
+        {
+            return;
+        }
         }
 
         // Track the animated tip every frame, whether or not the bobber is
         // parented under the rod (the rig animates a Tip bone, not the root).
         lastBobberWrite = rodTip.position;
         bobber.position = lastBobberWrite;
-        hasLastBobberWrite = true;
     }
 
     /// <summary>

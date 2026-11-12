@@ -183,45 +183,9 @@ public class OptionsPanel : MonoBehaviour
 
     private Button CreateDefaultButton(string name, string label, out Text text)
     {
-        Button button = PauseMenu.CreateButton(name, label, EnsureControlsArea());
+        RectTransform area = PauseMenu.GetOrCreateControlsArea(transform);
+        Button button = PauseMenu.CreateButton(name, label, area);
         text = button.GetComponentInChildren<Text>();
         return button;
     }
-
-    #region Layout helpers
-
-    private RectTransform controlsArea;
-
-    private RectTransform EnsureControlsArea()
-    {
-        if (controlsArea != null) return controlsArea;
-
-        Transform existing = transform.Find("ControlsArea");
-        if (existing is RectTransform existingRt)
-        {
-            controlsArea = existingRt;
-            return controlsArea;
-        }
-
-        GameObject go = new GameObject("ControlsArea", typeof(RectTransform));
-        go.transform.SetParent(transform, false);
-
-        VerticalLayoutGroup layout = go.AddComponent<VerticalLayoutGroup>();
-        layout.childAlignment = TextAnchor.MiddleCenter;
-        layout.childControlWidth = true;
-        layout.childControlHeight = true;
-        layout.childForceExpandWidth = false;
-        layout.childForceExpandHeight = false;
-        layout.spacing = 20f;
-
-        RectTransform rt = go.GetComponent<RectTransform>();
-        rt.anchorMin = new Vector2(0f, 0.08f);
-        rt.anchorMax = new Vector2(1f, 0.85f);
-        rt.offsetMin = new Vector2(30f, 0f);
-        rt.offsetMax = new Vector2(-30f, 0f);
-        controlsArea = rt;
-        return rt;
-    }
-
-    #endregion
 }

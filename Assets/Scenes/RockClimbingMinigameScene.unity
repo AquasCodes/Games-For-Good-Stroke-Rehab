@@ -856,6 +856,10 @@ MonoBehaviour:
   previewHoldTime: 0.6
   previewPanBackTime: 1
   summitHoldDelay: 1
+  aimCameraAtNextLedge: 1
+  aimOnlyInCapturyMode: 1
+  aimTurnSpeed: 6
+  aimMaxPitch: 79
   uiCanvas: {fileID: 0}
   uiText: {fileID: 0}
   scoreboardMaxEntries: 10
@@ -1929,6 +1933,67 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 378185977}
   m_Mesh: {fileID: -5221867882840971818, guid: 59794d7a41394421385127ee1f00f519, type: 3}
+--- !u!1001 &389655354
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 2761677276309711654, guid: 9fd6b3c5058dfb8488f2d9bd5f78b71a, type: 3}
+      propertyPath: clip
+      value: 
+      objectReference: {fileID: 8300000, guid: 78f616877046b9f41b18c2159648d785, type: 3}
+    - target: {fileID: 2847672079032019454, guid: 9fd6b3c5058dfb8488f2d9bd5f78b71a, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -368.06366
+      objectReference: {fileID: 0}
+    - target: {fileID: 2847672079032019454, guid: 9fd6b3c5058dfb8488f2d9bd5f78b71a, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.00002
+      objectReference: {fileID: 0}
+    - target: {fileID: 2847672079032019454, guid: 9fd6b3c5058dfb8488f2d9bd5f78b71a, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 18.23801
+      objectReference: {fileID: 0}
+    - target: {fileID: 2847672079032019454, guid: 9fd6b3c5058dfb8488f2d9bd5f78b71a, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2847672079032019454, guid: 9fd6b3c5058dfb8488f2d9bd5f78b71a, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2847672079032019454, guid: 9fd6b3c5058dfb8488f2d9bd5f78b71a, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2847672079032019454, guid: 9fd6b3c5058dfb8488f2d9bd5f78b71a, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2847672079032019454, guid: 9fd6b3c5058dfb8488f2d9bd5f78b71a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2847672079032019454, guid: 9fd6b3c5058dfb8488f2d9bd5f78b71a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2847672079032019454, guid: 9fd6b3c5058dfb8488f2d9bd5f78b71a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5521201113255326646, guid: 9fd6b3c5058dfb8488f2d9bd5f78b71a, type: 3}
+      propertyPath: m_Name
+      value: SceneMusic
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 9fd6b3c5058dfb8488f2d9bd5f78b71a, type: 3}
 --- !u!1 &405514185
 GameObject:
   m_ObjectHideFlags: 0
@@ -3209,9 +3274,6 @@ PrefabInstance:
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 5047280031669776962, guid: ac3c14e7bf561cc4db8f44cc579c6a79, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 558821384}
     - targetCorrespondingSourceObject: {fileID: 1862212904213724388, guid: ac3c14e7bf561cc4db8f44cc579c6a79, type: 3}
       insertIndex: -1
       addedObject: {fileID: 558821382}
@@ -3236,27 +3298,6 @@ MonoBehaviour:
   clip: {fileID: 8300000, guid: ef1d6279f76b82a488ff6870f15e9206, type: 3}
   loop: 1
   volume: 0.05
-  fadeIn: 1
---- !u!1 &558821383 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 5047280031669776962, guid: ac3c14e7bf561cc4db8f44cc579c6a79, type: 3}
-  m_PrefabInstance: {fileID: 558821380}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &558821384
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 558821383}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 19767e9e6e81d2b4396701a0b7f9736b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SceneMusic
-  clip: {fileID: 8300000, guid: 78f616877046b9f41b18c2159648d785, type: 3}
-  loop: 1
-  volume: 0.5
   fadeIn: 1
 --- !u!1 &571111373
 GameObject:
@@ -7424,7 +7465,7 @@ Transform:
   m_GameObject: {fileID: 1510750087}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.16886996, z: -0, w: 0.98563844}
-  m_LocalPosition: {x: -146.94, y: 32.54, z: -267.38}
+  m_LocalPosition: {x: -149.37, y: 32.54, z: -267.38}
   m_LocalScale: {x: 6.0424204, y: 3.4913046, z: 21.298645}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -10401,3 +10442,4 @@ SceneRoots:
   - {fileID: 512086371}
   - {fileID: 350483863}
   - {fileID: 1361714354}
+  - {fileID: 389655354}

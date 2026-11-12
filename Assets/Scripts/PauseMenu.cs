@@ -388,6 +388,31 @@ public class PauseMenu : MonoBehaviour
         return t;
     }
 
+    /// <summary>Finds or creates the shared "ControlsArea" vertical layout used by pause sub-panels.</summary>
+    internal static RectTransform GetOrCreateControlsArea(Transform parent)
+    {
+        Transform existing = parent.Find("ControlsArea");
+        if (existing is RectTransform existingRt) return existingRt;
+
+        GameObject go = new GameObject("ControlsArea", typeof(RectTransform));
+        go.transform.SetParent(parent, false);
+
+        VerticalLayoutGroup layout = go.AddComponent<VerticalLayoutGroup>();
+        layout.childAlignment = TextAnchor.MiddleCenter;
+        layout.childControlWidth = true;
+        layout.childControlHeight = true;
+        layout.childForceExpandWidth = false;
+        layout.childForceExpandHeight = false;
+        layout.spacing = 20f;
+
+        RectTransform rt = go.GetComponent<RectTransform>();
+        rt.anchorMin = new Vector2(0f, 0.08f);
+        rt.anchorMax = new Vector2(1f, 0.85f);
+        rt.offsetMin = new Vector2(30f, 0f);
+        rt.offsetMax = new Vector2(-30f, 0f);
+        return rt;
+    }
+
     internal static Button CreateButton(string name, string label, Transform parent)
     {
         GameObject go = new GameObject(name);
@@ -432,4 +457,50 @@ public class PauseMenu : MonoBehaviour
     }
 
     #endregion
+}
+
+/// <summary>
+/// Builds the simple screen-space "Press [E]" style prompt used by the
+/// interaction triggers and the arrival walk. Kept alongside the other shared
+/// UI factory helpers so it is available in every scene assembly.
+/// </summary>
+internal static class RuntimePromptUI
+{
+    /// <summary>Creates an overlay canvas with one centered, outlined label. Starts active.</summary>
+    public static GameObject Build(
+        string rootName,
+        string message,
+        int fontSize,
+        Vector2 screenAnchor,
+        Vector2 size,
+        int sortingOrder = 0)
+    {
+        GameObject canvasGo = new GameObject(rootName);
+        Canvas canvas = canvasGo.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        if (sortingOrder != 0) canvas.sortingOrder = sortingOrder;
+        canvasGo.AddComponent<CanvasScaler>();
+        canvasGo.AddComponent<GraphicRaycaster>();
+
+        GameObject textGo = new GameObject("PromptText");
+        textGo.transform.SetParent(canvasGo.transform, false);
+        Text text = textGo.AddComponent<Text>();
+        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        text.fontSize = fontSize;
+        text.alignment = TextAnchor.MiddleCenter;
+        text.text = message;
+        text.color = Color.white;
+
+        Outline outline = textGo.AddComponent<Outline>();
+        outline.effectColor = Color.black;
+
+        RectTransform rt = text.rectTransform;
+        rt.anchorMin = screenAnchor;
+        rt.anchorMax = screenAnchor;
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.sizeDelta = size;
+        rt.anchoredPosition = Vector2.zero;
+
+        return canvasGo;
+    }
 }

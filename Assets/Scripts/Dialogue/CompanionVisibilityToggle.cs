@@ -68,7 +68,7 @@ public class CompanionVisibilityToggle : MonoBehaviour
     {
         if (companion == null)
         {
-            var b = FindFirstObjectByType<AvatarBrain>(FindObjectsInactive.Include);
+            var b = FindAnyObjectByType<AvatarBrain>(FindObjectsInactive.Include);
             if (b != null) companion = b.gameObject;
         }
         if (companion != null)
