@@ -19,7 +19,7 @@ MonoBehaviour:
   swimClip: {fileID: 1827226128182048838, guid: ca0a3549d15989640955bf67bc820526, type: 3}
   biteTimeSeconds: 4
   fightTimeSeconds: 14
-  requiredPresses: 4
+  requiredPresses: 2
   icon: {fileID: 0}
   minWeight: 1
   maxWeight: 5
