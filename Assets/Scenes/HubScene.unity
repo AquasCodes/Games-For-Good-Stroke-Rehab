@@ -119,6 +119,59 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
+--- !u!1 &42952096
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 42952098}
+  - component: {fileID: 42952097}
+  m_Layer: 0
+  m_Name: HubWelcomeDialogue
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &42952097
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 42952096}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 431881febacc76a418df6b61410fda4b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DialogueTrigger
+  sequence: {fileID: 11400000, guid: 1506de7e7650c7245bac429da4da5108, type: 2}
+  trigger: 0
+  startDelay: 2
+  delayOnPlay: 0
+  playAfter: {fileID: 0}
+  playAfterTimeout: 180
+  playerTag: Player
+  director: {fileID: 0}
+  ignorePlayPolicy: 0
+--- !u!4 &42952098
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 42952096}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &98421334 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 1202967074522501658, guid: 3633475078c307440849d126e64fc7a2, type: 3}
@@ -2277,3 +2330,5 @@ SceneRoots:
   - {fileID: 475868962}
   - {fileID: 1442413299}
   - {fileID: 1267143935}
+  - {fileID: 1987585375}
+  - {fileID: 42952098}

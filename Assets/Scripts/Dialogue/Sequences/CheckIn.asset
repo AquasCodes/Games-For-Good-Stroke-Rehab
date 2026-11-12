@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 41ffd88057502bb4f828b710e0eab0fb, type: 3}
+  m_Name: CheckIn
+  m_EditorClassIdentifier: Assembly-CSharp::DialogueSequence
+  id: CheckIn
+  description: 'Check-in / calibration explanation. Source: Highland Coasts Narrative ''script''.md, second paragraph. NOT played automatically anywhere yet; assign it to a DialogueTrigger in the scene where it belongs.'
+  playPolicy: 1
+  lines:
+  - speaker: 0
+    text: First, we've got to check you into the island! We do so through a calibration process.
+    audioClip: {fileID: 0}
+    delayBefore: 0.2
+    delayAfter: 0.5
+    enabled: 1
+  - speaker: 0
+    text: Not only does this check you in, but it also warms you up for some of the activities you'll be part of later on. Some of these may include safety tests, exploring mountain tops, and park maintenance.
+    audioClip: {fileID: 0}
+    delayBefore: 0.3
+    delayAfter: 0.6
+    enabled: 1
+  - speaker: 0
+    text: We've got five movements to get through before moving on.
+    audioClip: {fileID: 0}
+    delayBefore: 0.3
+    delayAfter: 0.3
+    enabled: 1

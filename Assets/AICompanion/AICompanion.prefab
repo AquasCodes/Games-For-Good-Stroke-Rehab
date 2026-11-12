@@ -17,6 +17,7 @@ GameObject:
   - component: {fileID: 8370262437771681099}
   - component: {fileID: 1183401408279006135}
   - component: {fileID: 1868960133709802487}
+  - component: {fileID: 7040930045498625183}
   m_Layer: 0
   m_Name: AICompanion
   m_TagString: Untagged
@@ -38,6 +39,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2583624053055387158}
+  - {fileID: 524274611679839808}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!82 &1177064969011915462
@@ -229,7 +231,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AvatarMemory
   updateEveryExchanges: 3
-  fileLabel: 
+  fileLabel: highland_companion
 --- !u!114 &8370262437771681099
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -266,11 +268,11 @@ MonoBehaviour:
   brain: {fileID: 0}
   voice: {fileID: 0}
   animator: {fileID: 0}
-  anchor: {fileID: 0}
-  worldOffset: {x: 0.28, y: 0.22, z: 0}
+  anchor: {fileID: 524274611679839808}
+  worldOffset: {x: 0, y: 0, z: 0}
   width: 340
   font: {fileID: 0}
-  fontSize: 20
+  fontSize: 18
   fontStyle: 0
   textColor: {r: 0.12, g: 0.12, b: 0.14, a: 1}
   textAlignment: 0
@@ -327,6 +329,30 @@ MonoBehaviour:
   beakOpenDegrees: 18
   beakAxis: {x: 1, y: 0, z: 0}
   blendSpeed: 5
+--- !u!114 &7040930045498625183
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3214783738970739236}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 08b988479206b404581c3971b8285310, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DialogueDirector
+  brain: {fileID: 0}
+  announcer: {fileID: 0}
+  suppressAutoGreeting: 1
+  ifBusy: 0
+  brainReadyTimeout: 30
+  logToConsole: 1
+  onSequenceStarted:
+    m_PersistentCalls:
+      m_Calls: []
+  onSequenceFinished:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!1 &6426668350602241404
 GameObject:
   m_ObjectHideFlags: 0
@@ -357,6 +383,37 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 8347104390097334892}
+  m_Father: {fileID: 1485843123592227620}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &8719033200440222680
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 524274611679839808}
+  m_Layer: 0
+  m_Name: BubbleAnchor
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &524274611679839808
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8719033200440222680}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.02363, y: 0.04463, z: 0.0104}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
   m_Father: {fileID: 1485843123592227620}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &8384689077297321351
@@ -409,7 +466,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 17ce32480acc131429a98e89d21d671f, type: 3}
       propertyPath: m_Name
-      value: PigeonBasic
+      value: BuddyModel
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
