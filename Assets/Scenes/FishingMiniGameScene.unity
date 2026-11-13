@@ -5717,6 +5717,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 3311166347486458800, guid: d8eb3bcb9ae7d574eb0ac5b77d045985, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 34.43
+      objectReference: {fileID: 0}
+    - target: {fileID: 3311166347486458800, guid: d8eb3bcb9ae7d574eb0ac5b77d045985, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -62.75
+      objectReference: {fileID: 0}
     - target: {fileID: 6025209541995745345, guid: d8eb3bcb9ae7d574eb0ac5b77d045985, type: 3}
       propertyPath: m_LocalScale.z
       value: 1.7859205
@@ -12839,8 +12847,11 @@ MonoBehaviour:
   heldLocalEulerAngles: {x: -2.1, y: -123, z: -5.75}
   heldScale: 27
   bobber: {fileID: 2105964551}
+  dock: {fileID: 550144176}
+  dockEndZone: 0.25
   lookDirection: {x: 0.7071, y: 0, z: 0.7071}
   faceWaterDuration: 0.5
+  waterLookPitch: 15
   waterLookTarget: {fileID: 0}
   faceSwimAreaCenter: 1
 --- !u!64 &2145096053
