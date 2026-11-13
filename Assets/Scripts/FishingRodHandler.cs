@@ -113,19 +113,9 @@ public class FishingRodHandler : MonoBehaviour
             if (foundBobber != null) bobber = foundBobber.transform;
         }
 
-        // Camera the rod is held by: MouseLook's transform (the first-person camera)
-        GameObject player = GameObject.FindGameObjectWithTag("Player");
-        if (player != null)
-        {
-            mouseLook = player.GetComponentInChildren<MouseLook>();
-            if (mouseLook != null) cameraTransform = mouseLook.transform;
-        }
-
-        // Fallback: parent straight to the main camera if MouseLook wasn't found
-        if (cameraTransform == null && Camera.main != null)
-        {
-            cameraTransform = Camera.main.transform;
-        }
+        // Camera the rod is held by: the shared player-camera resolver
+        PlayerCamera.TryGetMouseLook(out mouseLook);
+        PlayerCamera.TryGetTransform(out cameraTransform);
 
         if (cameraTransform == null)
         {

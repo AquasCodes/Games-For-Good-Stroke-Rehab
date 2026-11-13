@@ -218,7 +218,7 @@ public class ClimbingMinigame : MonoBehaviour
     private GameObject autoRightHand;               // auto-built placeholder sphere when rightHand is empty
     private GameObject prevHoldLedge;               // ledge held before the current transit (hands glide from here)
     private bool handsGripping;                     // hands are snapped to the current hold ledge
-    private CanvasGroup textFader;                  // fades the status text via alpha
+    private MinigameStatusUI statusUI;              // shared status canvas/text behavior
     private float routeStartTime;                   // unscaled time this route began
     private Text scoreboardText;                    // auto-built label listing past climb times
     private GameObject scoreboardPanel;             // auto-built scoreboard panel (toggled like the fish inventory)
@@ -238,8 +238,8 @@ public class ClimbingMinigame : MonoBehaviour
 
     private void Awake()
     {
-        EnsureTextFader();
-        HideUI();
+        statusUI = new MinigameStatusUI(uiCanvas, uiText, "ClimbingMinigameUI", "ClimbingStatusText");
+        statusUI.Hide();
     }
 
     private void Update()
@@ -262,9 +262,12 @@ public class ClimbingMinigame : MonoBehaviour
     {
         if (uiCanvas == null || uiText == null)
         {
-            BuildDefaultUI();
+            statusUI.BuildDefaultUI();
+            uiCanvas = statusUI.CanvasRoot;
+            uiText = statusUI.TextLabel;
+            BuildScoreboard();
         }
-        HideUI();
+        statusUI.Hide();
     }
 
     #region Input wiring (call these from ClimbingInputReader, UI buttons, or tests)
@@ -430,7 +433,7 @@ public class ClimbingMinigame : MonoBehaviour
             BeginClimbAim(spawnedLedges != null && spawnedLedges.Count > 0 && spawnedLedges[0] != null
                 ? spawnedLedges[0].transform
                 : null);
-            ShowText($"Climb! Press lane key [1][2][3][4] to grab the ledge. (Next: lane {laneOrder[0] + 1})");
+            statusUI.Show($"Climb! Press lane key [1][2][3][4] to grab the ledge. (Next: lane {laneOrder[0] + 1})");
         }
     }
 
@@ -545,11 +548,12 @@ public class ClimbingMinigame : MonoBehaviour
     {
         if (previewCamera != null) return previewCamera;
 
-        PlayerController player = PlayerController.Instance;
-        MouseLook look = player != null ? player.GetComponentInChildren<MouseLook>() : null;
-        previewCamera = look != null ? look.transform
-                      : Camera.main != null ? Camera.main.transform
-                      : player != null ? player.transform : null;
+        previewCamera = PlayerCamera.GetTransform();
+        if (previewCamera == null)
+        {
+            PlayerController player = PlayerController.Instance;
+            previewCamera = player != null ? player.transform : null;
+        }
         return previewCamera;
     }
 
@@ -603,12 +607,12 @@ public class ClimbingMinigame : MonoBehaviour
                 return;
             }
 
-            ShowText($"Nice grab! ({currentLedge}/{spawnedLedges.Count}) Next: lane {laneOrder[currentLedge] + 1}");
+            statusUI.Show($"Nice grab! ({currentLedge}/{spawnedLedges.Count}) Next: lane {laneOrder[currentLedge] + 1}");
         }
         else
         {
             misses++;
-            ShowText($"Wrong lane! ({currentLedge}/{spawnedLedges.Count}) Next: lane {laneOrder[currentLedge] + 1}");
+            statusUI.Show($"Wrong lane! ({currentLedge}/{spawnedLedges.Count}) Next: lane {laneOrder[currentLedge] + 1}");
         }
 
         LedgeGrabbed?.Invoke(lane);
@@ -635,7 +639,7 @@ public class ClimbingMinigame : MonoBehaviour
 
         // Wait for the ONE final input that pulls the player up to the top
         summitAwaitingInput = true;
-        ShowText("Pull yourself up! Press any lane key to reach the top");
+        statusUI.Show("Pull yourself up! Press any lane key to reach the top");
         while (summitAwaitingInput) yield return null;
 
         // Glide to the top position (camera untouched: no scripted look)
@@ -681,7 +685,7 @@ public class ClimbingMinigame : MonoBehaviour
         UpdateScoreboard();
 
         SetState(State.Result);
-        ShowTextFading($"You made it to the top!\nTime: {duration:0.0}s  ({misses} misses)");
+        statusUI.ShowFading($"You made it to the top!\nTime: {duration:0.0}s  ({misses} misses)", 0.8f);
         Ended?.Invoke(true);
         SetPlayerMovement(true);
         ReleasePlayer();
@@ -1151,7 +1155,7 @@ public class ClimbingMinigame : MonoBehaviour
         SetPlayerMovement(true);
         EnablePlayerLook(); // hand look input back after the session
         ReleasePlayer();
-        HideUI();
+        statusUI.Hide();
         Ended?.Invoke(reachedTop);
     }
 
@@ -1162,81 +1166,6 @@ public class ClimbingMinigame : MonoBehaviour
     }
 
     #region UI
-
-    /// <summary>Shows the status canvas with the message at full opacity (instant, for prompts).</summary>
-    private void ShowText(string message)
-    {
-        if (uiCanvas != null) uiCanvas.SetActive(true);
-        if (textFader != null) textFader.alpha = 1f;
-        if (uiText != null) uiText.text = message;
-    }
-
-    /// <summary>Shows the message with a fade-in via the FadeIn component (results), like the fishing minigame.</summary>
-    private void ShowTextFading(string message)
-    {
-        if (uiCanvas != null) uiCanvas.SetActive(true);
-        if (uiText != null) uiText.text = message;
-        if (textFader == null) return;
-
-        textFader.alpha = 0f;
-        FadeIn fadeIn = uiText.GetComponent<FadeIn>();
-        if (fadeIn == null) fadeIn = uiText.gameObject.AddComponent<FadeIn>();
-        fadeIn.Begin(0.8f);
-    }
-
-    /// <summary>Deactivates the status canvas between sessions.</summary>
-    private void HideUI()
-    {
-        if (uiCanvas != null) uiCanvas.SetActive(false);
-    }
-
-    /// <summary>Ensures the status text has a CanvasGroup used to fade it; used by ShowText/ShowTextFading.</summary>
-    private void EnsureTextFader()
-    {
-        if (uiText != null && textFader == null)
-        {
-            textFader = uiText.GetComponent<CanvasGroup>();
-            if (textFader == null) textFader = uiText.gameObject.AddComponent<CanvasGroup>();
-        }
-    }
-
-    /// <summary>Builds a fallback status canvas and text at runtime when none are assigned in the Inspector.</summary>
-    private void BuildDefaultUI()
-    {
-        if (uiCanvas == null)
-        {
-            GameObject canvasGo = new GameObject("ClimbingMinigameUI");
-            Canvas canvas = canvasGo.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvasGo.AddComponent<CanvasScaler>();
-            canvasGo.AddComponent<GraphicRaycaster>();
-            uiCanvas = canvasGo;
-        }
-
-        if (uiText == null)
-        {
-            GameObject textGo = new GameObject("ClimbingStatusText");
-            textGo.transform.SetParent(uiCanvas.transform, false);
-            uiText = textGo.AddComponent<Text>();
-            uiText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            uiText.fontSize = 32;
-            uiText.alignment = TextAnchor.LowerCenter;
-            uiText.color = Color.white;
-
-            RectTransform rt = uiText.rectTransform;
-            rt.anchorMin = new Vector2(0.5f, 0f);
-            rt.anchorMax = new Vector2(0.5f, 0f);
-            rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = new Vector2(800f, 120f);
-            rt.anchoredPosition = new Vector2(0f, 60f);
-
-            Outline outline = textGo.AddComponent<Outline>();
-            outline.effectColor = Color.black;
-        }
-
-        EnsureTextFader();
-        BuildScoreboard();
-    }
 
     /// <summary>
     /// Builds the climb scoreboard: a bottom-right "Scoreboard" toggle button
