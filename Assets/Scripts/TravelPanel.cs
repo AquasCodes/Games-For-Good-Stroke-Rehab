@@ -74,11 +74,7 @@ public class TravelPanel : MonoBehaviour
         if (pauseMenu != null) pauseMenu.SetPaused(false);
         else HideTravel();
 
-        if (FastTravelManager.Instance != null)
-        {
-            FastTravelManager.Instance.TravelToScene(sceneName);
-        }
-        else
+        if (!FastTravelManager.TravelToScene(sceneName))
         {
             SceneManager.LoadScene(sceneName);
         }
