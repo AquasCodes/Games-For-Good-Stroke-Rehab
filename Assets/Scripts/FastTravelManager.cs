@@ -23,6 +23,9 @@ public class FastTravelManager : MonoBehaviour
     // The full-screen black image whose alpha is animated by Fade()
     private Image fadeImage;
 
+    // True from the moment a travel is accepted until its transition ends
+    private bool isTransitioning;
+
     /// <summary>
     /// Creates the persistent manager once per play session, after the first
     /// scene loads. Scenes and prefabs no longer contain FastTravelManager
@@ -37,8 +40,9 @@ public class FastTravelManager : MonoBehaviour
     /// <summary>
     /// Entry point used by cable car map buttons and the title screen: fades
     /// out, loads the scene, fades in. Instance-independent; creates the
-    /// persistent manager on demand. Returns false for an empty scene name so
-    /// callers can fall back to a direct load.
+    /// persistent manager on demand. Returns false only for an empty scene name
+    /// or when the manager cannot be created. A request that arrives during an
+    /// active transition is ignored and returns true.
     /// </summary>
     public static bool TravelToScene(string sceneName)
     {
@@ -47,7 +51,9 @@ public class FastTravelManager : MonoBehaviour
 
     /// <summary>
     /// Travel overload with a per-button fade override. A negative override uses
-    /// the manager default; zero makes the transition instant.
+    /// the manager default; zero makes the transition instant. Invalid or
+    /// not-in-build scenes log an error and are ignored instead of starting a
+    /// transition that could leave the screen black.
     /// </summary>
     public static bool TravelToScene(string sceneName, float fadeDurationOverride)
     {
@@ -56,6 +62,17 @@ public class FastTravelManager : MonoBehaviour
         FastTravelManager manager = EnsureInstance();
         if (manager == null) return false;
 
+        if (manager.isTransitioning) return true;
+
+        if (!Application.CanStreamedLevelBeLoaded(sceneName))
+        {
+            Debug.LogError($"[FastTravelManager] Cannot travel to '{sceneName}': " +
+                           "the scene is not in Build Settings.");
+            return true;
+        }
+
+        manager.isTransitioning = true;
+        if (manager.fadeImage != null) manager.fadeImage.raycastTarget = true;
         manager.StartCoroutine(manager.LoadSceneRoutine(sceneName, fadeDurationOverride));
         return true;
     }
@@ -102,24 +119,43 @@ public class FastTravelManager : MonoBehaviour
     /// <summary>
     /// The full transition: fade to black (input blocked), load the scene
     /// asynchronously with SceneManager, then fade back in and unblock input.
+    /// Always clears the transition flag and overlay in finally so a failed or
+    /// interrupted load cannot leave a permanent black screen.
     /// </summary>
     private IEnumerator LoadSceneRoutine(string sceneName, float fadeDurationOverride)
     {
         float duration = fadeDurationOverride >= 0f ? fadeDurationOverride : fadeDuration;
 
-        // Fade to black, blocking input while fading
-        fadeImage.raycastTarget = true;
-        yield return Fade(0f, 1f, duration);
-
-        AsyncOperation asyncLoad = SceneManager.LoadSceneAsync(sceneName);
-        while (!asyncLoad.isDone)
+        try
         {
-            yield return null;
-        }
+            fadeImage.raycastTarget = true;
+            yield return Fade(0f, 1f, duration);
 
-        // Fade back in once the new scene is loaded
-        yield return Fade(1f, 0f, duration);
-        fadeImage.raycastTarget = false;
+            AsyncOperation asyncLoad = SceneManager.LoadSceneAsync(sceneName);
+            if (asyncLoad == null)
+            {
+                Debug.LogError($"[FastTravelManager] Failed to start loading '{sceneName}'. " +
+                               "Returning to the current scene.");
+                yield return Fade(1f, 0f, duration);
+                yield break;
+            }
+
+            while (!asyncLoad.isDone)
+            {
+                yield return null;
+            }
+
+            yield return Fade(1f, 0f, duration);
+        }
+        finally
+        {
+            isTransitioning = false;
+            if (fadeImage != null)
+            {
+                fadeImage.raycastTarget = false;
+                fadeImage.color = new Color(0f, 0f, 0f, 0f);
+            }
+        }
     }
 
     /// <summary>Animates the overlay's alpha from `from` to `to` over duration; unscaled so pauses don't freeze the fade.</summary>

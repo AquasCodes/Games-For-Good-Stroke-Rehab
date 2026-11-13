@@ -22,8 +22,10 @@ public class PauseMenu : MonoBehaviour
     [SerializeField] private GameObject pausePanel;
     [SerializeField] private OptionsPanel optionsPanel;
     [SerializeField] private TravelPanel travelPanel;
+    [SerializeField] private InventoryUI inventoryPanel;
     [SerializeField] private Button backButton;
     [SerializeField] private Button travelButton;
+    [SerializeField] private Button inventoryButton;
     [SerializeField] private Button optionsButton;
     [SerializeField] private Button saveQuitButton;
 
@@ -58,6 +60,7 @@ public class PauseMenu : MonoBehaviour
         }
         if (optionsPanel != null) optionsPanel.pauseMenu = this;
         if (travelPanel != null) travelPanel.pauseMenu = this;
+        if (inventoryPanel == null) inventoryPanel = FindAnyObjectByType<InventoryUI>();
 
         if (inputActions != null)
         {
@@ -69,6 +72,14 @@ public class PauseMenu : MonoBehaviour
 
         if (backButton != null) backButton.onClick.AddListener(OnClickBackToGame);
         if (travelButton != null) travelButton.onClick.AddListener(OnClickTravel);
+        if (inventoryButton != null)
+        {
+            inventoryButton.onClick.AddListener(OnClickInventory);
+            if (inventoryPanel == null || !inventoryPanel.IsConfigured)
+            {
+                inventoryButton.gameObject.SetActive(false);
+            }
+        }
         if (optionsButton != null) optionsButton.onClick.AddListener(OnClickOptions);
         if (saveQuitButton != null) saveQuitButton.onClick.AddListener(OnClickSaveAndQuit);
 
@@ -109,13 +120,22 @@ public class PauseMenu : MonoBehaviour
 
     private void OnPauseActionPerformed(InputAction.CallbackContext _) => TogglePause();
 
-    public void TogglePause() => SetPaused(!IsPaused);
+    public void TogglePause()
+    {
+        if (IsPaused && inventoryPanel != null && inventoryPanel.IsOpen)
+        {
+            inventoryPanel.CloseInventory();
+            return;
+        }
+        SetPaused(!IsPaused);
+    }
 
     public void SetPaused(bool paused)
     {
         if (IsPaused == paused) return;
         IsPaused = paused;
 
+        if (inventoryPanel != null) inventoryPanel.CloseInventory();
         if (optionsPanel != null) optionsPanel.HideOptions();
         if (travelPanel != null) travelPanel.HideTravel();
 
@@ -209,14 +229,31 @@ public class PauseMenu : MonoBehaviour
 
     public void OnClickOptions()
     {
+        if (inventoryPanel != null) inventoryPanel.CloseInventory();
         if (travelPanel != null) travelPanel.HideTravel();
         if (optionsPanel != null) optionsPanel.ShowOptions();
     }
 
     public void OnClickTravel()
     {
+        if (inventoryPanel != null) inventoryPanel.CloseInventory();
         if (optionsPanel != null) optionsPanel.HideOptions();
         if (travelPanel != null) travelPanel.ShowTravel();
+    }
+
+    public void OnClickInventory()
+    {
+        if (inventoryPanel == null) return;
+
+        if (inventoryPanel.IsOpen)
+        {
+            inventoryPanel.CloseInventory();
+            return;
+        }
+
+        if (optionsPanel != null) optionsPanel.HideOptions();
+        if (travelPanel != null) travelPanel.HideTravel();
+        inventoryPanel.OpenInventory();
     }
 
     public void OnClickSaveAndQuit()
@@ -289,6 +326,7 @@ public class PauseMenu : MonoBehaviour
 
         backButton = CreateButton("BackToGameButton", "Back to Game", buttonArea);
         travelButton = CreateButton("TravelButton", "Travel", buttonArea);
+        inventoryButton = CreateButton("InventoryButton", "Inventory", buttonArea);
         optionsButton = CreateButton("SettingsButton", "Settings", buttonArea);
         saveQuitButton = CreateButton("SaveQuitButton", "Save and Quit", buttonArea);
 
@@ -421,6 +459,7 @@ public class PauseMenu : MonoBehaviour
         img.color = new Color(0.25f, 0.25f, 0.3f, 1f);
 
         Button btn = go.AddComponent<Button>();
+        btn.targetGraphic = img;
 
         // Rectangular, full-width buttons sized by the VerticalLayoutGroup;
         // minHeight guarantees a comfortable clickable height.

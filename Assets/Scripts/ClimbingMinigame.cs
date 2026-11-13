@@ -244,17 +244,10 @@ public class ClimbingMinigame : MonoBehaviour
 
     private void Update()
     {
-        // [Tab] toggles the climb scoreboard, like the fish inventory panel.
-        // If the fish inventory is open, Tab closes that one instead so the two
-        // panels never toggle on the same keypress.
         var keyboard = UnityEngine.InputSystem.Keyboard.current;
         if (keyboard != null && keyboard.tabKey.wasPressedThisFrame)
         {
-            InventoryUI inventory = FindAnyObjectByType<InventoryUI>(FindObjectsInactive.Exclude);
-            if (inventory == null || !inventory.IsOpen)
-            {
-                ToggleScoreboard();
-            }
+            ToggleScoreboard();
         }
     }
 
