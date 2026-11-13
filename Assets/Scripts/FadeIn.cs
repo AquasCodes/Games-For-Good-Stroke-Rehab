@@ -1,7 +1,8 @@
 using UnityEngine;
 
 /// <summary>
-/// Fades a CanvasGroup from 0 to 1 over a duration. Owned by FishingMinigame.
+/// Fades a CanvasGroup from 0 to 1 over a duration. Shared by the minigame
+/// status text (FishingMinigame and ClimbingMinigame).
 /// </summary>
 public class FadeIn : MonoBehaviour
 {

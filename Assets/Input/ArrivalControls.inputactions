@@ -1,0 +1,34 @@
+{
+    "name": "ArrivalControls",
+    "maps": [
+        {
+            "name": "Arrival",
+            "id": "f770bf61-b619-46d1-8133-b8702054c888",
+            "actions": [
+                {
+                    "name": "GetUp",
+                    "type": "Button",
+                    "id": "ff7ab36d-87fa-48c1-a1b4-a36d53e59371",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                }
+            ],
+            "bindings": [
+                {
+                    "name": "",
+                    "id": "bb3f8585-fa72-408f-b4a9-3070e97f62e6",
+                    "path": "<Keyboard>/space",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "GetUp",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                }
+            ]
+        }
+    ],
+    "controlSchemes": []
+}

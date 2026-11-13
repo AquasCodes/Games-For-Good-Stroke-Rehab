@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.UI;
 
 /// <summary>
 /// Trigger zone for the rock-climbing spot. Shows the "Press [E] to start climbing"
@@ -21,7 +20,6 @@ public class ClimbingTrigger : MonoBehaviour
     [Tooltip("Logs trigger entry/exit and containment checks to diagnose prompt/start issues.")]
     [SerializeField] private bool logTriggerState = false;
 
-    private Text promptText;     // label inside the auto-built prompt panel (runtime only)
     private bool playerInside;   // true while the player is standing in the trigger
 
     // Collider used to mark the climb start; ledges are generated above its top face
@@ -147,33 +145,13 @@ public class ClimbingTrigger : MonoBehaviour
     /// </summary>
     private void BuildDefaultPrompt()
     {
-        GameObject canvasGo = new GameObject("ClimbingPromptUI");
-        Canvas canvas = canvasGo.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvasGo.AddComponent<CanvasScaler>();
-        canvasGo.AddComponent<GraphicRaycaster>();
-
-        GameObject textGo = new GameObject("PromptText");
-        textGo.transform.SetParent(canvasGo.transform, false);
-        promptText = textGo.AddComponent<Text>();
-        promptText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        promptText.fontSize = 28;
-        promptText.alignment = TextAnchor.MiddleCenter;
-        promptText.text = "Press [E] to start climbing";
-        promptText.color = Color.white;
-
-        Outline outline = textGo.AddComponent<Outline>();
-        outline.effectColor = Color.black;
-
-        RectTransform rt = promptText.rectTransform;
-        rt.anchorMin = new Vector2(0.78f, 0.15f);
-        rt.anchorMax = new Vector2(0.78f, 0.15f);
-        rt.pivot = new Vector2(0.5f, 0.5f);
-        rt.sizeDelta = new Vector2(600f, 60f);
-        rt.anchoredPosition = Vector2.zero;
-
-        promptPanel = canvasGo;
-        canvasGo.SetActive(false);
+        promptPanel = RuntimePromptUI.Build(
+            "ClimbingPromptUI",
+            "Press [E] to start climbing",
+            28,
+            new Vector2(0.78f, 0.15f),
+            new Vector2(600f, 60f));
+        promptPanel.SetActive(false);
     }
 
     /// <summary>Shows the fallback screen prompt while the minigame is idle.</summary>

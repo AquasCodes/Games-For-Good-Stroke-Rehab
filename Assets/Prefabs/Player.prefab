@@ -13,7 +13,6 @@ GameObject:
   - component: {fileID: 2527177592401163935}
   - component: {fileID: 4544109239832057193}
   - component: {fileID: 1572996582643442981}
-  - component: {fileID: 3819093038146364351}
   m_Layer: 0
   m_Name: PlayerView
   m_TagString: MainCamera
@@ -154,22 +153,6 @@ MonoBehaviour:
   mouseSensitivity: 1
   playerBody: {fileID: 3014456210389072566}
   inputActions: {fileID: -944628639613478452, guid: 7e2ed767f430df447ae1c1489e4ca30e, type: 3}
---- !u!114 &3819093038146364351
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1862212904213724388}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 19767e9e6e81d2b4396701a0b7f9736b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SceneMusic
-  clip: {fileID: 8300000, guid: 5eca2af3655869846afaa89a3f470828, type: 3}
-  loop: 1
-  volume: 0.05
-  fadeIn: 1
 --- !u!1 &5047280031669776962
 GameObject:
   m_ObjectHideFlags: 0
@@ -185,8 +168,6 @@ GameObject:
   - component: {fileID: 6742777682380584023}
   - component: {fileID: 8540314383283426398}
   - component: {fileID: 7081644357523468665}
-  - component: {fileID: 8804734748186874038}
-  - component: {fileID: 4067858017720536379}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -361,35 +342,3 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
---- !u!114 &8804734748186874038
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5047280031669776962}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 19767e9e6e81d2b4396701a0b7f9736b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SceneMusic
-  clip: {fileID: 0}
-  loop: 1
-  volume: 0.5
-  fadeIn: 1
---- !u!114 &4067858017720536379
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5047280031669776962}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 19767e9e6e81d2b4396701a0b7f9736b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SceneMusic
-  clip: {fileID: 8300000, guid: 115fedfdc113b914e98f1ace39f0d860, type: 3}
-  loop: 1
-  volume: 0.5
-  fadeIn: 1

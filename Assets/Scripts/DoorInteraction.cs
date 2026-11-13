@@ -10,32 +10,21 @@ public class DoorInteraction : MonoBehaviour
 
     private void Start()
     {
-        if (doorAnimator != null)
-        {
-            // Start the doors in the closed state logic
-            doorAnimator.SetBool("IsOpen", false);
-        }
+        SetOpen(false);
     }
 
     private void OnTriggerEnter(Collider other)
     {
-        Debug.Log($"Something entered: {other.gameObject.name}");
-
-        if (other.CompareTag(playerTag))
-        {
-            Debug.Log("<color=green><b>Player detected!</b> Opening doors.</color>");
-            if (doorAnimator != null) doorAnimator.SetBool("IsOpen", true);
-        }
+        if (other.CompareTag(playerTag)) SetOpen(true);
     }
 
     private void OnTriggerExit(Collider other)
     {
-        Debug.Log($"Something left: {other.gameObject.name}");
+        if (other.CompareTag(playerTag)) SetOpen(false);
+    }
 
-        if (other.CompareTag(playerTag))
-        {
-            Debug.Log("<color=red><b>Player left!</b> Closing doors.</color>");
-            if (doorAnimator != null) doorAnimator.SetBool("IsOpen", false);
-        }
+    private void SetOpen(bool open)
+    {
+        if (doorAnimator != null) doorAnimator.SetBool("IsOpen", open);
     }
 }

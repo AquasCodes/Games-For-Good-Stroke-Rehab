@@ -5504,10 +5504,7 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 5047280031669776962, guid: ac3c14e7bf561cc4db8f44cc579c6a79, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 2107819591}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: ac3c14e7bf561cc4db8f44cc579c6a79, type: 3}
 --- !u!1 &903901432
 GameObject:
@@ -12100,6 +12097,67 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 3c3f50a5c46c5e444bcec38da2a42d90, type: 3}
   m_PrefabInstance: {fileID: 2035613096}
   m_PrefabAsset: {fileID: 0}
+--- !u!1001 &2044735351
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 2761677276309711654, guid: 9fd6b3c5058dfb8488f2d9bd5f78b71a, type: 3}
+      propertyPath: clip
+      value: 
+      objectReference: {fileID: 8300000, guid: 746b5e093695bdc4fa2c93af8b75558f, type: 3}
+    - target: {fileID: 2847672079032019454, guid: 9fd6b3c5058dfb8488f2d9bd5f78b71a, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -368.06366
+      objectReference: {fileID: 0}
+    - target: {fileID: 2847672079032019454, guid: 9fd6b3c5058dfb8488f2d9bd5f78b71a, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.00002
+      objectReference: {fileID: 0}
+    - target: {fileID: 2847672079032019454, guid: 9fd6b3c5058dfb8488f2d9bd5f78b71a, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 18.23801
+      objectReference: {fileID: 0}
+    - target: {fileID: 2847672079032019454, guid: 9fd6b3c5058dfb8488f2d9bd5f78b71a, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2847672079032019454, guid: 9fd6b3c5058dfb8488f2d9bd5f78b71a, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2847672079032019454, guid: 9fd6b3c5058dfb8488f2d9bd5f78b71a, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2847672079032019454, guid: 9fd6b3c5058dfb8488f2d9bd5f78b71a, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2847672079032019454, guid: 9fd6b3c5058dfb8488f2d9bd5f78b71a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2847672079032019454, guid: 9fd6b3c5058dfb8488f2d9bd5f78b71a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2847672079032019454, guid: 9fd6b3c5058dfb8488f2d9bd5f78b71a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5521201113255326646, guid: 9fd6b3c5058dfb8488f2d9bd5f78b71a, type: 3}
+      propertyPath: m_Name
+      value: SceneMusic
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 9fd6b3c5058dfb8488f2d9bd5f78b71a, type: 3}
 --- !u!1 &2055942009
 GameObject:
   m_ObjectHideFlags: 0
@@ -12572,27 +12630,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 3eaeb9a6a06199040873a522a2924237, type: 3}
   m_PrefabInstance: {fileID: 1210845183}
   m_PrefabAsset: {fileID: 0}
---- !u!1 &2107819583 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 5047280031669776962, guid: ac3c14e7bf561cc4db8f44cc579c6a79, type: 3}
-  m_PrefabInstance: {fileID: 891839324}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &2107819591
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2107819583}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 19767e9e6e81d2b4396701a0b7f9736b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SceneMusic
-  clip: {fileID: 8300000, guid: 746b5e093695bdc4fa2c93af8b75558f, type: 3}
-  loop: 1
-  volume: 0.3
-  fadeIn: 1
 --- !u!4 &2107819599 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 3014456210389072566, guid: ac3c14e7bf561cc4db8f44cc579c6a79, type: 3}
@@ -12910,3 +12947,4 @@ SceneRoots:
   - {fileID: 643767922}
   - {fileID: 1558271617}
   - {fileID: 950047694}
+  - {fileID: 2044735351}

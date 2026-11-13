@@ -58,6 +58,12 @@ public class SwimmingFish : MonoBehaviour
     /// </summary>
     public bool TryGetMouthPoint(out Vector3 mouthPoint)
     {
+        return TryGetMouthPointInternal(out mouthPoint);
+    }
+
+    /// <summary>Shared mouth-point calculation used by the fishing line and the dangle offset.</summary>
+    private bool TryGetMouthPointInternal(out Vector3 mouthPoint)
+    {
         mouthPoint = transform.position;
         Renderer rend = GetComponentInChildren<Renderer>();
         if (rend == null) return false;
@@ -246,23 +252,10 @@ public class SwimmingFish : MonoBehaviour
     /// </summary>
     private void ComputeMouthOffset()
     {
-        Renderer rend = GetComponentInChildren<Renderer>();
-        if (rend == null)
-        {
-            mouthOffset = Vector3.zero;
-            return;
-        }
-
-        Bounds b = rend.bounds;
-        Vector3 fwd = transform.forward;
-        // Extent of the bounds along the fish's forward axis (half the body length)
-        float halfLength = Mathf.Abs(b.extents.x * fwd.x) +
-                           Mathf.Abs(b.extents.y * fwd.y) +
-                           Mathf.Abs(b.extents.z * fwd.z);
-        Vector3 mouthPos = b.center + fwd * halfLength;
-
         // Offset to apply each frame so fish position + offset puts the mouth at the anchor
-        mouthOffset = transform.position - mouthPos;
+        mouthOffset = TryGetMouthPointInternal(out Vector3 mouthPos)
+            ? transform.position - mouthPos
+            : Vector3.zero;
     }
 
     /// <summary>Attaches to the bobber; the fish hangs just under it, like a hooked fish on a line.</summary>
@@ -481,10 +474,7 @@ public class SwimmingFish : MonoBehaviour
             phaseRoutine = null;
         }
 
-        if (hookParent != null && transform.parent == hookParent)
-        {
-            transform.SetParent(null, true);
-        }
+        if (transform.parent != null) transform.SetParent(null, true);
         hookParent = null;
         gameObject.SetActive(true); // may have been hidden under the bobber; ensure visible
         StopHookAnim();
@@ -514,11 +504,5 @@ public class SwimmingFish : MonoBehaviour
         Quaternion look = Quaternion.LookRotation(dir.normalized, Vector3.up);
         float t = Mathf.Clamp01(area.TurnSpeed * speedFactor * Time.deltaTime / 60f);
         transform.rotation = Quaternion.Slerp(transform.rotation, look, t);
-    }
-
-    /// <summary>Small rotational wiggle so the fish looks alive while being carried/shown.</summary>
-    private void Wiggle(float phase, float degrees)
-    {
-        transform.rotation *= Quaternion.Euler(0f, Mathf.Sin(phase) * degrees * 0.15f, Mathf.Sin(phase * 2f) * degrees);
     }
 }

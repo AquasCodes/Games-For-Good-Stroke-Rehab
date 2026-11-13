@@ -54,7 +54,7 @@ public class DialogueTrigger : MonoBehaviour
 
     void Start()
     {
-        if (director == null) director = FindFirstObjectByType<DialogueDirector>();
+        if (director == null) director = FindAnyObjectByType<DialogueDirector>();
         if (director == null)
         {
             Debug.LogWarning("[Dialogue] No DialogueDirector in this scene. Add the AICompanion prefab (it has one).", this);
@@ -78,14 +78,14 @@ public class DialogueTrigger : MonoBehaviour
     /// <summary>Same as Play(), but always plays regardless of the sequence's Play Policy.</summary>
     public void PlayForced()
     {
-        if (director == null) director = FindFirstObjectByType<DialogueDirector>();
+        if (director == null) director = FindAnyObjectByType<DialogueDirector>();
         if (director != null && sequence != null) director.Play(sequence, true);
     }
 
     void Request(float delay, bool waitForArrival)
     {
         if (_pending || sequence == null) return;
-        if (director == null) director = FindFirstObjectByType<DialogueDirector>();
+        if (director == null) director = FindAnyObjectByType<DialogueDirector>();
         if (director == null) return;
         // Cheap early exit so a zone re-entry doesn't start a pointless wait.
         if (!ignorePlayPolicy && DialogueState.HasPlayed(sequence)) return;
@@ -103,7 +103,7 @@ public class DialogueTrigger : MonoBehaviour
             {
                 // Give ArrivalWalk.Start a couple of frames to begin, then wait for it to end.
                 yield return null; yield return null;
-                var arrival = FindFirstObjectByType<ArrivalWalk>();
+                var arrival = FindAnyObjectByType<ArrivalWalk>();
                 while (arrival != null && arrival.IsWalking) yield return null;
             }
 
