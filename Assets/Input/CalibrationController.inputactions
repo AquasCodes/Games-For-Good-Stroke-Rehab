@@ -1,0 +1,36 @@
+{
+    "version": 1,
+    "name": "CalibrationController",
+    "maps": [
+        {
+            "name": "Calibration",
+            "id": "2b0180fc-24a5-49e8-984f-936298159e64",
+            "actions": [
+                {
+                    "name": "Confirm",
+                    "type": "Button",
+                    "id": "894d3404-6475-4a83-93aa-3ac446b18dcd",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                }
+            ],
+            "bindings": [
+                {
+                    "name": "",
+                    "id": "85a95eaa-faec-4ab7-b32b-bde987d798e8",
+                    "path": "<Keyboard>/space",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Confirm",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                }
+            ]
+        }
+    ],
+    "controlSchemes": []
+}

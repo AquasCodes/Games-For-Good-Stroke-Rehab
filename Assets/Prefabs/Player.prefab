@@ -308,7 +308,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d0249b013c169be45869d738cd89399e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
-  inputMode: 1
+  inputMode: 0
   moveSpeed: 10
   gravity: -9.81
   accelerationTime: 0.15
