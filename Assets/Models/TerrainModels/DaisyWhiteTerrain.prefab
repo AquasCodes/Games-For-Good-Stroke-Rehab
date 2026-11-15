@@ -48,6 +48,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: e8c9b6b7f3cd9844392df26bca076a8d, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: e8c9b6b7f3cd9844392df26bca076a8d, type: 3}
       propertyPath: m_Name
       value: DaisyWhiteTerrain
@@ -84,15 +88,7 @@ LODGroup:
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
-  - screenRelativeHeight: 0
-    fadeTransitionWidth: 0
-    renderers:
-    - renderer: {fileID: 7622768658806496960}
-  - screenRelativeHeight: 0
-    fadeTransitionWidth: 0
-    renderers:
-    - renderer: {fileID: 7622768658806496960}
-  - screenRelativeHeight: 0
+  - screenRelativeHeight: 0.017745117
     fadeTransitionWidth: 0
     renderers:
     - renderer: {fileID: 7622768658806496960}

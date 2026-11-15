@@ -48,6 +48,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 8e38595bdbac1c64799377d7d63b1ce8, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 8e38595bdbac1c64799377d7d63b1ce8, type: 3}
       propertyPath: m_Name
       value: Mushroom4Terrain
@@ -79,15 +83,7 @@ LODGroup:
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
-  - screenRelativeHeight: 0
-    fadeTransitionWidth: 0
-    renderers:
-    - renderer: {fileID: 8115629510128760876}
-  - screenRelativeHeight: 0
-    fadeTransitionWidth: 0
-    renderers:
-    - renderer: {fileID: 8115629510128760876}
-  - screenRelativeHeight: 0
+  - screenRelativeHeight: 0.02408717
     fadeTransitionWidth: 0
     renderers:
     - renderer: {fileID: 8115629510128760876}
