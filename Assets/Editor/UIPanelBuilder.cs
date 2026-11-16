@@ -27,10 +27,20 @@ public static class UIPanelBuilder
         any |= BuildPromptUI();
 
         InventoryUI inventory = UnityEngine.Object.FindAnyObjectByType<InventoryUI>(FindObjectsInactive.Include);
-        if (inventory != null && inventory.gameObject.scene == ActiveScene && !inventory.IsConfigured)
+        if (inventory != null && inventory.gameObject.scene == ActiveScene)
         {
-            InventoryUIBuilder.Rebuild();
-            any = true;
+            PauseMenu pauseMenu = UnityEngine.Object.FindAnyObjectByType<PauseMenu>(FindObjectsInactive.Include);
+            if (pauseMenu != null && !inventory.transform.IsChildOf(pauseMenu.transform))
+            {
+                Undo.SetTransformParent(inventory.transform, pauseMenu.transform, "Parent Inventory Under Pause Menu");
+                any = true;
+            }
+
+            if (!inventory.IsConfigured)
+            {
+                InventoryUIBuilder.Rebuild();
+                any = true;
+            }
         }
 
         Undo.CollapseUndoOperations(group);
@@ -698,6 +708,7 @@ public class UIPanelBuilderWindow : EditorWindow
         EditorGUILayout.Space(10f);
         EditorGUILayout.LabelField("Existing Menu Panels", EditorStyles.boldLabel);
         DrawRow("Inventory UI", "Rebuilds the inventory hierarchy for the open Fishing scene (overwrites custom styling).", UIPanelBuilder.RebuildInventory);
+        DrawRow("Parent inventory under pause menu", "Moves the Inventory hierarchy under the PauseMenu object without changing layout.", InventoryUIBuilder.ParentInventoryUnderPauseMenu);
         DrawRow("Inventory cell background", "Assigns Slot_Box as the background sprite for generated inventory cells.", InventoryUIBuilder.AssignSlotBoxSprite);
         DrawRow("Inventory 3D fish preview", "Adds a spinning 3D model view to the inventory detail pane.", InventoryUIBuilder.AddDetailModelPreview);
         DrawRow("Scoreboard button", "Adds a Scoreboard button below Inventory in the pause menu prefab.", PauseMenuUIBuilder.AddScoreboardButton);

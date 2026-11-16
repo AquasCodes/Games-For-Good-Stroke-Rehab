@@ -124,6 +124,51 @@ public static class InventoryUIBuilder
         Debug.Log("[InventoryUIBuilder] Added the 3D fish detail preview to the inventory hierarchy.");
     }
 
+    [MenuItem("Tools/G4G/Parent Inventory Under Pause Menu")]
+    public static void ParentInventoryUnderPauseMenu()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            Debug.LogWarning("[InventoryUIBuilder] Exit Play Mode before changing the hierarchy.");
+            return;
+        }
+
+        InventoryUI inventory = Object.FindAnyObjectByType<InventoryUI>(FindObjectsInactive.Include);
+        if (inventory == null)
+        {
+            Debug.LogWarning("[InventoryUIBuilder] No InventoryUI in the open scene.");
+            return;
+        }
+
+        PauseMenu pauseMenu = Object.FindAnyObjectByType<PauseMenu>(FindObjectsInactive.Include);
+        if (pauseMenu == null)
+        {
+            Debug.LogWarning("[InventoryUIBuilder] No PauseMenu in the open scene.");
+            return;
+        }
+
+        if (inventory.transform.IsChildOf(pauseMenu.transform))
+        {
+            Debug.Log("[InventoryUIBuilder] Inventory is already parented under the pause menu.");
+            return;
+        }
+
+        Undo.SetTransformParent(inventory.transform, pauseMenu.transform, "Parent Inventory Under Pause Menu");
+
+        SerializedObject menuSo = new SerializedObject(pauseMenu);
+        SerializedProperty inventoryProperty = menuSo.FindProperty("inventoryPanel");
+        if (inventoryProperty != null && inventoryProperty.objectReferenceValue == null)
+        {
+            inventoryProperty.objectReferenceValue = inventory;
+            menuSo.ApplyModifiedProperties();
+        }
+
+        EditorUtility.SetDirty(pauseMenu);
+        EditorUtility.SetDirty(inventory);
+        EditorSceneManager.MarkSceneDirty(inventory.gameObject.scene);
+        Debug.Log("[InventoryUIBuilder] Parented the Inventory hierarchy under the pause menu.");
+    }
+
     [MenuItem("Tools/G4G/Rebuild Inventory UI")]
     public static void Rebuild()
     {
@@ -140,6 +185,12 @@ public static class InventoryUIBuilder
         {
             Debug.LogError("[InventoryUIBuilder] Open the gameplay scene first, then run this tool.");
             return;
+        }
+
+        PauseMenu pauseMenu = Object.FindAnyObjectByType<PauseMenu>(FindObjectsInactive.Include);
+        if (pauseMenu != null && !inventory.transform.IsChildOf(pauseMenu.transform))
+        {
+            Undo.SetTransformParent(inventory.transform, pauseMenu.transform, "Parent Inventory Under Pause Menu");
         }
 
         SerializedObject current = new SerializedObject(inventory);

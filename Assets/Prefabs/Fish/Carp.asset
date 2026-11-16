@@ -22,8 +22,8 @@ MonoBehaviour:
   fightTimeSeconds: 12
   requiredPresses: 2
   icon: {fileID: 0}
-  minWeight: 5
-  maxWeight: 10
+  minWeight: 8
+  maxWeight: 15
   minSize: 16
   maxSize: 31
   rarity: 1

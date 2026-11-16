@@ -23,7 +23,7 @@ MonoBehaviour:
   requiredPresses: 2
   icon: {fileID: 0}
   minWeight: 1
-  maxWeight: 5
-  minSize: 12
+  maxWeight: 3
+  minSize: 10
   maxSize: 16
   rarity: 0

@@ -24,6 +24,6 @@ MonoBehaviour:
   icon: {fileID: 0}
   minWeight: 5
   maxWeight: 15
-  minSize: 12
+  minSize: 15
   maxSize: 28
   rarity: 2
