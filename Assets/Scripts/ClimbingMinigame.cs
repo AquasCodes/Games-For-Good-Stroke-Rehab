@@ -1274,21 +1274,31 @@ public class ClimbingMinigame : MonoBehaviour
         if (scoreboardPanel != null) scoreboardPanel.SetActive(false);
     }
 
-    /// <summary>Toggles the scoreboard panel visibility ([C] or the toggle button).</summary>
+    /// <summary>Toggles the scoreboard panel visibility ([Tab] or the toggle button).</summary>
     public void ToggleScoreboard()
     {
         if (scoreboardPanel == null) return;
 
-        bool show = !scoreboardPanel.activeSelf;
-        scoreboardPanel.SetActive(show);
-        if (show) UpdateScoreboard();
+        if (scoreboardPanel.activeSelf) HideScoreboard();
+        else ShowScoreboard();
     }
 
-    /// <summary>Rewrites the scoreboard label from the most recent recorded results.</summary>
-    private void UpdateScoreboard()
+    public void ShowScoreboard()
     {
-        if (scoreboardText == null) return;
+        BuildScoreboard();
+        if (scoreboardPanel == null) return;
 
+        scoreboardPanel.SetActive(true);
+        UpdateScoreboard();
+    }
+
+    public void HideScoreboard()
+    {
+        if (scoreboardPanel != null) scoreboardPanel.SetActive(false);
+    }
+
+    public static string GetRecordedResultsText(int maxEntries = 10)
+    {
         var sb = new System.Text.StringBuilder();
         sb.AppendLine("<b>CLIMB RECORDS</b>");
 
@@ -1298,7 +1308,7 @@ public class ClimbingMinigame : MonoBehaviour
         }
         else
         {
-            int start = Mathf.Max(0, recordedResults.Count - scoreboardMaxEntries);
+            int start = Mathf.Max(0, recordedResults.Count - Mathf.Max(1, maxEntries));
             for (int i = recordedResults.Count - 1; i >= start; i--)
             {
                 ResultData r = recordedResults[i];
@@ -1306,7 +1316,14 @@ public class ClimbingMinigame : MonoBehaviour
             }
         }
 
-        scoreboardText.text = sb.ToString();
+        return sb.ToString();
+    }
+
+    /// <summary>Rewrites the scoreboard label from the most recent recorded results.</summary>
+    private void UpdateScoreboard()
+    {
+        if (scoreboardText == null) return;
+        scoreboardText.text = GetRecordedResultsText(scoreboardMaxEntries);
     }
 
     #endregion

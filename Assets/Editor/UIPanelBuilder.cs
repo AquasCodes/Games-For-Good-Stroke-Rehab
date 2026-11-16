@@ -698,6 +698,9 @@ public class UIPanelBuilderWindow : EditorWindow
         EditorGUILayout.Space(10f);
         EditorGUILayout.LabelField("Existing Menu Panels", EditorStyles.boldLabel);
         DrawRow("Inventory UI", "Rebuilds the inventory hierarchy for the open Fishing scene (overwrites custom styling).", UIPanelBuilder.RebuildInventory);
+        DrawRow("Inventory cell background", "Assigns Slot_Box as the background sprite for generated inventory cells.", InventoryUIBuilder.AssignSlotBoxSprite);
+        DrawRow("Inventory 3D fish preview", "Adds a spinning 3D model view to the inventory detail pane.", InventoryUIBuilder.AddDetailModelPreview);
+        DrawRow("Scoreboard button", "Adds a Scoreboard button below Inventory in the pause menu prefab.", PauseMenuUIBuilder.AddScoreboardButton);
         DrawRow("Pause menu prefab", "Rebuilds Assets/Prefabs/PauseMenu.prefab (overwrites prefab styling).", UIPanelBuilder.RebuildPauseMenu);
 
         EditorGUILayout.EndScrollView();

@@ -26,6 +26,10 @@ public class PauseMenu : MonoBehaviour
     [SerializeField] private Button backButton;
     [SerializeField] private Button travelButton;
     [SerializeField] private Button inventoryButton;
+    [SerializeField] private Button scoreboardButton;
+    [SerializeField] private GameObject scoreboardPanel;
+    [SerializeField] private Text scoreboardText;
+    [SerializeField] private Button scoreboardBackButton;
     [SerializeField] private Button optionsButton;
     [SerializeField] private Button saveQuitButton;
 
@@ -62,6 +66,10 @@ public class PauseMenu : MonoBehaviour
         if (travelPanel != null) travelPanel.pauseMenu = this;
         if (inventoryPanel == null) inventoryPanel = FindAnyObjectByType<InventoryUI>();
 
+        if (scoreboardButton == null) EnsureScoreboardButton();
+        if (scoreboardPanel == null) BuildDefaultScoreboard();
+        HideScoreboard();
+
         if (inputActions != null)
         {
             // Prefer PlayerControls/Movement:Pause; fall back to a PauseMenu map if one is added later.
@@ -80,6 +88,8 @@ public class PauseMenu : MonoBehaviour
                 inventoryButton.gameObject.SetActive(false);
             }
         }
+        if (scoreboardButton != null) scoreboardButton.onClick.AddListener(OnClickScoreboard);
+        if (scoreboardBackButton != null) scoreboardBackButton.onClick.AddListener(HideScoreboard);
         if (optionsButton != null) optionsButton.onClick.AddListener(OnClickOptions);
         if (saveQuitButton != null) saveQuitButton.onClick.AddListener(OnClickSaveAndQuit);
 
@@ -138,6 +148,7 @@ public class PauseMenu : MonoBehaviour
         if (inventoryPanel != null) inventoryPanel.CloseInventory();
         if (optionsPanel != null) optionsPanel.HideOptions();
         if (travelPanel != null) travelPanel.HideTravel();
+        HideScoreboard();
 
         if (pauseRoot != null) pauseRoot.SetActive(true);
 
@@ -231,6 +242,7 @@ public class PauseMenu : MonoBehaviour
     {
         if (inventoryPanel != null) inventoryPanel.CloseInventory();
         if (travelPanel != null) travelPanel.HideTravel();
+        HideScoreboard();
         if (optionsPanel != null) optionsPanel.ShowOptions();
     }
 
@@ -238,6 +250,7 @@ public class PauseMenu : MonoBehaviour
     {
         if (inventoryPanel != null) inventoryPanel.CloseInventory();
         if (optionsPanel != null) optionsPanel.HideOptions();
+        HideScoreboard();
         if (travelPanel != null) travelPanel.ShowTravel();
     }
 
@@ -253,7 +266,40 @@ public class PauseMenu : MonoBehaviour
 
         if (optionsPanel != null) optionsPanel.HideOptions();
         if (travelPanel != null) travelPanel.HideTravel();
+        HideScoreboard();
         inventoryPanel.OpenInventory();
+    }
+
+    public void OnClickScoreboard()
+    {
+        if (scoreboardPanel == null) BuildDefaultScoreboard();
+        if (scoreboardPanel == null) return;
+
+        if (scoreboardPanel.activeSelf)
+        {
+            HideScoreboard();
+            return;
+        }
+
+        if (inventoryPanel != null) inventoryPanel.CloseInventory();
+        if (optionsPanel != null) optionsPanel.HideOptions();
+        if (travelPanel != null) travelPanel.HideTravel();
+
+        RefreshScoreboard();
+        scoreboardPanel.SetActive(true);
+    }
+
+    public void HideScoreboard()
+    {
+        if (scoreboardPanel != null) scoreboardPanel.SetActive(false);
+    }
+
+    private void RefreshScoreboard()
+    {
+        if (scoreboardText != null)
+        {
+            scoreboardText.text = ClimbingMinigame.GetRecordedResultsText();
+        }
     }
 
     public void OnClickSaveAndQuit()
@@ -270,6 +316,96 @@ public class PauseMenu : MonoBehaviour
     }
 
     #region Default UI creation (used only when nothing is assigned in the inspector)
+
+    private void EnsureScoreboardButton()
+    {
+        if (scoreboardButton != null || pausePanel == null) return;
+
+        Transform buttonArea = pausePanel.transform.Find("ButtonArea");
+        if (buttonArea == null) return;
+
+        Transform existing = buttonArea.Find("ScoreboardButton");
+        if (existing != null)
+        {
+            scoreboardButton = existing.GetComponent<Button>();
+            if (scoreboardButton != null) return;
+        }
+
+        scoreboardButton = CreateButton("ScoreboardButton", "Scoreboard", buttonArea);
+        if (inventoryButton != null)
+        {
+            scoreboardButton.transform.SetSiblingIndex(inventoryButton.transform.GetSiblingIndex() + 1);
+        }
+    }
+
+    private void BuildDefaultScoreboard()
+    {
+        if (scoreboardPanel == null && pauseRoot != null)
+        {
+            Transform existingPanel = pauseRoot.transform.Find("ScoreboardPanel");
+            if (existingPanel != null) scoreboardPanel = existingPanel.gameObject;
+        }
+
+        if (scoreboardPanel != null)
+        {
+            if (scoreboardText == null)
+            {
+                Transform existingText = scoreboardPanel.transform.Find("ScoreboardText");
+                if (existingText != null) scoreboardText = existingText.GetComponent<Text>();
+            }
+            if (scoreboardBackButton == null)
+            {
+                Transform existingBack = scoreboardPanel.transform.Find("BackButton");
+                if (existingBack != null) scoreboardBackButton = existingBack.GetComponent<Button>();
+            }
+            return;
+        }
+
+        if (pauseRoot == null) return;
+
+        GameObject panelGo = new GameObject("ScoreboardPanel", typeof(RectTransform));
+        panelGo.transform.SetParent(pauseRoot.transform, false);
+        Image background = panelGo.AddComponent<Image>();
+        background.color = new Color(0.08f, 0.09f, 0.11f, 0.97f);
+        background.raycastTarget = true;
+
+        RectTransform panelRt = panelGo.GetComponent<RectTransform>();
+        panelRt.anchorMin = new Vector2(0f, 0f);
+        panelRt.anchorMax = new Vector2(0f, 1f);
+        panelRt.pivot = new Vector2(0f, 0.5f);
+        panelRt.sizeDelta = new Vector2(320f, 0f);
+        panelRt.anchoredPosition = Vector2.zero;
+
+        Text title = CreateAnchoredText("Title", "CLIMB RECORDS", 34, panelGo.transform, 50f);
+        title.alignment = TextAnchor.UpperCenter;
+
+        GameObject textGo = new GameObject("ScoreboardText", typeof(RectTransform));
+        textGo.transform.SetParent(panelGo.transform, false);
+        scoreboardText = textGo.AddComponent<Text>();
+        scoreboardText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        scoreboardText.fontSize = 22;
+        scoreboardText.alignment = TextAnchor.UpperLeft;
+        scoreboardText.color = Color.white;
+        scoreboardText.raycastTarget = false;
+        scoreboardText.text = ClimbingMinigame.GetRecordedResultsText();
+
+        RectTransform textRt = scoreboardText.rectTransform;
+        textRt.anchorMin = Vector2.zero;
+        textRt.anchorMax = Vector2.one;
+        textRt.offsetMin = new Vector2(18f, 90f);
+        textRt.offsetMax = new Vector2(-18f, -70f);
+
+        scoreboardBackButton = CreateButton("BackButton", "Back", panelGo.transform);
+        RectTransform backRt = scoreboardBackButton.GetComponent<RectTransform>();
+        backRt.anchorMin = new Vector2(0.5f, 0f);
+        backRt.anchorMax = new Vector2(0.5f, 0f);
+        backRt.pivot = new Vector2(0.5f, 0f);
+        backRt.sizeDelta = new Vector2(180f, 58f);
+        backRt.anchoredPosition = new Vector2(0f, 24f);
+
+        scoreboardPanel = panelGo;
+        panelGo.SetActive(false);
+    }
 
     private void BuildDefaultUIIfMissing()
     {
@@ -327,6 +463,7 @@ public class PauseMenu : MonoBehaviour
         backButton = CreateButton("BackToGameButton", "Back to Game", buttonArea);
         travelButton = CreateButton("TravelButton", "Travel", buttonArea);
         inventoryButton = CreateButton("InventoryButton", "Inventory", buttonArea);
+        scoreboardButton = CreateButton("ScoreboardButton", "Scoreboard", buttonArea);
         optionsButton = CreateButton("SettingsButton", "Settings", buttonArea);
         saveQuitButton = CreateButton("SaveQuitButton", "Save and Quit", buttonArea);
 

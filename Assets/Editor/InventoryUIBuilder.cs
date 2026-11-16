@@ -11,6 +11,119 @@ using UnityEngine.UI;
 /// </summary>
 public static class InventoryUIBuilder
 {
+    private const string SlotBoxSpritePath = "Assets/UI Images/Inventory_UI/Slots/Slot_Box.png";
+
+    [MenuItem("Tools/G4G/Assign Slot Box To Inventory Cells")]
+    public static void AssignSlotBoxSprite()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            Debug.LogWarning("[InventoryUIBuilder] Exit Play Mode before assigning assets.");
+            return;
+        }
+
+        InventoryUI inventory = Object.FindAnyObjectByType<InventoryUI>(FindObjectsInactive.Include);
+        if (inventory == null)
+        {
+            Debug.LogWarning("[InventoryUIBuilder] No InventoryUI in the open scene.");
+            return;
+        }
+
+        Sprite slotBox = AssetDatabase.LoadAssetAtPath<Sprite>(SlotBoxSpritePath);
+        if (slotBox == null)
+        {
+            Debug.LogError($"[InventoryUIBuilder] Could not load a Sprite at '{SlotBoxSpritePath}'.");
+            return;
+        }
+
+        SerializedObject so = new SerializedObject(inventory);
+        SerializedProperty spriteProperty = so.FindProperty("cellBackgroundSprite");
+        if (spriteProperty == null)
+        {
+            Debug.LogError("[InventoryUIBuilder] InventoryUI has no cellBackgroundSprite field yet. Wait for scripts to compile, then run again.");
+            return;
+        }
+
+        spriteProperty.objectReferenceValue = slotBox;
+        so.ApplyModifiedProperties();
+        EditorUtility.SetDirty(inventory);
+        EditorSceneManager.MarkSceneDirty(inventory.gameObject.scene);
+        Debug.Log("[InventoryUIBuilder] Assigned Slot_Box as the generated inventory cell background.");
+    }
+
+    [MenuItem("Tools/G4G/Add 3D Fish Preview To Inventory")]
+    public static void AddDetailModelPreview()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            Debug.LogWarning("[InventoryUIBuilder] Exit Play Mode before building UI.");
+            return;
+        }
+
+        InventoryUI inventory = Object.FindAnyObjectByType<InventoryUI>(FindObjectsInactive.Include);
+        if (inventory == null)
+        {
+            Debug.LogWarning("[InventoryUIBuilder] No InventoryUI in the open scene.");
+            return;
+        }
+
+        SerializedObject so = new SerializedObject(inventory);
+        SerializedProperty previewProperty = so.FindProperty("detailPreview");
+        SerializedProperty iconProperty = so.FindProperty("detailIcon");
+        if (previewProperty == null || iconProperty == null)
+        {
+            Debug.LogError("[InventoryUIBuilder] InventoryUI has no detail preview fields yet. Wait for scripts to compile, then run again.");
+            return;
+        }
+
+        if (previewProperty.objectReferenceValue != null)
+        {
+            Debug.Log("[InventoryUIBuilder] Inventory already has a 3D detail preview.");
+            return;
+        }
+
+        Image detailIcon = iconProperty.objectReferenceValue as Image;
+        if (detailIcon == null)
+        {
+            Debug.LogError("[InventoryUIBuilder] InventoryUI has no DetailIcon. Run Tools > G4G > Rebuild Inventory UI first.");
+            return;
+        }
+
+        Transform detailPane = detailIcon.transform.parent;
+        if (detailPane == null)
+        {
+            Debug.LogError("[InventoryUIBuilder] DetailIcon has no parent pane.");
+            return;
+        }
+
+        Transform existing = detailPane.Find("DetailModelView");
+        FishModelPreview preview = existing != null ? existing.GetComponent<FishModelPreview>() : null;
+
+        if (preview == null)
+        {
+            GameObject previewObject = NewUI("DetailModelView", detailPane);
+            RawImage rawImage = previewObject.AddComponent<RawImage>();
+            rawImage.raycastTarget = false;
+            rawImage.enabled = false;
+
+            RectTransform rect = rawImage.rectTransform;
+            RectTransform iconRect = detailIcon.rectTransform;
+            rect.anchorMin = iconRect.anchorMin;
+            rect.anchorMax = iconRect.anchorMax;
+            rect.pivot = iconRect.pivot;
+            rect.sizeDelta = new Vector2(150f, 150f);
+            rect.anchoredPosition = iconRect.anchoredPosition;
+
+            preview = previewObject.AddComponent<FishModelPreview>();
+        }
+
+        previewProperty.objectReferenceValue = preview;
+        so.ApplyModifiedProperties();
+        EditorUtility.SetDirty(inventory);
+        EditorSceneManager.MarkSceneDirty(inventory.gameObject.scene);
+        Debug.Log("[InventoryUIBuilder] Added the 3D fish detail preview to the inventory hierarchy.");
+    }
+
     [MenuItem("Tools/G4G/Rebuild Inventory UI")]
     public static void Rebuild()
     {
@@ -116,6 +229,18 @@ public static class InventoryUIBuilder
         iconRt.sizeDelta = new Vector2(110f, 110f);
         iconRt.anchoredPosition = new Vector2(0f, -16f);
 
+        GameObject modelViewGo = NewUI("DetailModelView", detail.transform);
+        RawImage modelImage = modelViewGo.AddComponent<RawImage>();
+        modelImage.raycastTarget = false;
+        modelImage.enabled = false;
+        RectTransform modelRt = modelImage.rectTransform;
+        modelRt.anchorMin = new Vector2(0.5f, 1f);
+        modelRt.anchorMax = new Vector2(0.5f, 1f);
+        modelRt.pivot = new Vector2(0.5f, 1f);
+        modelRt.sizeDelta = new Vector2(150f, 150f);
+        modelRt.anchoredPosition = new Vector2(0f, -16f);
+        FishModelPreview detailPreview = modelViewGo.AddComponent<FishModelPreview>();
+
         Text detailName = CreateDetailText("DetailName", 24, detail.transform, 175f);
         Text detailWeight = CreateDetailText("DetailWeight", 18, detail.transform, 215f);
         Text detailSize = CreateDetailText("DetailSize", 18, detail.transform, 245f);
@@ -185,12 +310,20 @@ public static class InventoryUIBuilder
         so.FindProperty("panel").objectReferenceValue = panel;
         so.FindProperty("gridContent").objectReferenceValue = contentRt;
         so.FindProperty("detailIcon").objectReferenceValue = icon;
+        SerializedProperty detailPreviewProperty = so.FindProperty("detailPreview");
+        if (detailPreviewProperty != null) detailPreviewProperty.objectReferenceValue = detailPreview;
         so.FindProperty("detailName").objectReferenceValue = detailName;
         so.FindProperty("detailWeight").objectReferenceValue = detailWeight;
         so.FindProperty("detailSize").objectReferenceValue = detailSize;
         so.FindProperty("detailRarity").objectReferenceValue = detailRarity;
         so.FindProperty("emptyMessage").objectReferenceValue = empty;
         so.FindProperty("closeButton").objectReferenceValue = close;
+        SerializedProperty cellSpriteProperty = so.FindProperty("cellBackgroundSprite");
+        Sprite slotBox = AssetDatabase.LoadAssetAtPath<Sprite>(SlotBoxSpritePath);
+        if (cellSpriteProperty != null && slotBox != null)
+        {
+            cellSpriteProperty.objectReferenceValue = slotBox;
+        }
         so.ApplyModifiedPropertiesWithoutUndo();
 
         EditorUtility.SetDirty(inventory);

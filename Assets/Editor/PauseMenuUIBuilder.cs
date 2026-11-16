@@ -79,6 +79,80 @@ public static class PauseMenuUIBuilder
         Debug.Log($"[PauseMenuUIBuilder] Inventory button added/wired in {PrefabPath}");
     }
 
+    [MenuItem("Tools/G4G/Add Scoreboard Button To Pause Menu")]
+    public static void AddScoreboardButton()
+    {
+        GameObject root = PrefabUtility.LoadPrefabContents(PrefabPath);
+        try
+        {
+            PauseMenu menu = root.GetComponent<PauseMenu>();
+            if (menu == null)
+            {
+                Debug.LogError("[PauseMenuUIBuilder] No PauseMenu component on the prefab root.");
+                return;
+            }
+
+            Transform buttonArea = root.transform.Find("PauseMenuUI/PauseSidebar/ButtonArea");
+            if (buttonArea == null)
+            {
+                Debug.LogError("[PauseMenuUIBuilder] Could not find PauseMenuUI/PauseSidebar/ButtonArea.");
+                return;
+            }
+
+            Transform canvasRoot = root.transform.Find("PauseMenuUI");
+            if (canvasRoot == null)
+            {
+                Debug.LogError("[PauseMenuUIBuilder] Could not find PauseMenuUI.");
+                return;
+            }
+
+            Transform existing = buttonArea.Find("ScoreboardButton");
+            Button button = existing != null ? existing.GetComponent<Button>() : null;
+            if (button == null)
+            {
+                button = CreateButton("ScoreboardButton", "Scoreboard", buttonArea);
+                Transform inventory = buttonArea.Find("InventoryButton");
+                Transform settings = buttonArea.Find("SettingsButton");
+                Transform saveQuit = buttonArea.Find("SaveQuitButton");
+                if (inventory != null) button.transform.SetSiblingIndex(inventory.GetSiblingIndex() + 1);
+                else if (settings != null) button.transform.SetSiblingIndex(settings.GetSiblingIndex());
+                else if (saveQuit != null) button.transform.SetSiblingIndex(saveQuit.GetSiblingIndex());
+            }
+
+            Transform existingPanel = canvasRoot.Find("ScoreboardPanel");
+            GameObject panel = EnsureScoreboardPanel(canvasRoot,
+                existingPanel != null ? existingPanel.gameObject : null,
+                out Text scoreboardText, out Button scoreboardBack);
+
+            SerializedObject menuSo = new SerializedObject(menu);
+            SerializedProperty buttonProperty = menuSo.FindProperty("scoreboardButton");
+            SerializedProperty panelProperty = menuSo.FindProperty("scoreboardPanel");
+            SerializedProperty textProperty = menuSo.FindProperty("scoreboardText");
+            SerializedProperty backProperty = menuSo.FindProperty("scoreboardBackButton");
+            if (buttonProperty == null || panelProperty == null || textProperty == null || backProperty == null)
+            {
+                Debug.LogError("[PauseMenuUIBuilder] PauseMenu has no scoreboard fields yet. Wait for scripts to compile, then run again.");
+                return;
+            }
+
+            buttonProperty.objectReferenceValue = button;
+            panelProperty.objectReferenceValue = panel;
+            textProperty.objectReferenceValue = scoreboardText;
+            backProperty.objectReferenceValue = scoreboardBack;
+            menuSo.ApplyModifiedPropertiesWithoutUndo();
+
+            PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(root);
+        }
+
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
+        Debug.Log($"[PauseMenuUIBuilder] Scoreboard button added/wired in {PrefabPath}");
+    }
+
     private static void BuildUI(GameObject root)
     {
         Transform old = root.transform.Find("PauseMenuUI");
@@ -130,6 +204,7 @@ public static class PauseMenuUIBuilder
         Button backToGame = CreateButton("BackToGameButton", "Back to Game", buttonArea);
         Button travelButton = CreateButton("TravelButton", "Travel", buttonArea);
         Button inventoryButton = CreateButton("InventoryButton", "Inventory", buttonArea);
+        Button scoreboardButton = CreateButton("ScoreboardButton", "Scoreboard", buttonArea);
         Button settingsButton = CreateButton("SettingsButton", "Settings", buttonArea);
         Button saveQuitButton = CreateButton("SaveQuitButton", "Save and Quit", buttonArea);
 
@@ -187,6 +262,10 @@ public static class PauseMenuUIBuilder
         Button rockClimbingButton = CreateButton("RockClimbingButton", "Rock Climbing", travelArea);
         Button travelBackButton = CreateButton("BackButton", "Back", travelArea);
 
+        // ---- Scoreboard panel ----
+        GameObject scoreboardGo = EnsureScoreboardPanel(canvasGo.transform, null,
+            out Text scoreboardText, out Button scoreboardBackButton);
+
         canvasGo.SetActive(false);
 
         // ---- Wire serialized references ----
@@ -197,6 +276,14 @@ public static class PauseMenuUIBuilder
         menuSo.FindProperty("backButton").objectReferenceValue = backToGame;
         menuSo.FindProperty("travelButton").objectReferenceValue = travelButton;
         menuSo.FindProperty("inventoryButton").objectReferenceValue = inventoryButton;
+        SerializedProperty scoreboardButtonProperty = menuSo.FindProperty("scoreboardButton");
+        if (scoreboardButtonProperty != null) scoreboardButtonProperty.objectReferenceValue = scoreboardButton;
+        SerializedProperty scoreboardPanelProperty = menuSo.FindProperty("scoreboardPanel");
+        if (scoreboardPanelProperty != null) scoreboardPanelProperty.objectReferenceValue = scoreboardGo;
+        SerializedProperty scoreboardTextProperty = menuSo.FindProperty("scoreboardText");
+        if (scoreboardTextProperty != null) scoreboardTextProperty.objectReferenceValue = scoreboardText;
+        SerializedProperty scoreboardBackProperty = menuSo.FindProperty("scoreboardBackButton");
+        if (scoreboardBackProperty != null) scoreboardBackProperty.objectReferenceValue = scoreboardBackButton;
         menuSo.FindProperty("optionsButton").objectReferenceValue = settingsButton;
         menuSo.FindProperty("saveQuitButton").objectReferenceValue = saveQuitButton;
         menuSo.ApplyModifiedPropertiesWithoutUndo();
@@ -262,6 +349,67 @@ public static class PauseMenuUIBuilder
         Outline outline = go.AddComponent<Outline>();
         outline.effectColor = Color.black;
         return text;
+    }
+
+    private static GameObject EnsureScoreboardPanel(Transform canvasRoot, GameObject existingPanel,
+        out Text recordsText, out Button backButton)
+    {
+        recordsText = null;
+        backButton = null;
+
+        GameObject panel = existingPanel;
+        if (panel == null)
+        {
+            panel = NewUI("ScoreboardPanel", canvasRoot);
+            Image background = panel.AddComponent<Image>();
+            background.color = new Color(0.08f, 0.09f, 0.11f, 0.97f);
+            background.raycastTarget = true;
+
+            RectTransform panelRt = panel.GetComponent<RectTransform>();
+            panelRt.anchorMin = new Vector2(0f, 0f);
+            panelRt.anchorMax = new Vector2(0f, 1f);
+            panelRt.pivot = new Vector2(0f, 0.5f);
+            panelRt.sizeDelta = new Vector2(320f, 0f);
+            panelRt.anchoredPosition = Vector2.zero;
+        }
+
+        Transform title = panel.transform.Find("Title");
+        if (title == null)
+        {
+            Text titleText = CreateText("Title", "CLIMB RECORDS", 34, panel.transform);
+            AnchorTop(titleText.rectTransform, 60f);
+        }
+
+        Transform records = panel.transform.Find("ScoreboardText");
+        if (records != null) recordsText = records.GetComponent<Text>();
+        if (recordsText == null)
+        {
+            recordsText = CreateText("ScoreboardText", "No completed climbs yet.", 22, panel.transform);
+            recordsText.fontStyle = FontStyle.Normal;
+            recordsText.alignment = TextAnchor.UpperLeft;
+
+            RectTransform recordsRt = recordsText.rectTransform;
+            recordsRt.anchorMin = Vector2.zero;
+            recordsRt.anchorMax = Vector2.one;
+            recordsRt.offsetMin = new Vector2(18f, 90f);
+            recordsRt.offsetMax = new Vector2(-18f, -70f);
+        }
+
+        Transform back = panel.transform.Find("BackButton");
+        if (back != null) backButton = back.GetComponent<Button>();
+        if (backButton == null)
+        {
+            backButton = CreateButton("BackButton", "Back", panel.transform);
+            RectTransform backRt = backButton.GetComponent<RectTransform>();
+            backRt.anchorMin = new Vector2(0.5f, 0f);
+            backRt.anchorMax = new Vector2(0.5f, 0f);
+            backRt.pivot = new Vector2(0.5f, 0f);
+            backRt.sizeDelta = new Vector2(180f, 58f);
+            backRt.anchoredPosition = new Vector2(0f, 24f);
+        }
+
+        if (panel.activeSelf) panel.SetActive(false);
+        return panel;
     }
 
     private static RectTransform CreateVerticalArea(string name, Transform parent,

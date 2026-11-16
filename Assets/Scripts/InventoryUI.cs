@@ -20,6 +20,7 @@ public class InventoryUI : MonoBehaviour
     [SerializeField] private GameObject panel;
     [SerializeField] private RectTransform gridContent;
     [SerializeField] private Image detailIcon;
+    [SerializeField] private FishModelPreview detailPreview;
     [SerializeField] private Text detailName;
     [SerializeField] private Text detailWeight;
     [SerializeField] private Text detailSize;
@@ -32,6 +33,8 @@ public class InventoryUI : MonoBehaviour
     [SerializeField] private AnimationCurve slideCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
 
     [Header("Grid Appearance")]
+    [Tooltip("Background sprite for each generated grid cell (Slot_Box).")]
+    [SerializeField] private Sprite cellBackgroundSprite;
     [SerializeField] private Color cellColor = new Color(0.2f, 0.22f, 0.28f, 1f);
     [SerializeField] private Color hoverOutlineColor = Color.white;
     [Tooltip("Outline thickness when hovering a cell.")]
@@ -77,6 +80,9 @@ public class InventoryUI : MonoBehaviour
 
         if (closeButton != null) closeButton.onClick.AddListener(CloseInventory);
 
+        EnsureDetailPreview();
+        if (detailPreview != null) detailPreview.Clear();
+
         CapturePanelPositions();
         if (inventoryRoot != null) inventoryRoot.SetActive(true);
         panel.SetActive(false);
@@ -90,6 +96,33 @@ public class InventoryUI : MonoBehaviour
         Debug.LogError("[InventoryUI] Authored inventory UI is incomplete. " +
                        "Open the scene and run Tools > G4G > Rebuild Inventory UI.", this);
         return false;
+    }
+
+    private void EnsureDetailPreview()
+    {
+        if (detailPreview != null || detailIcon == null) return;
+
+        Transform parent = detailIcon.transform.parent;
+        if (parent == null) return;
+
+        GameObject previewObject = new GameObject("DetailModelView", typeof(RectTransform));
+        previewObject.transform.SetParent(parent, false);
+
+        int layer = LayerMask.NameToLayer("UI");
+        if (layer >= 0) previewObject.layer = layer;
+
+        RawImage rawImage = previewObject.AddComponent<RawImage>();
+        rawImage.raycastTarget = false;
+
+        RectTransform rect = rawImage.rectTransform;
+        RectTransform iconRect = detailIcon.rectTransform;
+        rect.anchorMin = iconRect.anchorMin;
+        rect.anchorMax = iconRect.anchorMax;
+        rect.pivot = iconRect.pivot;
+        rect.sizeDelta = new Vector2(150f, 150f);
+        rect.anchoredPosition = iconRect.anchoredPosition;
+
+        detailPreview = previewObject.AddComponent<FishModelPreview>();
     }
 
     private void Update()
@@ -208,6 +241,7 @@ public class InventoryUI : MonoBehaviour
 
     private void ShowEmptyDetail()
     {
+        if (detailPreview != null) detailPreview.Clear();
         if (detailIcon != null) detailIcon.enabled = false;
         if (detailName != null) detailName.text = "Inventory is empty";
         if (detailWeight != null) detailWeight.text = "-";
@@ -221,7 +255,8 @@ public class InventoryUI : MonoBehaviour
         cell.transform.SetParent(gridContent, false);
 
         Image bg = cell.AddComponent<Image>();
-        bg.color = cellColor;
+        bg.sprite = cellBackgroundSprite;
+        bg.color = cellBackgroundSprite != null ? Color.white : cellColor;
 
         Outline outline = cell.AddComponent<Outline>();
         outline.effectColor = hoverOutlineColor;
@@ -280,6 +315,18 @@ public class InventoryUI : MonoBehaviour
             detailIcon.sprite = entry.fish != null ? entry.fish.icon : null;
             detailIcon.enabled = detailIcon.sprite != null;
         }
+
+        Fish fish = entry.fish;
+        if (detailPreview != null && fish != null && fish.modelPrefab != null)
+        {
+            detailPreview.Show(fish);
+            if (detailIcon != null) detailIcon.enabled = false;
+        }
+        else if (detailPreview != null)
+        {
+            detailPreview.Clear();
+        }
+
         if (detailName != null) detailName.text = entry.DisplayName;
         if (detailWeight != null) detailWeight.text = $"Weight: {entry.weight:0.0} lbs";
         if (detailSize != null) detailSize.text = $"Size: {entry.size:0.0} in";
@@ -318,7 +365,11 @@ public class InventoryUI : MonoBehaviour
         }
 
         panelRt.anchoredPosition = to;
-        if (!shown) panel.SetActive(false);
+        if (!shown)
+        {
+            if (detailPreview != null) detailPreview.Clear();
+            panel.SetActive(false);
+        }
         slideRoutine = null;
     }
 
