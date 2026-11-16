@@ -13,7 +13,6 @@ public static class InventoryUIBuilder
 {
     private const string SlotBoxSpritePath = "Assets/UI Images/Inventory_UI/Slots/Slot_Box.png";
 
-    [MenuItem("Tools/G4G/Assign Slot Box To Inventory Cells")]
     public static void AssignSlotBoxSprite()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode)
@@ -51,7 +50,6 @@ public static class InventoryUIBuilder
         Debug.Log("[InventoryUIBuilder] Assigned Slot_Box as the generated inventory cell background.");
     }
 
-    [MenuItem("Tools/G4G/Add 3D Fish Preview To Inventory")]
     public static void AddDetailModelPreview()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode)
@@ -124,7 +122,6 @@ public static class InventoryUIBuilder
         Debug.Log("[InventoryUIBuilder] Added the 3D fish detail preview to the inventory hierarchy.");
     }
 
-    [MenuItem("Tools/G4G/Parent Inventory Under Pause Menu")]
     public static void ParentInventoryUnderPauseMenu()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode)
@@ -169,7 +166,6 @@ public static class InventoryUIBuilder
         Debug.Log("[InventoryUIBuilder] Parented the Inventory hierarchy under the pause menu.");
     }
 
-    [MenuItem("Tools/G4G/Rebuild Inventory UI")]
     public static void Rebuild()
     {
         InventoryUI inventory = Object.FindAnyObjectByType<InventoryUI>(FindObjectsInactive.Include);

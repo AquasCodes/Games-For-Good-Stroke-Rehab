@@ -15,7 +15,6 @@ public static class PauseMenuUIBuilder
     private const string TravelMapSpritePath = "Assets/UI Images/Map.png";
     private const string LocatorIconSpritePath = "Assets/UI Images/Icons and Buttons/Locator Icon.png";
 
-    [MenuItem("Tools/G4G/Rebuild Pause Menu UI")]
     public static void Rebuild()
     {
         GameObject root = PrefabUtility.LoadPrefabContents(PrefabPath);
@@ -34,7 +33,6 @@ public static class PauseMenuUIBuilder
         Debug.Log($"[PauseMenuUIBuilder] Rebuilt pause menu UI in {PrefabPath}");
     }
 
-    [MenuItem("Tools/G4G/Add Inventory Button To Pause Menu")]
     public static void AddInventoryButton()
     {
         GameObject root = PrefabUtility.LoadPrefabContents(PrefabPath);
@@ -81,7 +79,6 @@ public static class PauseMenuUIBuilder
         Debug.Log($"[PauseMenuUIBuilder] Inventory button added/wired in {PrefabPath}");
     }
 
-    [MenuItem("Tools/G4G/Add Scoreboard Button To Pause Menu")]
     public static void AddScoreboardButton()
     {
         GameObject root = PrefabUtility.LoadPrefabContents(PrefabPath);
@@ -155,7 +152,6 @@ public static class PauseMenuUIBuilder
         Debug.Log($"[PauseMenuUIBuilder] Scoreboard button added/wired in {PrefabPath}");
     }
 
-    [MenuItem("Tools/G4G/Add Travel Map To Pause Menu")]
     public static void AddTravelMap()
     {
         GameObject root = PrefabUtility.LoadPrefabContents(PrefabPath);

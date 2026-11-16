@@ -8,7 +8,6 @@ using UnityEngine.UI;
 
 public static class TitleSettingsUIBuilder
 {
-    [MenuItem("Tools/G4G/Build Title Settings UI")]
     public static void Build()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode)
