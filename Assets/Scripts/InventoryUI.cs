@@ -49,7 +49,7 @@ public class InventoryUI : MonoBehaviour
         detailIcon != null && detailName != null && detailWeight != null &&
         detailSize != null && detailRarity != null && closeButton != null;
 
-    private readonly List<CaughtFishEntry> catches = new List<CaughtFishEntry>();
+    private static readonly List<CaughtFishEntry> catches = new List<CaughtFishEntry>();
     private RectTransform panelRt;
     private Vector2 panelHiddenPos;
     private Vector2 panelShownPos;
