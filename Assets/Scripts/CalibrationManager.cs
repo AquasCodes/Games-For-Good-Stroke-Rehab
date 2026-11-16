@@ -130,9 +130,11 @@ public class CalibrationManager : MonoBehaviour
     
     public static Vector3 Step1RightThighStraightDir;
     public static Vector3 Step1RightLowerLegBentDir;
+    public static float Step1RightLegBendAmount; 
     
     public static Vector3 Step1LeftThighStraightDir;
     public static Vector3 Step1LeftLowerLegBentDir;
+    public static float Step1LeftLegBendAmount; 
     
     // 2
     public static bool Step2IsRight;
@@ -217,12 +219,12 @@ public class CalibrationManager : MonoBehaviour
     
     private void OnLeftConfirm(InputAction.CallbackContext _)
     {
-        ActionConfirm(false);
+        ActionConfirm(!false); // flipped because the camera's left is the player's right
     }
     
     private void OnRightConfirm(InputAction.CallbackContext _)
     {
-        ActionConfirm(true);
+        ActionConfirm(!true); // flipped because the camera's right is the player's left
     }
 
     private void ActionConfirm(bool isRight)
@@ -272,9 +274,11 @@ public class CalibrationManager : MonoBehaviour
                     
                     Step1RightThighStraightDir = (rightKnee.transform.position - rightTopLeg.transform.position).normalized;
                     Step1RightLowerLegBentDir = (rightFoot.transform.position - rightKnee.transform.position).normalized;
+                    Step1RightLegBendAmount = Vector3.Dot(Step1RightThighStraightDir, Step1RightLowerLegBentDir);
                     
                     Step1LeftThighStraightDir = (leftKnee.transform.position - leftTopLeg.transform.position).normalized;
                     Step1LeftLowerLegBentDir = (leftFoot.transform.position - leftKnee.transform.position).normalized;
+                    Step1LeftLegBendAmount = Vector3.Dot(Step1LeftThighStraightDir, Step1LeftLowerLegBentDir);
                     break;
                 case 2:
                     Step2IsRight = isRight;
@@ -387,7 +391,6 @@ public class CalibrationManager : MonoBehaviour
             
             poseCalibrationIndex++;
             selectedExcersiseIndex = 0;
-            Debug.Log(poseCalibrationIndex);
             if (poseCalibrationIndex == 5)
             {
                 poseCalibrationIndex = 999;
