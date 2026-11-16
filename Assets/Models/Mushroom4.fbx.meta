@@ -8,7 +8,7 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: No Name
-    second: {fileID: 2100000, guid: 42f363bd7cebc9a478bc5e49bc4f7f71, type: 2}
+    second: {fileID: 2100000, guid: 0c70fbd77cf0f114da4cbcba9e99383d, type: 2}
   materials:
     materialImportMode: 1
     materialName: 0
@@ -102,7 +102,7 @@ ModelImporter:
     armStretch: 0.05
     legStretch: 0.05
     feetSpacing: 0
-    globalScale: 0.002
+    globalScale: 0.2
     rootMotionBoneName: 
     hasTranslationDoF: 0
     hasExtraRoot: 0
