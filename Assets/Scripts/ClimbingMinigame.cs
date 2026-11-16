@@ -204,6 +204,14 @@ public class ClimbingMinigame : MonoBehaviour
     // Text label showing prompts/results (auto-built if empty)
     [SerializeField] private Text uiText;
 
+    [Header("Scoreboard (optional - auto-built if empty)")]
+    // Panel listing past climb times (toggled like the fish inventory)
+    [SerializeField] private GameObject scoreboardPanel;
+    // Text label that lists the records
+    [SerializeField] private Text scoreboardText;
+    // Button that opens/closes the scoreboard
+    [SerializeField] private Button scoreboardToggleButton;
+
     private State state = State.Idle;               // current minigame phase
     private ClimbingTrigger trigger;                // trigger zone providing the start area collider
     private List<GameObject> spawnedLedges;         // ledges spawned this route (bottom to top)
@@ -220,8 +228,6 @@ public class ClimbingMinigame : MonoBehaviour
     private bool handsGripping;                     // hands are snapped to the current hold ledge
     private MinigameStatusUI statusUI;              // shared status canvas/text behavior
     private float routeStartTime;                   // unscaled time this route began
-    private Text scoreboardText;                    // auto-built label listing past climb times
-    private GameObject scoreboardPanel;             // auto-built scoreboard panel (toggled like the fish inventory)
 
     // Recorded climb results; static so the scoreboard survives scene reloads within a play session
     private static readonly List<ResultData> recordedResults = new List<ResultData>();
@@ -258,9 +264,9 @@ public class ClimbingMinigame : MonoBehaviour
             statusUI.BuildDefaultUI();
             uiCanvas = statusUI.CanvasRoot;
             uiText = statusUI.TextLabel;
-            BuildScoreboard();
         }
         statusUI.Hide();
+        BuildScoreboard();
     }
 
     #region Input wiring (call these from ClimbingInputReader, UI buttons, or tests)
@@ -1161,76 +1167,111 @@ public class ClimbingMinigame : MonoBehaviour
     #region UI
 
     /// <summary>
-    /// Builds the climb scoreboard: a bottom-right "Scoreboard" toggle button
-    /// (like the fish inventory's button) opening a panel listed with past climb
-    /// times, newest first. Visible state starts hidden; open with [C] or the button.
+    /// Builds any missing climb scoreboard pieces: a bottom-left "Scoreboard"
+    /// toggle button (like the fish inventory's button) opening an upper-left
+    /// panel listing past climb times, newest first. Scene-authored references
+    /// win, so artists can style the panel/button in the hierarchy.
+    /// Visible state starts hidden; open with [Tab] or the button.
     /// </summary>
     private void BuildScoreboard()
     {
-        if (scoreboardPanel != null) return;
+        Canvas canvas = scoreboardPanel != null
+            ? scoreboardPanel.GetComponentInParent<Canvas>(true)
+            : null;
 
-        GameObject canvasGo = new GameObject("ClimbingScoreboardUI");
-        Canvas canvas = canvasGo.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvasGo.AddComponent<CanvasScaler>();
-        canvasGo.AddComponent<GraphicRaycaster>();
-        canvasGo.hideFlags = HideFlags.None;
+        if (scoreboardPanel == null)
+        {
+            if (canvas == null)
+            {
+                GameObject canvasGo = new GameObject("ClimbingScoreboardUI", typeof(RectTransform));
+                canvas = canvasGo.AddComponent<Canvas>();
+                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                canvasGo.AddComponent<CanvasScaler>();
+                canvasGo.AddComponent<GraphicRaycaster>();
+                canvasGo.hideFlags = HideFlags.None;
+            }
 
-        // Panel: upper-left card listing the records
-        GameObject panelGo = new GameObject("ScoreboardPanel");
-        panelGo.transform.SetParent(canvasGo.transform, false);
-        Image panelImage = panelGo.AddComponent<Image>();
-        panelImage.color = new Color(0f, 0f, 0f, 0.75f);
-        scoreboardPanel = panelGo;
+            // Panel: upper-left card listing the records
+            GameObject panelGo = new GameObject("ScoreboardPanel", typeof(RectTransform));
+            panelGo.transform.SetParent(canvas.transform, false);
+            Image panelImage = panelGo.AddComponent<Image>();
+            panelImage.color = new Color(0f, 0f, 0f, 0.75f);
+            scoreboardPanel = panelGo;
 
-        GameObject textGo = new GameObject("ScoreboardText");
-        textGo.transform.SetParent(panelGo.transform, false);
-        scoreboardText = textGo.AddComponent<Text>();
-        scoreboardText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        scoreboardText.fontSize = 22;
-        scoreboardText.alignment = TextAnchor.UpperLeft;
-        scoreboardText.color = Color.white;
-        scoreboardText.rectTransform.anchorMin = Vector2.zero;
-        scoreboardText.rectTransform.anchorMax = Vector2.one;
-        scoreboardText.rectTransform.offsetMin = new Vector2(15f, 10f);
-        scoreboardText.rectTransform.offsetMax = new Vector2(-15f, -10f);
+            RectTransform panelRt = panelGo.GetComponent<RectTransform>();
+            panelRt.anchorMin = new Vector2(0f, 1f);
+            panelRt.anchorMax = new Vector2(0f, 1f);
+            panelRt.pivot = new Vector2(0f, 1f);
+            panelRt.anchoredPosition = new Vector2(20f, -20f);
+            panelRt.sizeDelta = new Vector2(420f, 400f);
+        }
 
-        RectTransform panelRt = panelGo.GetComponent<RectTransform>();
-        panelRt.anchorMin = new Vector2(0f, 1f);
-        panelRt.anchorMax = new Vector2(0f, 1f);
-        panelRt.pivot = new Vector2(0f, 1f);
-        panelRt.anchoredPosition = new Vector2(20f, -20f);
-        panelRt.sizeDelta = new Vector2(420f, 400f);
+        if (scoreboardText == null)
+        {
+            Transform existingText = scoreboardPanel.transform.Find("ScoreboardText");
+            if (existingText != null) scoreboardText = existingText.GetComponent<Text>();
 
-        // Toggle button: bottom-left
-        GameObject btnGo = new GameObject("ScoreboardToggle");
-        btnGo.transform.SetParent(canvasGo.transform, false);
-        Image btnImage = btnGo.AddComponent<Image>();
-        btnImage.color = new Color(0.2f, 0.22f, 0.28f, 0.9f);
-        Button btn = btnGo.AddComponent<Button>();
-        btn.onClick.AddListener(ToggleScoreboard);
+            if (scoreboardText == null)
+            {
+                GameObject textGo = new GameObject("ScoreboardText", typeof(RectTransform));
+                textGo.transform.SetParent(scoreboardPanel.transform, false);
+                scoreboardText = textGo.AddComponent<Text>();
+                scoreboardText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                scoreboardText.fontSize = 22;
+                scoreboardText.alignment = TextAnchor.UpperLeft;
+                scoreboardText.color = Color.white;
+                scoreboardText.rectTransform.anchorMin = Vector2.zero;
+                scoreboardText.rectTransform.anchorMax = Vector2.one;
+                scoreboardText.rectTransform.offsetMin = new Vector2(15f, 10f);
+                scoreboardText.rectTransform.offsetMax = new Vector2(-15f, -10f);
+            }
+        }
 
-        RectTransform btnRt = btnGo.GetComponent<RectTransform>();
-        btnRt.anchorMin = new Vector2(0f, 0f);
-        btnRt.anchorMax = new Vector2(0f, 0f);
-        btnRt.pivot = new Vector2(0f, 0f);
-        btnRt.sizeDelta = new Vector2(170f, 50f);
-        btnRt.anchoredPosition = new Vector2(20f, 20f);
+        if (scoreboardToggleButton == null && canvas != null)
+        {
+            Transform existingToggle = canvas.transform.Find("ScoreboardToggle");
+            if (existingToggle != null) scoreboardToggleButton = existingToggle.GetComponent<Button>();
+        }
 
-        GameObject btnText = new GameObject("Label");
-        btnText.transform.SetParent(btnGo.transform, false);
-        Text label = btnText.AddComponent<Text>();
-        label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        label.fontSize = 20;
-        label.alignment = TextAnchor.MiddleCenter;
-        label.text = "Scoreboard [Tab]";
-        label.color = Color.white;
-        label.rectTransform.anchorMin = Vector2.zero;
-        label.rectTransform.anchorMax = Vector2.one;
-        label.rectTransform.sizeDelta = Vector2.zero;
+        if (scoreboardToggleButton == null && canvas != null)
+        {
+            // Toggle button: bottom-left
+            GameObject btnGo = new GameObject("ScoreboardToggle", typeof(RectTransform));
+            btnGo.transform.SetParent(canvas.transform, false);
+            Image btnImage = btnGo.AddComponent<Image>();
+            btnImage.color = new Color(0.2f, 0.22f, 0.28f, 0.9f);
+            scoreboardToggleButton = btnGo.AddComponent<Button>();
+            scoreboardToggleButton.targetGraphic = btnImage;
+
+            RectTransform btnRt = btnGo.GetComponent<RectTransform>();
+            btnRt.anchorMin = new Vector2(0f, 0f);
+            btnRt.anchorMax = new Vector2(0f, 0f);
+            btnRt.pivot = new Vector2(0f, 0f);
+            btnRt.sizeDelta = new Vector2(170f, 50f);
+            btnRt.anchoredPosition = new Vector2(20f, 20f);
+
+            GameObject btnText = new GameObject("Label", typeof(RectTransform));
+            btnText.transform.SetParent(btnGo.transform, false);
+            Text label = btnText.AddComponent<Text>();
+            label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            label.fontSize = 20;
+            label.alignment = TextAnchor.MiddleCenter;
+            label.text = "Scoreboard [Tab]";
+            label.color = Color.white;
+            label.rectTransform.anchorMin = Vector2.zero;
+            label.rectTransform.anchorMax = Vector2.one;
+            label.rectTransform.sizeDelta = Vector2.zero;
+        }
+
+        if (scoreboardToggleButton != null)
+        {
+            // Scene-authored buttons keep their visual styling; this only wires the click.
+            scoreboardToggleButton.onClick.RemoveListener(ToggleScoreboard);
+            scoreboardToggleButton.onClick.AddListener(ToggleScoreboard);
+        }
 
         UpdateScoreboard();
-        panelGo.SetActive(false);
+        if (scoreboardPanel != null) scoreboardPanel.SetActive(false);
     }
 
     /// <summary>Toggles the scoreboard panel visibility ([C] or the toggle button).</summary>
