@@ -7,6 +7,10 @@ public class CableCarInteraction : MonoBehaviour
     [Tooltip("The map panel that scales in from the center of the screen.")]
     [SerializeField] private GameObject mapUIPanel;
 
+    [Header("Trigger Behavior")]
+    [Tooltip("Show the map automatically when the player enters the navigation trigger. Off by default; the pause-menu Travel panel now shows the map.")]
+    [SerializeField] private bool openOnApproach = false;
+
     [Header("Map Anchor")]
     [Tooltip("Optional: a transform on the cable car's navigation panel. When set, the map opens from this " +
              "point on screen instead of the screen center, and tracks it while open. Left empty, the map " +
@@ -88,6 +92,8 @@ public class CableCarInteraction : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
+        if (!openOnApproach) return;
+
         if (other.CompareTag("Player") && mapUIPanel != null)
         {
             Cursor.lockState = CursorLockMode.None;
@@ -104,6 +110,8 @@ public class CableCarInteraction : MonoBehaviour
 
     private void OnTriggerExit(Collider other)
     {
+        if (!openOnApproach) return;
+
         if (other.CompareTag("Player") && mapUIPanel != null)
         {
             Cursor.lockState = CursorLockMode.Locked;
