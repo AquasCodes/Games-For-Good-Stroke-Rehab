@@ -156,40 +156,28 @@ public class ClimbingInputReader : MonoBehaviour
 
     private bool hasFoundLimbs = false;
 
-    private GameObject rShoulder;
-    private GameObject rElbow;
-    private GameObject rWrist;
+    private GameObject rightTopLeg;
+    private GameObject rightKnee;
+    private GameObject rightFoot;
 
-    private bool rIsExtended = false;
-
-
-    private GameObject lShoulder;
-    private GameObject lElbow;
-    private GameObject lWrist;
-
-    private bool lIsExtended = false;
+    private GameObject rightShoulder;
+    private GameObject rightElbow;
+    private GameObject rightWrist;
     
+    private GameObject leftTopLeg;
+    private GameObject leftKnee;
+    private GameObject leftFoot;
     
-    private GameObject rHip;
-    private GameObject rFoot;
-    private GameObject rKnee;
+    private GameObject leftShoulder;
+    private GameObject leftElbow;
+    private GameObject leftWrist;
 
-    private bool isRaisingRKnee = false;
-    
-    private GameObject lHip;
-    private GameObject lFoot;
-    private GameObject lKnee;
+    private bool isElbowExtended = false;
+    private bool isArmDown = true;
 
-    private bool isRaisingLKnee = false;
-
-    private int rArmSweepStep = 0;
-    private int lArmSweepStep = 0;
-
-    private bool rLegBackBent = false;
-    private bool lLegBackBent = false;
-
-    private bool rSideArmRaised = false;
-    private bool lSideArmRaised = false;
+    private bool legBent = false;
+    private int legSweepStep = 0;
+    private int seatedLegSweepStep = 0;
     
     // Captury implementation
     private void Update()
@@ -200,266 +188,275 @@ public class ClimbingInputReader : MonoBehaviour
         {
             if (!hasFoundLimbs)
             {
-                rShoulder = UserBodyInterface.GetLimb("RightArm");
-                rElbow = UserBodyInterface.GetLimb("RightForeArm");
-                rWrist = UserBodyInterface.GetLimb("RightHand");
-                
-                lShoulder = UserBodyInterface.GetLimb("LeftArm");
-                lElbow = UserBodyInterface.GetLimb("LeftForeArm");
-                lWrist = UserBodyInterface.GetLimb("LeftHand");
-                
-                rHip = UserBodyInterface.GetLimb("RightUpLeg");
-                rFoot = UserBodyInterface.GetLimb("RightFoot");
-                rKnee = UserBodyInterface.GetLimb("RightLeg");
-                
-                lHip = UserBodyInterface.GetLimb("LeftUpLeg");
-                lFoot = UserBodyInterface.GetLimb("LeftFoot");
-                lKnee = UserBodyInterface.GetLimb("LeftLeg");
-            }
-            
-            ////// KNEE RAISE CHECKING //////
-            
-            Vector3 rLegRaiseDir = (rKnee.transform.position - rHip.transform.position).normalized;
-            float rLegDownDot = Vector3.Dot(rLegRaiseDir, Vector3.down);
-
-            if (rLegDownDot < 0.75f && rKnee.transform.position.z > rHip.transform.position.z)
-            {
-                if (!isRaisingRKnee)
-                {
-                    isRaisingRKnee = true;
-                    OnLedgeStartedManual(0);
-                    OnLedgeCanceled(new InputAction.CallbackContext());
-                }
-            }
-            else
-            {
-                if (isRaisingRKnee)
-                {
-                    isRaisingRKnee = false;
-                }
-            }
-            
-            Vector3 lLegRaiseDir = (lKnee.transform.position - lHip.transform.position).normalized;
-            float lLegDownDot = Vector3.Dot(lLegRaiseDir, Vector3.down);
-
-            if (lLegDownDot < 0.75f && lKnee.transform.position.z > lHip.transform.position.z)
-            {
-                if (!isRaisingLKnee)
-                {
-                    isRaisingLKnee = true;
-                    OnLedgeStartedManual(0);
-                    OnLedgeCanceled(new InputAction.CallbackContext());
-                }
-            }
-            else
-            {
-                if (isRaisingLKnee)
-                {
-                    isRaisingLKnee = false;
-                }
-            }
-            
-            ////// ELBOW EXT. CHECKING //////
-
-            Vector3 rShoulderToElbow = (rElbow.transform.position - rShoulder.transform.position).normalized;
-            Vector3 rElbowToWrist = (rWrist.transform.position - rElbow.transform.position).normalized;
-            float rExtensionAmount = Vector3.Dot(rShoulderToElbow, rElbowToWrist);
-            
-            
-            if (rIsExtended)
-            {
-                if (rExtensionAmount < 0.6)
-                {
-                    rIsExtended = false;
-                }
-            }
-            else
-            {
-                if (rExtensionAmount > 0.85)
-                {
-                    rIsExtended = true;
-                    OnStart(new InputAction.CallbackContext());
-                    OnLedgeStartedManual(1);
-                    OnLedgeCanceled(new InputAction.CallbackContext());
-                }
+                rightTopLeg = UserBodyInterface.GetLimb("RightUpLeg");
+                rightKnee = UserBodyInterface.GetLimb("RightLeg");
+                rightFoot = UserBodyInterface.GetLimb("RightFoot");
+                    
+                rightShoulder = UserBodyInterface.GetLimb("RightArm");
+                rightElbow = UserBodyInterface.GetLimb("RightForeArm");
+                rightWrist = UserBodyInterface.GetLimb("RightHand");
+                    
+                leftTopLeg = UserBodyInterface.GetLimb("LeftUpLeg");
+                leftKnee = UserBodyInterface.GetLimb("LeftLeg");
+                leftFoot = UserBodyInterface.GetLimb("LeftFoot");
+                    
+                leftShoulder = UserBodyInterface.GetLimb("LeftArm");
+                leftElbow = UserBodyInterface.GetLimb("LeftForeArm");
+                leftWrist = UserBodyInterface.GetLimb("LeftHand");
             }
 
 
-            Vector3 lShoulderToElbow = (lElbow.transform.position - lShoulder.transform.position).normalized;
-            Vector3 lElbowToWrist = (lWrist.transform.position - lElbow.transform.position).normalized;
-            float lExtensionAmount = Vector3.Dot(lShoulderToElbow, lElbowToWrist);
+            if (CalibrationManager.FishingMovementUpperBody == 0)
+            {
+                // Elbow extension
+                GameObject shoulder = CalibrationManager.Step5IsRight ? rightShoulder : leftShoulder;
+                GameObject elbow = CalibrationManager.Step5IsRight ? rightElbow : leftElbow;
+                GameObject wrist = CalibrationManager.Step5IsRight ? rightWrist : leftWrist;
+                        
+                Vector3 TopArmDir = (elbow.transform.position - shoulder.transform.position).normalized;
+                Vector3 ForeArmDir = (wrist.transform.position - elbow.transform.position).normalized;
+                float ArmBendAmount = Vector3.Dot(TopArmDir, ForeArmDir);
 
-            if (lIsExtended)
-            {
-                if (lExtensionAmount < 0.6)
+                float bentAmount = CalibrationManager.Step5IsRight
+                    ? CalibrationManager.Step5RightArmBendAmount
+                    : CalibrationManager.Step5LeftArmBendAmount;
+                    
+                float unbentAmount = CalibrationManager.Step5IsRight
+                    ? CalibrationManager.Step6RightArmBendAmount
+                    : CalibrationManager.Step6LeftArmBendAmount;
+                    
+                if (!isElbowExtended)
                 {
-                    lIsExtended = false;
-                }
-            }
-            else
-            {
-                if (lExtensionAmount > 0.85)
-                {
-                    lIsExtended = true;
-                    OnStart(new InputAction.CallbackContext());
-                    OnLedgeStartedManual(1);
-                    OnLedgeCanceled(new InputAction.CallbackContext());
-                }
-            }
-            
-            
-            // ////// ARM SWEEP CHECKING //////
-            //
-            // Vector3 rArmDir = (rWrist.transform.position - rShoulder.transform.position).normalized;
-            // switch (rArmSweepStep)
-            // {
-            //     case 0:
-            //         if (Vector3.Dot(rArmDir, Vector3.forward) > 0.75f)
-            //         {
-            //             rArmSweepStep++;
-            //         }
-            //         break;
-            //     case 1:
-            //         if (Vector3.Dot(rArmDir, Vector3.right) > 0.75f)
-            //         {
-            //             rArmSweepStep++;
-            //         }
-            //         break;
-            //     case 2:
-            //         if (Vector3.Dot(rArmDir, Vector3.down) > 0.8f)
-            //         {
-            //             rArmSweepStep = 0;
-            //             OnLedgeStartedManual(2);
-            //             OnLedgeCanceled(new InputAction.CallbackContext());
-            //         }
-            //         break;
-            //     default:
-            //         Debug.Log("This code should be unreachable. If you see this, something is very wrong!");
-            //         break;
-            // }
-            //
-            //
-            // Vector3 lArmDir = (lWrist.transform.position - lShoulder.transform.position).normalized;
-            // switch (lArmSweepStep)
-            // {
-            //     case 0:
-            //         if (Vector3.Dot(lArmDir, Vector3.forward) > 0.75f)
-            //         {
-            //             lArmSweepStep++;
-            //         }
-            //         break;
-            //     case 1:
-            //         if (Vector3.Dot(lArmDir, Vector3.left) > 0.75f)
-            //         {
-            //             lArmSweepStep++;
-            //         }
-            //         break;
-            //     case 2:
-            //         if (Vector3.Dot(lArmDir, Vector3.down) > 0.8f)
-            //         {
-            //             lArmSweepStep = 0;
-            //             OnLedgeStartedManual(2);
-            //             OnLedgeCanceled(new InputAction.CallbackContext());
-            //         }
-            //         break;
-            //     default:
-            //         Debug.Log("This code should be unreachable. If you see this, something is very wrong!");
-            //         break;
-            // }
-            
-            
-            ////// LEG STANCE CHECKING //////
-            
-            Vector3 rHipToKneeDir = (rKnee.transform.position - rHip.transform.position).normalized;
-            Vector3 rKneeToFootDir = (rFoot.transform.position - rKnee.transform.position).normalized;
-            if (Vector3.Dot(rHipToKneeDir, Vector3.down) > 0.8f)
-            {
-                if (!rLegBackBent)
-                {
-                    if (Vector3.Dot(rKneeToFootDir, Vector3.down) < 0.7f && rKnee.transform.position.z > rFoot.transform.position.z)
+                    if (ArmBendAmount > unbentAmount * 0.95f)
                     {
-                        rLegBackBent = true;
-                        Debug.Log("Right");
-                        OnLedgeStartedManual(2);
+                        isElbowExtended = true;
+                        
+                        OnStart(new InputAction.CallbackContext());
+                        
+                        OnLedgeStartedManual(0);
                         OnLedgeCanceled(new InputAction.CallbackContext());
+                        OnLedgeStartedManual(1);
+                        OnLedgeCanceled(new InputAction.CallbackContext());
+                        
+                        // Debug.Log("arm extend");
                     }
                 }
                 else
                 {
-                    if (Vector3.Dot(rKneeToFootDir, Vector3.down) > 0.8f)
+                    if (ArmBendAmount < bentAmount * 0.95f)
                     {
-                        rLegBackBent = false;
+                        isElbowExtended = false;
+                        // Debug.Log("arm unextend");
                     }
                 }
-            }
-            
-            
-            Vector3 lHipToKneeDir = (lKnee.transform.position - lHip.transform.position).normalized;
-            Vector3 lKneeToFootDir = (lFoot.transform.position - lKnee.transform.position).normalized;
-            if (Vector3.Dot(lHipToKneeDir, Vector3.down) > 0.8f)
+            } else if (CalibrationManager.FishingMovementUpperBody == 1)
             {
-                if (!lLegBackBent)
+                // Side arm raise
+                GameObject shoulder = CalibrationManager.Step10IsRight ? rightShoulder : leftShoulder;
+                GameObject elbow = CalibrationManager.Step10IsRight ? rightElbow : leftElbow;
+                GameObject wrist = CalibrationManager.Step10IsRight ? rightWrist : leftWrist;
+                
+                Vector3 armDir = (wrist.transform.position - shoulder.transform.position).normalized;
+                
+                Vector3 tgtArmDownDir = CalibrationManager.Step10IsRight
+                    ? CalibrationManager.Step10RightArmDownDir
+                    : CalibrationManager.Step10LeftArmDownDir;
+                
+                Vector3 tgtArmSideDir = CalibrationManager.Step10IsRight
+                    ? CalibrationManager.Step11RightArmSideDir
+                    : CalibrationManager.Step11LeftArmSideDir;
+
+                if (!isArmDown)
                 {
-                    if (Vector3.Dot(lKneeToFootDir, Vector3.down) < 0.7f && lKnee.transform.position.z > lFoot.transform.position.z)
+                    if (Vector3.Dot(armDir, tgtArmDownDir) > 0.95f)
                     {
-                        lLegBackBent = true;
-                        Debug.Log("Left");
-                        OnLedgeStartedManual(2);
-                        OnLedgeCanceled(new InputAction.CallbackContext());
+                        isArmDown = true;
+                        // Debug.Log("arm down");
                     }
                 }
                 else
                 {
-                    if (Vector3.Dot(lKneeToFootDir, Vector3.down) > 0.8f)
+                    if (Vector3.Dot(armDir, tgtArmSideDir) > 0.95f)
                     {
-                        lLegBackBent = false;
+                        isArmDown = false;
+                        // Debug.Log("arm side");
+                        
+                        OnStart(new InputAction.CallbackContext());
+                        
+                        OnLedgeStartedManual(0);
+                        OnLedgeCanceled(new InputAction.CallbackContext());
+                        OnLedgeStartedManual(1);
+                        OnLedgeCanceled(new InputAction.CallbackContext());
                     }
                 }
             }
-            
-            
-            ////// SIDE ARM RAISES //////
-            
-            Vector3 rShoulderToWristDir = (rWrist.transform.position - rShoulder.transform.position).normalized;
-            if (Mathf.Abs(rShoulderToWristDir.z) < 0.4f)
+
+            if (CalibrationManager.FishingMovementLowerBody == 0)
             {
-                if (!rSideArmRaised)
+                // Back knee bend
+                GameObject topLeg = CalibrationManager.Step0IsRight ? rightTopLeg : leftTopLeg;
+                GameObject knee = CalibrationManager.Step0IsRight ? rightKnee : leftKnee;
+                GameObject foot = CalibrationManager.Step0IsRight ? rightFoot : leftFoot;
+                
+                Vector3 legDir = (foot.transform.position - topLeg.transform.position).normalized;
+                
+                Vector3 thighDir = (knee.transform.position - topLeg.transform.position).normalized;
+                Vector3 lowerLegDir = (foot.transform.position - knee.transform.position).normalized;
+                float legBendAmount = Vector3.Dot(thighDir, legDir);
+                
+                Vector3 legStandingStraightDir = CalibrationManager.Step0IsRight
+                    ? CalibrationManager.Step0RightLegStandingStraightDir
+                    : CalibrationManager.Step0LeftLegStandingStraightDir;
+                
+                Vector3 tgtThighDir = CalibrationManager.Step0IsRight
+                    ? CalibrationManager.Step1RightThighStraightDir
+                    : CalibrationManager.Step1LeftThighStraightDir;
+                
+                Vector3 tgtLowerLegDir = CalibrationManager.Step0IsRight
+                    ? CalibrationManager.Step1RightLowerLegBentDir
+                    : CalibrationManager.Step1LeftLowerLegBentDir;
+
+                float tgtLegBendAmount = CalibrationManager.Step0IsRight
+                    ? CalibrationManager.Step1RightLegBendAmount
+                    : CalibrationManager.Step1LeftLegBendAmount;
+                
+                if (legBent)
                 {
-                    if (rShoulderToWristDir.y > -0.3f)
+                    if (Vector3.Dot(legDir, legStandingStraightDir) > 0.95f)
                     {
-                        rSideArmRaised = true;
+                        legBent = false;
+                        // Debug.Log("leg straight");
+                    }
+                }
+                else
+                {
+                    if (legBendAmount > tgtLegBendAmount * 0.95f &&
+                        Vector3.Dot(thighDir, tgtThighDir) > 0.95f &&
+                        Vector3.Dot(lowerLegDir, tgtLowerLegDir) > 0.95f)
+                    {
+                        legBent = true;
+                        // Debug.Log("leg bent");
+                        
+                        OnLedgeStartedManual(2);
+                        OnLedgeCanceled(new InputAction.CallbackContext());
                         OnLedgeStartedManual(3);
                         OnLedgeCanceled(new InputAction.CallbackContext());
                     }
                 }
-                else
+            }
+            else if (CalibrationManager.FishingMovementLowerBody == 1)
+            {
+                // Leg Sweep
+                GameObject topLeg = CalibrationManager.Step2IsRight ? rightTopLeg : leftTopLeg;
+                GameObject knee = CalibrationManager.Step2IsRight ? rightKnee : leftKnee;
+                GameObject foot = CalibrationManager.Step2IsRight ? rightFoot : leftFoot;
+                
+                Vector3 legDir = (foot.transform.position - topLeg.transform.position).normalized;
+
+                Vector3 tgtLegDownDir = CalibrationManager.Step2IsRight
+                    ? CalibrationManager.Step2RightLegStandingStraightDir
+                    : CalibrationManager.Step2LeftLegStandingStraightDir;
+                
+                Vector3 tgtLegForwardDir = CalibrationManager.Step2IsRight
+                    ? CalibrationManager.Step3RightLegForwardExtDir
+                    : CalibrationManager.Step3LeftLegForwardExtDir;
+                
+                Vector3 tgtLegSideDir = CalibrationManager.Step2IsRight
+                    ? CalibrationManager.Step4RightLegSideExtDir
+                    : CalibrationManager.Step4LeftLegSideExtDir;
+
+                switch (legSweepStep)
                 {
-                    if (rShoulderToWristDir.y < -0.6f)
-                    {
-                        rSideArmRaised = false;
-                    }
+                    case 0:
+                        // Down
+                        if (Vector3.Dot(legDir, tgtLegForwardDir) > 0.95f)
+                        {
+                            legSweepStep++;
+                            // Debug.Log("leg sweep forward");
+                        }
+                        break;
+                    case 1:
+                        // Forward
+                        if (Vector3.Dot(legDir, tgtLegSideDir) > 0.95f)
+                        {
+                            legSweepStep++;
+                            // Debug.Log("leg sweep side");
+                            
+                            OnLedgeStartedManual(2);
+                            OnLedgeCanceled(new InputAction.CallbackContext());
+                            OnLedgeStartedManual(3);
+                            OnLedgeCanceled(new InputAction.CallbackContext());
+                        }
+                        break;
+                    case 2:
+                        // Side
+                        if (Vector3.Dot(legDir, tgtLegDownDir) > 0.95f)
+                        {
+                            legSweepStep = 0;
+                            // Debug.Log("leg sweep down");
+                        }
+                        break;
                 }
             }
-            
-            
-            Vector3 lShoulderToWristDir = (lWrist.transform.position - lShoulder.transform.position).normalized;
-            if (Mathf.Abs(lShoulderToWristDir.z) < 0.4f)
+            else if (CalibrationManager.FishingMovementLowerBody == 2)
             {
-                if (!lSideArmRaised)
+                // Leg Sweep Seated
+                GameObject topLeg = CalibrationManager.Step7IsRight ? rightTopLeg : leftTopLeg;
+                GameObject knee = CalibrationManager.Step7IsRight ? rightKnee : leftKnee;
+                GameObject foot = CalibrationManager.Step7IsRight ? rightFoot : leftFoot;
+                
+                Vector3 legDir = (foot.transform.position - topLeg.transform.position).normalized;
+                Vector3 thighDir = (knee.transform.position - topLeg.transform.position).normalized;
+                Vector3 lowerLegDir = (foot.transform.position - knee.transform.position).normalized;
+                
+                Vector3 tgtThighSitDir = CalibrationManager.Step7IsRight
+                    ? CalibrationManager.Step7RightThighSitDir
+                    : CalibrationManager.Step7LeftThighSitDir;
+                
+                Vector3 tgtLowerLegSitDir = CalibrationManager.Step7IsRight
+                    ? CalibrationManager.Step7RightLowerLegSitDir
+                    : CalibrationManager.Step7LeftLowerLegSitDir;
+                
+                Vector3 tgtLegForwardDir = CalibrationManager.Step7IsRight
+                    ? CalibrationManager.Step8RightLegForwardExtDir
+                    : CalibrationManager.Step8LeftLegForwardExtDir;
+                
+                Vector3 tgtLegSideDir = CalibrationManager.Step7IsRight
+                    ? CalibrationManager.Step9RightLegSideExtDir
+                    : CalibrationManager.Step9LeftLegSideExtDir;
+
+                switch (seatedLegSweepStep)
                 {
-                    if (lShoulderToWristDir.y > -0.3f)
-                    {
-                        lSideArmRaised = true;
-                        OnLedgeStartedManual(3);
-                        OnLedgeCanceled(new InputAction.CallbackContext());
-                    }
-                }
-                else
-                {
-                    if (lShoulderToWristDir.y < -0.6f)
-                    {
-                        lSideArmRaised = false;
-                    }
+                    case 0:
+                        // Down
+                        if (Vector3.Dot(legDir, tgtLegForwardDir) > 0.95f)
+                        {
+                            seatedLegSweepStep++;
+                            // Debug.Log("seated leg sweep forward");
+                        }
+                        break;
+                    case 1:
+                        // Forward
+                        if (Vector3.Dot(legDir, tgtLegSideDir) > 0.95f)
+                        {
+                            seatedLegSweepStep++;
+                            // Debug.Log("seated leg sweep side");
+                            
+                            OnLedgeStartedManual(2);
+                            OnLedgeCanceled(new InputAction.CallbackContext());
+                            OnLedgeStartedManual(3);
+                            OnLedgeCanceled(new InputAction.CallbackContext());
+                        }
+                        break;
+                    case 2:
+                        // Side
+                        if (Vector3.Dot(thighDir, tgtThighSitDir) > 0.95f &&
+                            Vector3.Dot(lowerLegDir, tgtLowerLegSitDir) > 0.95f)
+                        {
+                            seatedLegSweepStep = 0;
+                            // Debug.Log("seated leg sweep down");
+                        }
+                        break;
                 }
             }
         }
