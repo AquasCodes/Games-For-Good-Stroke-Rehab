@@ -22,7 +22,6 @@ public static class UIPanelBuilder
 
         bool any = false;
         any |= BuildStatusUI();
-        any |= BuildScoreboardUI();
         any |= BuildMotionPopupUI();
         any |= BuildPromptUI();
 
@@ -58,17 +57,6 @@ public static class UIPanelBuilder
         Finish(any, "minigame status UI");
     }
 
-    [MenuItem(MenuRoot + "Build Climbing Scoreboard", false, 21)]
-    public static void BuildClimbingScoreboard()
-    {
-        if (!ValidateScene()) return;
-        Undo.IncrementCurrentGroup();
-        int group = Undo.GetCurrentGroup();
-        bool any = BuildScoreboardUI();
-        Undo.CollapseUndoOperations(group);
-        Finish(any, "climbing scoreboard");
-    }
-
     [MenuItem(MenuRoot + "Build Fishing Motion Popup", false, 22)]
     public static void BuildFishingMotionPopup()
     {
@@ -89,6 +77,27 @@ public static class UIPanelBuilder
         bool any = BuildPromptUI();
         Undo.CollapseUndoOperations(group);
         Finish(any, "interaction prompts");
+    }
+
+    [MenuItem(MenuRoot + "Remove Leftover Climbing Scoreboard", false, 24)]
+    public static void RemoveClimbingScoreboard()
+    {
+        if (!ValidateScene()) return;
+
+        Scene scene = ActiveScene;
+        int removed = 0;
+
+        foreach (Transform transform in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include))
+        {
+            if (transform.gameObject.scene != scene) continue;
+            if (transform.name != "ClimbingScoreboardUI") continue;
+
+            Undo.DestroyObjectImmediate(transform.gameObject);
+            removed++;
+        }
+
+        if (removed > 0) EditorSceneManager.MarkSceneDirty(scene);
+        Debug.Log($"[UIPanelBuilder] Removed {removed} leftover climbing scoreboard object(s).");
     }
 
     [MenuItem(MenuRoot + "Rebuild Inventory UI", false, 40)]
@@ -200,108 +209,6 @@ public static class UIPanelBuilder
         {
             serialized.ApplyModifiedProperties();
             EditorUtility.SetDirty(owner);
-        }
-
-        return changed;
-    }
-
-    private static bool BuildScoreboardUI()
-    {
-        bool any = false;
-
-        foreach (ClimbingMinigame climbing in UnityEngine.Object.FindObjectsByType<ClimbingMinigame>(FindObjectsInactive.Include))
-        {
-            any |= BuildScoreboardFor(climbing);
-        }
-
-        return any;
-    }
-
-    private static bool BuildScoreboardFor(ClimbingMinigame owner)
-    {
-        SerializedObject serialized = new SerializedObject(owner);
-        SerializedProperty panelProperty = serialized.FindProperty("scoreboardPanel");
-        SerializedProperty textProperty = serialized.FindProperty("scoreboardText");
-        SerializedProperty buttonProperty = serialized.FindProperty("scoreboardToggleButton");
-        if (panelProperty == null || textProperty == null || buttonProperty == null) return false;
-
-        GameObject panel = panelProperty.objectReferenceValue as GameObject;
-        Text text = textProperty.objectReferenceValue as Text;
-        Button button = buttonProperty.objectReferenceValue as Button;
-        bool changed = false;
-
-        Canvas canvas = panel != null ? panel.GetComponentInParent<Canvas>(true) : null;
-        GameObject root = canvas != null ? canvas.gameObject : FindCanvasRoot("ClimbingScoreboardUI");
-
-        if (root == null)
-        {
-            root = CreateCanvasRoot("ClimbingScoreboardUI", 60);
-            changed = true;
-        }
-
-        if (panel == null)
-        {
-            Transform existingPanel = FindDeep(root.transform, "ScoreboardPanel");
-            if (existingPanel != null) panel = existingPanel.gameObject;
-        }
-
-        if (panel == null)
-        {
-            panel = CreateScoreboardPanel(root.transform);
-            changed = true;
-        }
-
-        if (text == null)
-        {
-            Transform existingText = FindDeep(panel.transform, "ScoreboardText");
-            if (existingText != null) text = existingText.GetComponent<Text>();
-        }
-
-        if (text == null)
-        {
-            text = CreateScoreboardText(panel.transform);
-            changed = true;
-        }
-
-        if (button == null)
-        {
-            Transform existingButton = FindDeep(root.transform, "ScoreboardToggle");
-            if (existingButton != null) button = existingButton.GetComponent<Button>();
-        }
-
-        if (button == null)
-        {
-            button = CreateScoreboardButton(root.transform);
-            changed = true;
-        }
-
-        if (panelProperty.objectReferenceValue != panel)
-        {
-            panelProperty.objectReferenceValue = panel;
-            changed = true;
-        }
-
-        if (textProperty.objectReferenceValue != text)
-        {
-            textProperty.objectReferenceValue = text;
-            changed = true;
-        }
-
-        if (buttonProperty.objectReferenceValue != button)
-        {
-            buttonProperty.objectReferenceValue = button;
-            changed = true;
-        }
-
-        if (changed)
-        {
-            serialized.ApplyModifiedProperties();
-            EditorUtility.SetDirty(owner);
-        }
-
-        if (panel != null && panel.activeSelf)
-        {
-            panel.SetActive(false);
         }
 
         return changed;
@@ -498,64 +405,6 @@ public static class UIPanelBuilder
         return panel;
     }
 
-    private static GameObject CreateScoreboardPanel(Transform parent)
-    {
-        GameObject panel = new GameObject("ScoreboardPanel", typeof(RectTransform));
-        panel.transform.SetParent(parent, false);
-        Undo.RegisterCreatedObjectUndo(panel, "Create ScoreboardPanel");
-        SetUILayer(panel);
-
-        Image image = Undo.AddComponent<Image>(panel);
-        image.color = new Color(0f, 0f, 0f, 0.75f);
-
-        RectTransform rect = panel.GetComponent<RectTransform>();
-        rect.anchorMin = new Vector2(0f, 1f);
-        rect.anchorMax = new Vector2(0f, 1f);
-        rect.pivot = new Vector2(0f, 1f);
-        rect.anchoredPosition = new Vector2(20f, -20f);
-        rect.sizeDelta = new Vector2(420f, 400f);
-        return panel;
-    }
-
-    private static Text CreateScoreboardText(Transform parent)
-    {
-        Text text = CreateText("ScoreboardText", parent, 22, TextAnchor.UpperLeft);
-        text.text = "CLIMB RECORDS";
-
-        RectTransform rect = text.rectTransform;
-        rect.anchorMin = Vector2.zero;
-        rect.anchorMax = Vector2.one;
-        rect.offsetMin = new Vector2(15f, 10f);
-        rect.offsetMax = new Vector2(-15f, -10f);
-        return text;
-    }
-
-    private static Button CreateScoreboardButton(Transform parent)
-    {
-        GameObject buttonObject = new GameObject("ScoreboardToggle", typeof(RectTransform));
-        buttonObject.transform.SetParent(parent, false);
-        Undo.RegisterCreatedObjectUndo(buttonObject, "Create ScoreboardToggle");
-        SetUILayer(buttonObject);
-
-        Image image = Undo.AddComponent<Image>(buttonObject);
-        image.color = new Color(0.2f, 0.22f, 0.28f, 0.9f);
-
-        Button button = Undo.AddComponent<Button>(buttonObject);
-        button.targetGraphic = image;
-
-        RectTransform rect = buttonObject.GetComponent<RectTransform>();
-        rect.anchorMin = new Vector2(0f, 0f);
-        rect.anchorMax = new Vector2(0f, 0f);
-        rect.pivot = new Vector2(0f, 0f);
-        rect.sizeDelta = new Vector2(170f, 50f);
-        rect.anchoredPosition = new Vector2(20f, 20f);
-
-        Text label = CreateText("Label", buttonObject.transform, 20, TextAnchor.MiddleCenter);
-        label.text = "Scoreboard [Tab]";
-        Stretch(label.rectTransform);
-        return button;
-    }
-
     private static GameObject CreateCanvasRoot(string name, int sortingOrder)
     {
         GameObject root = new GameObject(name, typeof(RectTransform));
@@ -701,8 +550,8 @@ public class UIPanelBuilderWindow : EditorWindow
         scroll = EditorGUILayout.BeginScrollView(scroll);
 
         DrawRow("Minigame status UI", "Fishing/Climbing status canvas with an editable text panel.", UIPanelBuilder.BuildMinigameStatus);
-        DrawRow("Climbing scoreboard", "Scoreboard panel, records text and toggle button.", UIPanelBuilder.BuildClimbingScoreboard);
         DrawRow("Fishing motion popup", "Canvas and RawImage used by the motion clip popup.", UIPanelBuilder.BuildFishingMotionPopup);
+        DrawRow("Remove climbing scoreboard", "Deletes leftover ClimbingScoreboardUI objects from the open scene.", UIPanelBuilder.RemoveClimbingScoreboard);
         DrawRow("Interaction prompts", "Trigger/get-up prompt canvases and labels.", UIPanelBuilder.BuildInteractionPrompts);
 
         EditorGUILayout.Space(10f);
