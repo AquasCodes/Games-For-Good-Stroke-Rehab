@@ -562,6 +562,7 @@ public class UIPanelBuilderWindow : EditorWindow
         DrawRow("Inventory 3D fish preview", "Adds a spinning 3D model view to the inventory detail pane.", InventoryUIBuilder.AddDetailModelPreview);
         DrawRow("Scoreboard button", "Adds a Scoreboard button below Inventory in the pause menu prefab.", PauseMenuUIBuilder.AddScoreboardButton);
         DrawRow("Travel map", "Adds the map and locator icons to the pause menu travel panel.", PauseMenuUIBuilder.AddTravelMap);
+        DrawRow("Title settings panel", "Builds the title-screen settings panel and wires its Settings button.", TitleSettingsUIBuilder.Build);
         DrawRow("Pause menu prefab", "Rebuilds Assets/Prefabs/PauseMenu.prefab (overwrites prefab styling).", UIPanelBuilder.RebuildPauseMenu);
 
         EditorGUILayout.EndScrollView();
