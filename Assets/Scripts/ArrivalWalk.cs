@@ -142,10 +142,10 @@ public class ArrivalWalk : MonoBehaviour
 
         if (playerController == null) playerController = player.GetComponent<PlayerController>();
         if (controller == null) controller = player.GetComponent<CharacterController>();
-        if (mouseLook == null) mouseLook = player.GetComponentInChildren<MouseLook>();
+        if (mouseLook == null) PlayerCamera.TryGetMouseLook(out mouseLook);
         if (cameraTransform == null)
         {
-            cameraTransform = mouseLook != null ? mouseLook.transform : null;
+            PlayerCamera.TryGetTransform(out cameraTransform);
             if (cameraTransform == null)
             {
                 Camera cam = player.GetComponentInChildren<Camera>();

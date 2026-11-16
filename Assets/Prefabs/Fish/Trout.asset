@@ -17,12 +17,13 @@ MonoBehaviour:
   materialOverride: {fileID: 2100000, guid: 9f855bc9d52581d4eb2dac643665f43e, type: 2}
   texture: {fileID: 2800000, guid: 74091c3396b304c4db028c87b99e4672, type: 3}
   swimClip: {fileID: 1827226128182048838, guid: ca0a3549d15989640955bf67bc820526, type: 3}
+  swimController: {fileID: 9100000, guid: b1b38e07a0da49db9c49f4fbf8a39763, type: 2}
   biteTimeSeconds: 4
   fightTimeSeconds: 14
   requiredPresses: 2
   icon: {fileID: 0}
-  minWeight: 12
-  maxWeight: 16
-  minSize: 1
-  maxSize: 6
+  minWeight: 0.5
+  maxWeight: 5
+  minSize: 8
+  maxSize: 18
   rarity: 0

@@ -20,6 +20,12 @@ public class TravelPanel : MonoBehaviour
     [SerializeField] private string fishingScene = "FishingMiniGameScene";
     [SerializeField] private string rockClimbingScene = "RockClimbingMinigameScene";
 
+    [Header("Map Display (optional)")]
+    [SerializeField] private GameObject mapPanel;
+    [SerializeField] private Image hubLocator;
+    [SerializeField] private Image fishingLocator;
+    [SerializeField] private Image rockClimbingLocator;
+
     [HideInInspector] public PauseMenu pauseMenu;
 
     private bool built;
@@ -28,6 +34,7 @@ public class TravelPanel : MonoBehaviour
     private void Awake()
     {
         BuildDefaults();
+        if (mapPanel != null) mapPanel.SetActive(false);
     }
 
     /// <summary>Builds missing default buttons and wires them once.</summary>
@@ -59,9 +66,14 @@ public class TravelPanel : MonoBehaviour
     {
         BuildDefaults();
         gameObject.SetActive(true);
+        if (mapPanel != null) mapPanel.SetActive(true);
     }
 
-    public void HideTravel() => gameObject.SetActive(false);
+    public void HideTravel()
+    {
+        gameObject.SetActive(false);
+        if (mapPanel != null) mapPanel.SetActive(false);
+    }
 
     /// <summary>
     /// Closes the pause menu, then travels using the cable-car fade transition
@@ -74,11 +86,7 @@ public class TravelPanel : MonoBehaviour
         if (pauseMenu != null) pauseMenu.SetPaused(false);
         else HideTravel();
 
-        if (FastTravelManager.Instance != null)
-        {
-            FastTravelManager.Instance.TravelToScene(sceneName);
-        }
-        else
+        if (!FastTravelManager.TravelToScene(sceneName))
         {
             SceneManager.LoadScene(sceneName);
         }

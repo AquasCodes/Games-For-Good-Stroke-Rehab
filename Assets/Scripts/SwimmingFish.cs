@@ -269,38 +269,42 @@ public class SwimmingFish : MonoBehaviour
     }
 
     /// <summary>
-    /// Plays the species' swim/struggle clip on loop while the fish is on the
-    /// line. Only runs when the model has no Animator of its own and the Fish
-    /// asset has a swimClip assigned: builds a generic Avatar plus a runtime
-    /// controller (editor only; see note at SetHookAnim).
+    /// Plays the species' authored Swim controller on loop while the fish is on
+    /// the line. Only runs when the model has no Animator of its own; the
+    /// controller is assigned on the Fish asset so player builds are supported.
     /// </summary>
     private void PlayHookAnim()
     {
-        if (hookAnimPlaying || species == null || species.swimClip == null) return;
+        if (hookAnimPlaying || species == null) return;
 
-        if (GetComponentInChildren<Animator>() != null ||
-            GetComponentInChildren<Animation>() != null)
+        Animator animator = GetComponent<Animator>();
+        bool ownAnimator = species.swimController != null &&
+                           animator != null &&
+                           animator.runtimeAnimatorController == species.swimController;
+
+        if (!ownAnimator && (GetComponentInChildren<Animator>() != null ||
+                             GetComponentInChildren<Animation>() != null))
         {
             // Model animates itself; nothing to drive here.
             return;
         }
 
-#if UNITY_EDITOR
-        Animator animator = GetComponent<Animator>();
+        if (species.swimController == null)
+        {
+            if (species.swimClip != null)
+            {
+                Debug.LogWarning("[SwimmingFish] " + species.fishName +
+                    " has a swim clip but no Swim controller assigned; hook animation skipped.");
+            }
+            return;
+        }
+
         if (animator == null) animator = gameObject.AddComponent<Animator>();
-        animator.avatar = AvatarBuilder.BuildGenericAvatar(gameObject, "");
-
-        var controller = new UnityEditor.Animations.AnimatorController();
-        controller.AddLayer("Swim");
-        UnityEditor.Animations.AnimatorState animState = controller.layers[0].stateMachine.AddState("Swim");
-        animState.motion = species.swimClip;
-
-        animator.runtimeAnimatorController = controller;
-        animator.Play(animState.nameHash);
+        animator.runtimeAnimatorController = species.swimController;
+        animator.applyRootMotion = false;
+        animator.enabled = true;
+        animator.Play(0, 0, 0f);
         hookAnimPlaying = true;
-#else
-        Debug.LogWarning("[SwimmingFish] Runtime-built hook animation is editor-only; assign the model an AnimatorController before building.");
-#endif
     }
 
     /// <summary>Stops the hook animation once the fish is back to normal swimming.</summary>

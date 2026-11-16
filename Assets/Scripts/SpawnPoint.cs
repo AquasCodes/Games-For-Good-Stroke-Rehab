@@ -22,8 +22,7 @@ public class SpawnPoint : MonoBehaviour
         if (controller != null) controller.enabled = true;
 
         // Reset camera pitch so the player looks straight ahead
-        MouseLook look = player.GetComponentInChildren<MouseLook>();
-        if (look != null) look.ResetPitch();
+        if (PlayerCamera.TryGetMouseLook(out MouseLook look)) look.ResetPitch();
     }
 
     // Visualize the exit direction in the editor

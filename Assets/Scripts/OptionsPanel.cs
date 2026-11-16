@@ -25,9 +25,17 @@ public class OptionsPanel : MonoBehaviour
     private readonly int[] frameRates = { 30, 60, 90, 120, 144, -1 };
     private int resolutionIndex;
     private int framerateIndex = 1;
-    private int volumeStep = 7;
+    private int volumeStep = 5;
     private bool built;
     private bool wired;
+
+    private const float DefaultVolume = 0.5f;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void ApplyDefaultVolume()
+    {
+        AudioListener.volume = DefaultVolume;
+    }
 
     private void Awake()
     {

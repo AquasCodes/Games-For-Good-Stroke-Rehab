@@ -4,14 +4,16 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Singleton that handles quick travel from the cable car map: fades the screen
-/// to black, loads the requested scene, then fades back in. The fade overlay
-/// (FadeCanvas/FadeImage) is created in code and also persists.
+/// Handles quick travel from the cable car map and the title screen: fades the
+/// screen to black, loads the requested scene, then fades back in. The manager
+/// is created once by a runtime bootstrap and survives scene loads, so no scene
+/// or prefab needs to own an instance. The fade overlay is created in code and
+/// also persists.
 /// </summary>
 public class FastTravelManager : MonoBehaviour
 {
-    // The surviving instance; created in Awake, survives scene loads
-    public static FastTravelManager Instance { get; private set; }
+    // The bootstrap-created instance; survives scene loads
+    private static FastTravelManager instance;
 
     [Header("Transition Settings")]
     // Duration of the fade-out and fade-in effects, in seconds
@@ -21,26 +23,70 @@ public class FastTravelManager : MonoBehaviour
     // The full-screen black image whose alpha is animated by Fade()
     private Image fadeImage;
 
+    // True from the moment a travel is accepted until its transition ends
+    private bool isTransitioning;
+
     /// <summary>
-    /// Sets up the singleton: first instance detaches from the CableCar prefab
-    /// (DontDestroyOnLoad only works on root objects) so its coroutines survive
-    /// scene loads; later duplicates stay alive as proxies that forward
-    /// TravelToScene calls to the real instance (their scene's buttons are
-    /// wired to them).
+    /// Creates the persistent manager once per play session, after the first
+    /// scene loads. Scenes and prefabs no longer contain FastTravelManager
+    /// components; buttons call the static TravelToScene entry point instead.
     /// </summary>
-    private void Awake()
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void Bootstrap()
     {
-        // Singleton pattern to persist across scene loads
-        if (Instance == null)
+        EnsureInstance();
+    }
+
+    /// <summary>
+    /// Entry point used by cable car map buttons and the title screen: fades
+    /// out, loads the scene, fades in. Instance-independent; creates the
+    /// persistent manager on demand. Returns false only for an empty scene name
+    /// or when the manager cannot be created. A request that arrives during an
+    /// active transition is ignored and returns true.
+    /// </summary>
+    public static bool TravelToScene(string sceneName)
+    {
+        return TravelToScene(sceneName, -1f);
+    }
+
+    /// <summary>
+    /// Travel overload with a per-button fade override. A negative override uses
+    /// the manager default; zero makes the transition instant. Invalid or
+    /// not-in-build scenes log an error and are ignored instead of starting a
+    /// transition that could leave the screen black.
+    /// </summary>
+    public static bool TravelToScene(string sceneName, float fadeDurationOverride)
+    {
+        if (string.IsNullOrEmpty(sceneName)) return false;
+
+        FastTravelManager manager = EnsureInstance();
+        if (manager == null) return false;
+
+        if (manager.isTransitioning) return true;
+
+        if (!Application.CanStreamedLevelBeLoaded(sceneName))
         {
-            Instance = this;
-            // DontDestroyOnLoad only works on root objects; this manager lives
-            // as a child inside the CableCar prefab, so detach it first or the
-            // coroutine dies when the scene unloads (black screen, no fade-in).
-            transform.SetParent(null);
-            DontDestroyOnLoad(gameObject);
-            CreateFadeOverlay();
+            Debug.LogError($"[FastTravelManager] Cannot travel to '{sceneName}': " +
+                           "the scene is not in Build Settings.");
+            return true;
         }
+
+        manager.isTransitioning = true;
+        if (manager.fadeImage != null) manager.fadeImage.raycastTarget = true;
+        manager.StartCoroutine(manager.LoadSceneRoutine(sceneName, fadeDurationOverride));
+        return true;
+    }
+
+    /// <summary>Creates the persistent manager on first use and returns it.</summary>
+    private static FastTravelManager EnsureInstance()
+    {
+        if (instance != null) return instance;
+
+        GameObject managerGo = new GameObject("FastTravelManager");
+        DontDestroyOnLoad(managerGo);
+        instance = managerGo.AddComponent<FastTravelManager>();
+        instance.CreateFadeOverlay();
+        return instance;
     }
 
     /// <summary>
@@ -71,50 +117,61 @@ public class FastTravelManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Entry point used by cable car map buttons: fades out, loads the scene, fades in.
-    /// Safe to call from UI Button OnClick with the exact target scene name.
-    /// Duplicates forward the call to the persistent instance.
-    /// </summary>
-    public void TravelToScene(string sceneName)
-    {
-        if (Instance != null && Instance != this)
-        {
-            Instance.TravelToScene(sceneName);
-            return;
-        }
-
-        StartCoroutine(LoadSceneRoutine(sceneName));
-    }
-
-    /// <summary>
     /// The full transition: fade to black (input blocked), load the scene
     /// asynchronously with SceneManager, then fade back in and unblock input.
+    /// Always clears the transition flag and overlay in finally so a failed or
+    /// interrupted load cannot leave a permanent black screen.
     /// </summary>
-    private IEnumerator LoadSceneRoutine(string sceneName)
+    private IEnumerator LoadSceneRoutine(string sceneName, float fadeDurationOverride)
     {
-        // Fade to black, blocking input while fading
-        fadeImage.raycastTarget = true;
-        yield return Fade(0f, 1f);
+        float duration = fadeDurationOverride >= 0f ? fadeDurationOverride : fadeDuration;
 
-        AsyncOperation asyncLoad = SceneManager.LoadSceneAsync(sceneName);
-        while (!asyncLoad.isDone)
+        try
         {
-            yield return null;
-        }
+            fadeImage.raycastTarget = true;
+            yield return Fade(0f, 1f, duration);
 
-        // Fade back in once the new scene is loaded
-        yield return Fade(1f, 0f);
-        fadeImage.raycastTarget = false;
+            AsyncOperation asyncLoad = SceneManager.LoadSceneAsync(sceneName);
+            if (asyncLoad == null)
+            {
+                Debug.LogError($"[FastTravelManager] Failed to start loading '{sceneName}'. " +
+                               "Returning to the current scene.");
+                yield return Fade(1f, 0f, duration);
+                yield break;
+            }
+
+            while (!asyncLoad.isDone)
+            {
+                yield return null;
+            }
+
+            yield return Fade(1f, 0f, duration);
+        }
+        finally
+        {
+            isTransitioning = false;
+            if (fadeImage != null)
+            {
+                fadeImage.raycastTarget = false;
+                fadeImage.color = new Color(0f, 0f, 0f, 0f);
+            }
+        }
     }
 
-    /// <summary>Animates the overlay's alpha from `from` to `to` over fadeDuration; unscaled so pauses don't freeze the fade.</summary>
-    private IEnumerator Fade(float from, float to)
+    /// <summary>Animates the overlay's alpha from `from` to `to` over duration; unscaled so pauses don't freeze the fade.</summary>
+    private IEnumerator Fade(float from, float to, float duration)
     {
+        if (duration <= 0f)
+        {
+            fadeImage.color = new Color(0f, 0f, 0f, to);
+            yield break;
+        }
+
         float elapsed = 0f;
-        while (elapsed < fadeDuration)
+        while (elapsed < duration)
         {
             elapsed += Time.unscaledDeltaTime;
-            float alpha = Mathf.Lerp(from, to, Mathf.Clamp01(elapsed / fadeDuration));
+            float alpha = Mathf.Lerp(from, to, Mathf.Clamp01(elapsed / duration));
             fadeImage.color = new Color(0f, 0f, 0f, alpha);
             yield return null;
         }
