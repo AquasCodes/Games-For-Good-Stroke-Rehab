@@ -227,7 +227,7 @@ public class FishingMinigame : MonoBehaviour
     private AudioSource waitingSource;  // dedicated source for the looped waiting clip
 
     private State state = State.Idle;       // current minigame phase (see enum above)
-    private CanvasGroup textFader;          // fades the status text via alpha
+    private MinigameStatusUI statusUI;      // shared status canvas/text behavior
     private bool fishCaught;                // last result: true if the fish was landed
     private string caughtFish;              // name of the last caught fish (null if escaped)
     private Fish currentFish;               // the hooked/just-landed fish, null while idle
@@ -306,9 +306,9 @@ public class FishingMinigame : MonoBehaviour
 
     private void Awake()
     {
-        EnsureTextFader();
+        statusUI = new MinigameStatusUI(uiCanvas, uiText, "FishingMinigameUI", "FishingStatusText");
         HideCastMeter();
-        HideUI();
+        statusUI.Hide();
 
         ResolveBobber();
     }
@@ -317,9 +317,11 @@ public class FishingMinigame : MonoBehaviour
     {
         if (uiCanvas == null || uiText == null)
         {
-            BuildDefaultUI();
+            statusUI.BuildDefaultUI();
+            uiCanvas = statusUI.CanvasRoot;
+            uiText = statusUI.TextLabel;
         }
-        HideUI();
+        statusUI.Hide();
 
         swimmingArea = FindAnyObjectByType<FishSwimmingArea>();
         ResolveRodTip();
@@ -368,7 +370,7 @@ public class FishingMinigame : MonoBehaviour
         reelPressesRemaining = Mathf.Max(1, tutorialActive ? tutorialRequiredPresses : currentFish.requiredPresses);
         reelAwaitingRelease = false;
         hasStartedReeling = false;
-        ShowText(tutorialActive
+        statusUI.Show(tutorialActive
             ? tutorialBiteText
             : $"Fish on! A {currentFish.fishName} took the bait!\nReel it in! ({reelPressesRemaining})");
         PlaySfx(biteSfx); // bite: the fish just took the bait
@@ -409,8 +411,8 @@ public class FishingMinigame : MonoBehaviour
         }
 
         SetState(State.WaitingForBite);
-        if (tutorialActive) ShowText(tutorialCastText);
-        else HideUI(); // normal play: no "waiting for a fish" prompt
+        if (tutorialActive) statusUI.Show(tutorialCastText);
+        else statusUI.Hide(); // normal play: no "waiting for a fish" prompt
         PlaySfx(bobberSplashSfx); // bobber just hit the water, right before the waiting phase
         PlayWaitingSfx(); // looped waiting ambience until the fish bites or the session ends
         CastCompleted?.Invoke();
@@ -520,7 +522,7 @@ public class FishingMinigame : MonoBehaviour
             reelPressesRemaining--;
             if (reelPressesRemaining > 0)
             {
-                ShowText(tutorialActive
+                statusUI.Show(tutorialActive
                     ? $"{tutorialReelText} ({reelPressesRemaining} left)"
                     : $"Reel it in! ({reelPressesRemaining})");
                 return;
@@ -566,7 +568,7 @@ public class FishingMinigame : MonoBehaviour
 
         SetPlayerMovement(false);
         startedAt = Time.unscaledTime;
-        ShowText(tutorialActive ? tutorialStartText : "hold this position to charge, and stop to cast");
+        statusUI.Show(tutorialActive ? tutorialStartText : "hold this position to charge, and stop to cast");
         SetState(State.WaitForCast);
 
         PrepareBobberForSession();
@@ -728,7 +730,7 @@ public class FishingMinigame : MonoBehaviour
             if (tutorialActive)
             {
                 // Guaranteed tutorial: ignore early reels instead of cancelling.
-                ShowText(tutorialCastText);
+                statusUI.Show(tutorialCastText);
                 return;
             }
 
@@ -748,7 +750,7 @@ public class FishingMinigame : MonoBehaviour
             // Visibly pull the bobber back to the rod tip while the text shows
             StartBobberReelBack();
 
-            ShowTextFading("Too early! Reeling cancelled...");
+            statusUI.ShowFading("Too early! Reeling cancelled...", resultFadeIn);
             FishEscaped?.Invoke();
 
             if (resultRoutine != null) StopCoroutine(resultRoutine);
@@ -925,22 +927,10 @@ public class FishingMinigame : MonoBehaviour
         return bobberLandingPos.y + waterSurfaceOffset;
     }
 
-    /// <summary>
-    /// The player's camera: MainCamera first, then any camera under the Player tag.
-    /// Camera.main fails when the camera isn't tagged "MainCamera", which used to
-    /// silently disable aim-based casting.
-    /// </summary>
+    /// <summary>The player's first-person camera via PlayerCamera.</summary>
     private Camera GetPlayerCamera()
     {
-        if (Camera.main != null) return Camera.main;
-
-        GameObject player = GameObject.FindGameObjectWithTag("Player");
-        if (player != null)
-        {
-            Camera cam = player.GetComponentInChildren<Camera>();
-            if (cam != null) return cam;
-        }
-        return null;
+        return PlayerCamera.Get();
     }
 
     /// <summary>
@@ -1512,7 +1502,7 @@ public class FishingMinigame : MonoBehaviour
         else
         {
             HideBobber();
-            ShowTextFading(escapeMessage);
+            statusUI.ShowFading(escapeMessage, resultFadeIn);
             FishEscaped?.Invoke();
         }
 
@@ -1535,8 +1525,8 @@ public class FishingMinigame : MonoBehaviour
 
         // The fish now swims up the line; the confirmation appears when it arrives
         SetState(State.FishTravelling);
-        if (tutorialActive) ShowText(tutorialCaughtText);
-        else HideUI(); // normal play: no "you reeled in the..." prompt
+        if (tutorialActive) statusUI.Show(tutorialCaughtText);
+        else statusUI.Hide(); // normal play: no "you reeled in the..." prompt
         PlaySfx(landSfx); // fish landed: reeling it up the line
         HideBobber(); // line pulled in; the fishing line now follows the fish's mouth
 
@@ -1567,7 +1557,7 @@ public class FishingMinigame : MonoBehaviour
     {
         SetState(State.Result);
         resultEnteredAt = Time.unscaledTime;
-        ShowText(tutorialActive
+        statusUI.Show(tutorialActive
             ? tutorialCompleteText
             : $"You caught a {caughtFish}!\nPress [Confirm] to continue");
         PlaySfx(confirmSfx); // confirmation jingle
@@ -1661,7 +1651,7 @@ public class FishingMinigame : MonoBehaviour
         HideBobber();
         HideCastMeter();
         SetPlayerMovement(true);
-        HideUI();
+        statusUI.Hide();
         Ended?.Invoke();
     }
 
@@ -1728,80 +1718,6 @@ public class FishingMinigame : MonoBehaviour
     {
         if (castMeter != null) castMeter.gameObject.SetActive(false);
         if (castMeterBackground != null) castMeterBackground.gameObject.SetActive(false);
-    }
-
-    /// <summary>Shows the status canvas with the message at full opacity (instant, for prompts).</summary>
-    private void ShowText(string message)
-    {
-        if (uiCanvas != null) uiCanvas.SetActive(true);
-        if (textFader != null) textFader.alpha = 1f;
-        if (uiText != null) uiText.text = message;
-    }
-
-    /// <summary>Shows the message with a fade-in via the FadeIn component (results/escapes), over resultFadeIn seconds.</summary>
-    private void ShowTextFading(string message)
-    {
-        if (uiCanvas != null) uiCanvas.SetActive(true);
-        if (uiText != null) uiText.text = message;
-        if (textFader == null) return;
-
-        textFader.alpha = 0f;
-        FadeIn fadeIn = uiText.GetComponent<FadeIn>();
-        if (fadeIn == null) fadeIn = uiText.gameObject.AddComponent<FadeIn>();
-        fadeIn.Begin(resultFadeIn);
-    }
-
-    /// <summary>Deactivates the status canvas between sessions.</summary>
-    private void HideUI()
-    {
-        if (uiCanvas != null) uiCanvas.SetActive(false);
-    }
-
-    /// <summary>Ensures the status text has a CanvasGroup used to fade it; used by ShowText/ShowTextFading.</summary>
-    private void EnsureTextFader()
-    {
-        if (uiText != null && textFader == null)
-        {
-            textFader = uiText.GetComponent<CanvasGroup>();
-            if (textFader == null) textFader = uiText.gameObject.AddComponent<CanvasGroup>();
-        }
-    }
-
-    /// <summary>Builds a fallback status canvas and text at runtime when none are assigned in the Inspector.</summary>
-    private void BuildDefaultUI()
-    {
-        if (uiCanvas == null)
-        {
-            GameObject canvasGo = new GameObject("FishingMinigameUI");
-            Canvas canvas = canvasGo.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvasGo.AddComponent<CanvasScaler>();
-            canvasGo.AddComponent<GraphicRaycaster>();
-            uiCanvas = canvasGo;
-        }
-
-        if (uiText == null)
-        {
-            GameObject textGo = new GameObject("FishingStatusText");
-            textGo.transform.SetParent(uiCanvas.transform, false);
-            uiText = textGo.AddComponent<Text>();
-            uiText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            uiText.fontSize = 32;
-            uiText.alignment = TextAnchor.LowerCenter;
-            uiText.color = Color.white;
-
-            RectTransform rt = uiText.rectTransform;
-            rt.anchorMin = new Vector2(0.5f, 0f);
-            rt.anchorMax = new Vector2(0.5f, 0f);
-            rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = new Vector2(800f, 120f);
-            rt.anchoredPosition = new Vector2(0f, 60f);
-
-            Outline outline = textGo.AddComponent<Outline>();
-            outline.effectColor = Color.black;
-        }
-
-        EnsureTextFader();
     }
 
     #endregion

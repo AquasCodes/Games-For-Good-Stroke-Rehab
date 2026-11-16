@@ -1452,7 +1452,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 6893645434421771201}
-        m_TargetAssemblyTypeName: FastTravelManager, Assembly-CSharp
+        m_TargetAssemblyTypeName: FastTravelButton, Assembly-CSharp
         m_MethodName: TravelToScene
         m_Mode: 5
         m_Arguments:
@@ -1768,7 +1768,7 @@ GameObject:
   - component: {fileID: 1907742976306430907}
   - component: {fileID: 6893645434421771201}
   m_Layer: 0
-  m_Name: FastTravelManager
+  m_Name: FastTravelButtons
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1798,10 +1798,10 @@ MonoBehaviour:
   m_GameObject: {fileID: 2755083251377743063}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1f8f9bc55525f1442a81d3045277664d, type: 3}
+  m_Script: {fileID: 11500000, guid: 368b8b3fc22d4f18ab46ebae83268a78, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FastTravelManager
-  fadeDuration: 0.5
+  m_EditorClassIdentifier: Assembly-CSharp::FastTravelButton
+  fadeDurationOverride: -1
 --- !u!1 &2947679736592090281
 GameObject:
   m_ObjectHideFlags: 0
@@ -2074,10 +2074,10 @@ MonoBehaviour:
   m_GameObject: {fileID: 3983865906444894795}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 902780bd-95ae-4b4a-951c-e2ded4fb5fad, type: 3}
+  m_Script: {fileID: 11500000, guid: 902780bd95ae4b4a951ce2ded4fb5fad, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ArrivalWalkInputReader
-  inputActions: {fileID: -944628639613478452, guid: 58d4c33d-edc3-4cd6-951a-f29a3e03188f, type: 3}
+  inputActions: {fileID: -944628639613478452, guid: 58d4c33dedc34cd6951af29a3e03188f, type: 3}
   arrivalWalk: {fileID: 6656041651477623047}
   logActions: 0
 --- !u!1 &4363461126173271069
@@ -2624,7 +2624,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 6893645434421771201}
-        m_TargetAssemblyTypeName: FastTravelManager, Assembly-CSharp
+        m_TargetAssemblyTypeName: FastTravelButton, Assembly-CSharp
         m_MethodName: TravelToScene
         m_Mode: 5
         m_Arguments:
@@ -2987,7 +2987,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 6893645434421771201}
-        m_TargetAssemblyTypeName: FastTravelManager, Assembly-CSharp
+        m_TargetAssemblyTypeName: FastTravelButton, Assembly-CSharp
         m_MethodName: TravelToScene
         m_Mode: 5
         m_Arguments:

@@ -250,12 +250,13 @@ public class CoachBirdPrompt : MonoBehaviour
     }
 
     /// <summary>
-    /// Camera for billboard/offset purposes: Camera.main first, then any enabled
-    /// camera (some scenes don't tag the player camera MainCamera).
+    /// Camera for billboard/offset purposes: the player camera first, then any
+    /// enabled camera (some scenes don't tag the player camera MainCamera).
     /// </summary>
     private Camera ResolveCamera()
     {
-        if (Camera.main != null) return Camera.main;
+        Camera camera = PlayerCamera.Get();
+        if (camera != null) return camera;
 
         Camera[] cameras = Camera.allCameras;
         foreach (Camera cam in cameras)

@@ -17,13 +17,27 @@ public class MouseLook : MonoBehaviour
 
     private InputAction lookAction;
     private float xRotation = 0f;
-    
+    private float pitchOffset = 0f;
+
     private PlayerController playerController;
+
+    /// <summary>Extra pitch applied on top of look control (positive looks down).</summary>
+    public float PitchOffset => pitchOffset;
 
     public void ResetPitch()
     {
         xRotation = 0f;
-        transform.localRotation = Quaternion.Euler(xRotation, 0f, 0f);
+        transform.localRotation = Quaternion.Euler(pitchOffset, 0f, 0f);
+    }
+
+    /// <summary>
+    /// Applies an extra pitch offset (positive looks down) without fighting the
+    /// normal mouse/Captury look control. Use 0 to restore the neutral pitch.
+    /// </summary>
+    public void SetPitchOffset(float degrees)
+    {
+        pitchOffset = Mathf.Clamp(degrees, -80f, 80f);
+        transform.localRotation = Quaternion.Euler(Mathf.Clamp(xRotation + pitchOffset, -80f, 80f), 0f, 0f);
     }
 
     /// <summary>
@@ -42,14 +56,14 @@ public class MouseLook : MonoBehaviour
         float pitch = euler.x > 180f ? euler.x - 360f : euler.x;
         float yaw = euler.y > 180f ? euler.y - 360f : euler.y;
 
-        xRotation = Mathf.Clamp(pitch, -80f, 80f);
+        xRotation = Mathf.Clamp(pitch - pitchOffset, -80f, 80f);
 
         if (playerBody != null)
         {
             // Re-compose the yaw on the body and reset the camera to pitch-only
             playerBody.rotation = bodyRot * Quaternion.Euler(0f, yaw, 0f);
         }
-        transform.localRotation = Quaternion.Euler(xRotation, 0f, 0f);
+        transform.localRotation = Quaternion.Euler(Mathf.Clamp(xRotation + pitchOffset, -80f, 80f), 0f, 0f);
     }
 
     private void Awake()
@@ -93,7 +107,7 @@ public class MouseLook : MonoBehaviour
         if (playerController.inputMode == PlayerController.InputModes.Captury) xRotation = 0f;
         
         // Apply vertical rotation to camera
-        transform.localRotation = Quaternion.Euler(xRotation, 0f, 0f);
+        transform.localRotation = Quaternion.Euler(Mathf.Clamp(xRotation + pitchOffset, -80f, 80f), 0f, 0f);
 
         // Rotate the player body horizontally (Left/Right)
         if (playerBody != null)

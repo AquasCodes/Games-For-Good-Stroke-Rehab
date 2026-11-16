@@ -24,6 +24,10 @@ public class Fish : ScriptableObject
              "Leave empty when the modelPrefab animates itself.")]
     public AnimationClip swimClip;
 
+    [Tooltip("AnimatorController with a Swim state used while hooked. Required for player builds; " +
+             "the runtime editor-only controller builder is no longer used.")]
+    public RuntimeAnimatorController swimController;
+
     [Header("Behavior")]
     [Tooltip("Seconds after cast completes before this fish typically bites.")]
     public float biteTimeSeconds = 10f;

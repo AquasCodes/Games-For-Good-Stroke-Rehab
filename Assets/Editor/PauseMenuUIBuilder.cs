@@ -32,6 +32,53 @@ public static class PauseMenuUIBuilder
         Debug.Log($"[PauseMenuUIBuilder] Rebuilt pause menu UI in {PrefabPath}");
     }
 
+    [MenuItem("Tools/G4G/Add Inventory Button To Pause Menu")]
+    public static void AddInventoryButton()
+    {
+        GameObject root = PrefabUtility.LoadPrefabContents(PrefabPath);
+        try
+        {
+            PauseMenu menu = root.GetComponent<PauseMenu>();
+            if (menu == null)
+            {
+                Debug.LogError("[PauseMenuUIBuilder] No PauseMenu component on the prefab root.");
+                return;
+            }
+
+            Transform buttonArea = root.transform.Find("PauseMenuUI/PauseSidebar/ButtonArea");
+            if (buttonArea == null)
+            {
+                Debug.LogError("[PauseMenuUIBuilder] Could not find PauseMenuUI/PauseSidebar/ButtonArea.");
+                return;
+            }
+
+            Transform existing = buttonArea.Find("InventoryButton");
+            Button button = existing != null ? existing.GetComponent<Button>() : null;
+            if (button == null)
+            {
+                button = CreateButton("InventoryButton", "Inventory", buttonArea);
+                Transform settings = buttonArea.Find("SettingsButton");
+                Transform saveQuit = buttonArea.Find("SaveQuitButton");
+                if (settings != null) button.transform.SetSiblingIndex(settings.GetSiblingIndex());
+                else if (saveQuit != null) button.transform.SetSiblingIndex(saveQuit.GetSiblingIndex());
+            }
+
+            SerializedObject menuSo = new SerializedObject(menu);
+            menuSo.FindProperty("inventoryButton").objectReferenceValue = button;
+            menuSo.ApplyModifiedPropertiesWithoutUndo();
+
+            PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(root);
+        }
+
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
+        Debug.Log($"[PauseMenuUIBuilder] Inventory button added/wired in {PrefabPath}");
+    }
+
     private static void BuildUI(GameObject root)
     {
         Transform old = root.transform.Find("PauseMenuUI");
@@ -82,6 +129,7 @@ public static class PauseMenuUIBuilder
 
         Button backToGame = CreateButton("BackToGameButton", "Back to Game", buttonArea);
         Button travelButton = CreateButton("TravelButton", "Travel", buttonArea);
+        Button inventoryButton = CreateButton("InventoryButton", "Inventory", buttonArea);
         Button settingsButton = CreateButton("SettingsButton", "Settings", buttonArea);
         Button saveQuitButton = CreateButton("SaveQuitButton", "Save and Quit", buttonArea);
 
@@ -148,6 +196,7 @@ public static class PauseMenuUIBuilder
         menuSo.FindProperty("travelPanel").objectReferenceValue = travel;
         menuSo.FindProperty("backButton").objectReferenceValue = backToGame;
         menuSo.FindProperty("travelButton").objectReferenceValue = travelButton;
+        menuSo.FindProperty("inventoryButton").objectReferenceValue = inventoryButton;
         menuSo.FindProperty("optionsButton").objectReferenceValue = settingsButton;
         menuSo.FindProperty("saveQuitButton").objectReferenceValue = saveQuitButton;
         menuSo.ApplyModifiedPropertiesWithoutUndo();
