@@ -220,15 +220,9 @@ public class ClimbingMinigame : MonoBehaviour
     private bool handsGripping;                     // hands are snapped to the current hold ledge
     private MinigameStatusUI statusUI;              // shared status canvas/text behavior
     private float routeStartTime;                   // unscaled time this route began
-    private Text scoreboardText;                    // auto-built label listing past climb times
-    private GameObject scoreboardPanel;             // auto-built scoreboard panel (toggled like the fish inventory)
 
-    // Recorded climb results; static so the scoreboard survives scene reloads within a play session
+    // Recorded climb results; static so the pause-menu scoreboard survives scene reloads within a play session
     private static readonly List<ResultData> recordedResults = new List<ResultData>();
-
-    // How many recent entries the scoreboard displays
-    [Tooltip("Maximum number of recent climb results shown on the scoreboard.")]
-    [SerializeField] private int scoreboardMaxEntries = 10;
 
     public bool IsPlaying => state == State.Playing;
 
@@ -242,15 +236,6 @@ public class ClimbingMinigame : MonoBehaviour
         statusUI.Hide();
     }
 
-    private void Update()
-    {
-        var keyboard = UnityEngine.InputSystem.Keyboard.current;
-        if (keyboard != null && keyboard.tabKey.wasPressedThisFrame)
-        {
-            ToggleScoreboard();
-        }
-    }
-
     private void Start()
     {
         if (uiCanvas == null || uiText == null)
@@ -258,7 +243,6 @@ public class ClimbingMinigame : MonoBehaviour
             statusUI.BuildDefaultUI();
             uiCanvas = statusUI.CanvasRoot;
             uiText = statusUI.TextLabel;
-            BuildScoreboard();
         }
         statusUI.Hide();
     }
@@ -675,7 +659,6 @@ public class ClimbingMinigame : MonoBehaviour
         };
         CurrentResult = routeResult;
         recordedResults.Add(routeResult);
-        UpdateScoreboard();
 
         SetState(State.Result);
         statusUI.ShowFading($"You made it to the top!\nTime: {duration:0.0}s  ({misses} misses)", 0.8f);
@@ -1160,94 +1143,8 @@ public class ClimbingMinigame : MonoBehaviour
 
     #region UI
 
-    /// <summary>
-    /// Builds the climb scoreboard: a bottom-right "Scoreboard" toggle button
-    /// (like the fish inventory's button) opening a panel listed with past climb
-    /// times, newest first. Visible state starts hidden; open with [C] or the button.
-    /// </summary>
-    private void BuildScoreboard()
+    public static string GetRecordedResultsText(int maxEntries = 10)
     {
-        if (scoreboardPanel != null) return;
-
-        GameObject canvasGo = new GameObject("ClimbingScoreboardUI");
-        Canvas canvas = canvasGo.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvasGo.AddComponent<CanvasScaler>();
-        canvasGo.AddComponent<GraphicRaycaster>();
-        canvasGo.hideFlags = HideFlags.None;
-
-        // Panel: upper-left card listing the records
-        GameObject panelGo = new GameObject("ScoreboardPanel");
-        panelGo.transform.SetParent(canvasGo.transform, false);
-        Image panelImage = panelGo.AddComponent<Image>();
-        panelImage.color = new Color(0f, 0f, 0f, 0.75f);
-        scoreboardPanel = panelGo;
-
-        GameObject textGo = new GameObject("ScoreboardText");
-        textGo.transform.SetParent(panelGo.transform, false);
-        scoreboardText = textGo.AddComponent<Text>();
-        scoreboardText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        scoreboardText.fontSize = 22;
-        scoreboardText.alignment = TextAnchor.UpperLeft;
-        scoreboardText.color = Color.white;
-        scoreboardText.rectTransform.anchorMin = Vector2.zero;
-        scoreboardText.rectTransform.anchorMax = Vector2.one;
-        scoreboardText.rectTransform.offsetMin = new Vector2(15f, 10f);
-        scoreboardText.rectTransform.offsetMax = new Vector2(-15f, -10f);
-
-        RectTransform panelRt = panelGo.GetComponent<RectTransform>();
-        panelRt.anchorMin = new Vector2(0f, 1f);
-        panelRt.anchorMax = new Vector2(0f, 1f);
-        panelRt.pivot = new Vector2(0f, 1f);
-        panelRt.anchoredPosition = new Vector2(20f, -20f);
-        panelRt.sizeDelta = new Vector2(420f, 400f);
-
-        // Toggle button: bottom-left
-        GameObject btnGo = new GameObject("ScoreboardToggle");
-        btnGo.transform.SetParent(canvasGo.transform, false);
-        Image btnImage = btnGo.AddComponent<Image>();
-        btnImage.color = new Color(0.2f, 0.22f, 0.28f, 0.9f);
-        Button btn = btnGo.AddComponent<Button>();
-        btn.onClick.AddListener(ToggleScoreboard);
-
-        RectTransform btnRt = btnGo.GetComponent<RectTransform>();
-        btnRt.anchorMin = new Vector2(0f, 0f);
-        btnRt.anchorMax = new Vector2(0f, 0f);
-        btnRt.pivot = new Vector2(0f, 0f);
-        btnRt.sizeDelta = new Vector2(170f, 50f);
-        btnRt.anchoredPosition = new Vector2(20f, 20f);
-
-        GameObject btnText = new GameObject("Label");
-        btnText.transform.SetParent(btnGo.transform, false);
-        Text label = btnText.AddComponent<Text>();
-        label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        label.fontSize = 20;
-        label.alignment = TextAnchor.MiddleCenter;
-        label.text = "Scoreboard [Tab]";
-        label.color = Color.white;
-        label.rectTransform.anchorMin = Vector2.zero;
-        label.rectTransform.anchorMax = Vector2.one;
-        label.rectTransform.sizeDelta = Vector2.zero;
-
-        UpdateScoreboard();
-        panelGo.SetActive(false);
-    }
-
-    /// <summary>Toggles the scoreboard panel visibility ([C] or the toggle button).</summary>
-    public void ToggleScoreboard()
-    {
-        if (scoreboardPanel == null) return;
-
-        bool show = !scoreboardPanel.activeSelf;
-        scoreboardPanel.SetActive(show);
-        if (show) UpdateScoreboard();
-    }
-
-    /// <summary>Rewrites the scoreboard label from the most recent recorded results.</summary>
-    private void UpdateScoreboard()
-    {
-        if (scoreboardText == null) return;
-
         var sb = new System.Text.StringBuilder();
         sb.AppendLine("<b>CLIMB RECORDS</b>");
 
@@ -1257,7 +1154,7 @@ public class ClimbingMinigame : MonoBehaviour
         }
         else
         {
-            int start = Mathf.Max(0, recordedResults.Count - scoreboardMaxEntries);
+            int start = Mathf.Max(0, recordedResults.Count - Mathf.Max(1, maxEntries));
             for (int i = recordedResults.Count - 1; i >= start; i--)
             {
                 ResultData r = recordedResults[i];
@@ -1265,7 +1162,7 @@ public class ClimbingMinigame : MonoBehaviour
             }
         }
 
-        scoreboardText.text = sb.ToString();
+        return sb.ToString();
     }
 
     #endregion

@@ -10,7 +10,6 @@ using UnityEngine;
 /// </summary>
 public static class ArrivalWalkSetup
 {
-    [MenuItem("Tools/G4G/Create Arrival Walk End Marker")]
     public static void CreateEndMarker()
     {
         if (Application.isPlaying)
