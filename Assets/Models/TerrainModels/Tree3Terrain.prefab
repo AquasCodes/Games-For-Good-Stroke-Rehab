@@ -48,6 +48,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: d25b1bbfc6594994f9574ccea72fed72, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 9e75aa07919a5a44c947da1cf5cfa5e6, type: 2}
     - target: {fileID: 919132149155446097, guid: d25b1bbfc6594994f9574ccea72fed72, type: 3}
       propertyPath: m_Name
       value: Tree3Terrain
@@ -79,15 +83,7 @@ LODGroup:
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
-  - screenRelativeHeight: 0
-    fadeTransitionWidth: 0
-    renderers:
-    - renderer: {fileID: 4149727229228686324}
-  - screenRelativeHeight: 0
-    fadeTransitionWidth: 0
-    renderers:
-    - renderer: {fileID: 4149727229228686324}
-  - screenRelativeHeight: 0
+  - screenRelativeHeight: 0.005704209
     fadeTransitionWidth: 0
     renderers:
     - renderer: {fileID: 4149727229228686324}

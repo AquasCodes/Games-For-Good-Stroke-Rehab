@@ -50,7 +50,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 07911406f27bb564fb24d5774b99ecbd, type: 3}
       propertyPath: m_Name
-      value: Stump
+      value: StumpTerrain
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -84,15 +84,7 @@ LODGroup:
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
-  - screenRelativeHeight: 0
-    fadeTransitionWidth: 0
-    renderers:
-    - renderer: {fileID: 7781111966732214630}
-  - screenRelativeHeight: 0
-    fadeTransitionWidth: 0
-    renderers:
-    - renderer: {fileID: 7781111966732214630}
-  - screenRelativeHeight: 0
+  - screenRelativeHeight: 0.010531016
     fadeTransitionWidth: 0
     renderers:
     - renderer: {fileID: 7781111966732214630}
