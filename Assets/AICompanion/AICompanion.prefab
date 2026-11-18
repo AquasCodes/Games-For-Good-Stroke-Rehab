@@ -18,6 +18,7 @@ GameObject:
   - component: {fileID: 1183401408279006135}
   - component: {fileID: 1868960133709802487}
   - component: {fileID: 7040930045498625183}
+  - component: {fileID: 1399569023569658447}
   m_Layer: 0
   m_Name: AICompanion
   m_TagString: Untagged
@@ -353,6 +354,19 @@ MonoBehaviour:
   onSequenceFinished:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &1399569023569658447
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3214783738970739236}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4928e4568add76f429dea07fbcbbfeef, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ArrivalInputLock
+  brain: {fileID: 0}
 --- !u!1 &6426668350602241404
 GameObject:
   m_ObjectHideFlags: 0
