@@ -48,6 +48,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -5754084199372789682, guid: 7545e1954f127ed4b9b0c9b269173eee, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 3378015728058459166, guid: fc36f6dd2f2288c40a598549d018fadb, type: 3}
     - target: {fileID: 919132149155446097, guid: 7545e1954f127ed4b9b0c9b269173eee, type: 3}
       propertyPath: m_Name
       value: Rock3Terrain
