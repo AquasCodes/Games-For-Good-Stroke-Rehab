@@ -90,6 +90,41 @@ public class FastTravelManager : MonoBehaviour
     }
 
     /// <summary>
+    /// Fades to black, runs the callback while the screen is hidden (e.g. to
+    /// teleport the player), then fades back in. Uses unscaled time, so it keeps
+    /// working while paused. Does not load a scene.
+    /// </summary>
+    public static IEnumerator FadeOutThenIn(System.Action duringBlack, float fadeOutTime, float fadeInTime)
+    {
+        FastTravelManager manager = EnsureInstance();
+        if (manager == null || manager.fadeImage == null)
+        {
+            duringBlack?.Invoke();
+            yield break;
+        }
+
+        manager.isTransitioning = true;
+        try
+        {
+            manager.fadeImage.raycastTarget = true;
+            yield return manager.Fade(0f, 1f, fadeOutTime);
+
+            duringBlack?.Invoke();
+
+            yield return manager.Fade(1f, 0f, fadeInTime);
+        }
+        finally
+        {
+            manager.isTransitioning = false;
+            if (manager.fadeImage != null)
+            {
+                manager.fadeImage.raycastTarget = false;
+                manager.fadeImage.color = new Color(0f, 0f, 0f, 0f);
+            }
+        }
+    }
+
+    /// <summary>
     /// Builds the persistent screen-space overlay: a full-screen invisible black
     /// Image used by Fade(). Its raycastTarget is toggled during transitions so
     /// map buttons cannot be double-pressed.

@@ -174,6 +174,14 @@ public class ClimbingMinigame : MonoBehaviour
     [Tooltip("Seconds the player stays on the final ledge before gliding up to the preview look target (the top position).")]
     [SerializeField] private float summitHoldDelay = 1f;
 
+    // Seconds to hold at the summit after finishing before fading out and returning to the trigger zone
+    [Tooltip("Seconds to wait at the summit after reaching the top before fading out and returning the player to the trigger zone.")]
+    [SerializeField, Min(0f)] private float summitReturnDelay = 1f;
+
+    // Duration of the fade out and fade in used by the summit return
+    [Tooltip("Duration of the fade out and fade in when returning the player to the trigger zone.")]
+    [SerializeField, Min(0f)] private float summitReturnFadeTime = 0.5f;
+
     [Header("Next Ledge Camera Aim")]
     [Tooltip("While climbing, turn the player's view toward the next ledge after each grab so the route ahead stays in view.")]
     [SerializeField] private bool aimCameraAtNextLedge = true;
@@ -204,6 +212,7 @@ public class ClimbingMinigame : MonoBehaviour
     private Vector3 climbAimRollRef = Vector3.forward; // frozen horizon reference for vertical aims
     private Quaternion climbAimRotation;            // persisted aim pose (MouseLook resets the camera each Update)
     private bool climbAimRotationValid;             // the persisted aim pose has been initialized
+    private bool summitAimForced;                   // summit prompt owns the camera aim regardless of input mode
 
     [Header("UI")]
     // Canvas showing the status text (auto-built if empty)
@@ -227,6 +236,8 @@ public class ClimbingMinigame : MonoBehaviour
     private bool handsGripping;                     // hands are snapped to the current hold ledge
     private MinigameStatusUI statusUI;              // shared status canvas/text behavior
     private float routeStartTime;                   // unscaled time this route began
+    private Vector3 returnPosition;                 // where the player stood when the route started
+    private bool returnPositionValid;               // returnPosition has been captured for this route
 
     // Recorded climb results; static so the pause-menu scoreboard survives scene reloads within a play session
     private static readonly List<ResultData> recordedResults = new List<ResultData>();
@@ -274,6 +285,7 @@ public class ClimbingMinigame : MonoBehaviour
             return;
         }
 
+        CaptureReturnPosition();
         SpawnRoute();
         ReleasePlayer();
 
@@ -501,13 +513,54 @@ public class ClimbingMinigame : MonoBehaviour
     }
 
     /// <summary>
+    /// Aims the camera at the summit point while the player is prompted to pull
+    /// themselves up. Unlike BeginClimbAim this ignores the next-ledge settings
+    /// and the Captury-only restriction, so the view always turns to the top.
+    /// When an aim is already running, it is retargeted WITHOUT re-seeding, so
+    /// the turn continues smoothly from the last ledge instead of snapping.
+    /// </summary>
+    private void BeginSummitAim(Transform target)
+    {
+        if (target == null)
+        {
+            climbAimActive = false;
+            climbAimTarget = null;
+            climbAimRotationValid = false;
+            summitAimForced = false;
+            return;
+        }
+
+        climbAimTarget = target;
+        climbAimActive = true;
+        summitAimForced = true;
+
+        // Only seed when starting fresh. Re-seeding mid-aim would read whatever
+        // MouseLook left on the transform (often the pre-minigame pose) instead
+        // of the aim we are currently applying, causing a visible snap.
+        if (!climbAimRotationValid)
+        {
+            Transform cam = ResolveClimbCamera();
+            Vector3 forward = cam != null ? cam.forward : Vector3.forward;
+            forward.y = 0f;
+            climbAimRollRef = forward.sqrMagnitude > 0.0001f ? forward.normalized : Vector3.forward;
+            climbAimRotation = cam != null ? cam.rotation : Quaternion.identity;
+            climbAimRotationValid = cam != null;
+        }
+    }
+
+    /// <summary>
     /// Applies the current climb view aim. Runs from LateUpdate so it wins over
     /// MouseLook.Update, which would otherwise reset the camera each frame.
     /// </summary>
     private void UpdateClimbAim(PlayerController player)
     {
-        if (!climbAimActive || climbAimTarget == null || summitActive) return;
-        if (aimOnlyInCapturyMode && player.inputMode != PlayerController.InputModes.Captury) return;
+        if (!climbAimActive || climbAimTarget == null) return;
+
+        if (!summitAimForced)
+        {
+            if (summitActive) return;
+            if (aimOnlyInCapturyMode && player.inputMode != PlayerController.InputModes.Captury) return;
+        }
 
         Transform cam = ResolveClimbCamera();
         if (cam == null) return;
@@ -572,20 +625,24 @@ public class ClimbingMinigame : MonoBehaviour
             GrabLedge(currentLedge);
             currentLedge++;
 
-            // Look ahead to the ledge the player must take next (the summit point
-            // after the final grab) so the route stays readable while climbing.
-            Transform nextLookTarget = null;
-            if (currentLedge < spawnedLedges.Count && spawnedLedges[currentLedge] != null)
-            {
-                nextLookTarget = spawnedLedges[currentLedge].transform;
-            }
-            else if (previewLookTarget != null)
-            {
-                nextLookTarget = previewLookTarget;
-            }
-            BeginClimbAim(nextLookTarget);
+            bool reachedTop = currentLedge >= spawnedLedges.Count;
 
-            if (currentLedge >= spawnedLedges.Count)
+            // Look ahead to the ledge the player must take next so the route
+            // stays readable while climbing. On the final grab, aim at the
+            // summit right away (same feel as aiming at the next ledge).
+            if (reachedTop)
+            {
+                BeginSummitAim(previewLookTarget);
+            }
+            else
+            {
+                Transform nextLookTarget = spawnedLedges[currentLedge] != null
+                    ? spawnedLedges[currentLedge].transform
+                    : null;
+                BeginClimbAim(nextLookTarget);
+            }
+
+            if (reachedTop)
             {
                 // Summit ending: finish the glide to the last ledge, hold there,
                 // pan the camera up to the mountain top, THEN complete the session.
@@ -610,8 +667,9 @@ public class ClimbingMinigame : MonoBehaviour
     /// Summit ending: waits for the player's glide to the final ledge to finish,
     /// hangs there for summitHoldDelay seconds, then prompts for ONE final lane
     /// input; that input glides the player up to the top position (preview look
-    /// target) - arriving there completes the session.
-    /// The camera is not scripted at all; the player keeps their view.
+    /// target). After summitReturnDelay, the screen fades out, the player is
+    /// returned to their starting spot in the trigger zone, and the screen fades
+    /// back in. The camera is not scripted at all; the player keeps their view.
     /// </summary>
     private IEnumerator SummitSequence()
     {
@@ -627,6 +685,7 @@ public class ClimbingMinigame : MonoBehaviour
 
         // Wait for the ONE final input that pulls the player up to the top
         summitAwaitingInput = true;
+        BeginSummitAim(previewLookTarget);
         statusUI.Show("Pull yourself up! Press any lane key to reach the top");
         while (summitAwaitingInput) yield return null;
 
@@ -673,9 +732,24 @@ public class ClimbingMinigame : MonoBehaviour
 
         SetState(State.Result);
         statusUI.ShowFading($"You made it to the top!\nTime: {duration:0.0}s  ({misses} misses)", 0.8f);
+
+        // Hold at the summit, then fade out, return the player to the trigger
+        // zone, and fade back in. The CharacterController stays disabled until
+        // the teleport, so the player doesn't fall while the screen is black.
+        yield return new WaitForSecondsRealtime(summitReturnDelay);
+
+        statusUI.Hide();
+        yield return FastTravelManager.FadeOutThenIn(
+            () =>
+            {
+                ReturnPlayerToTriggerZone();
+                ReleasePlayer();
+                SetPlayerMovement(true);
+            },
+            summitReturnFadeTime,
+            summitReturnFadeTime);
+
         Ended?.Invoke(true);
-        SetPlayerMovement(true);
-        ReleasePlayer();
     }
 
     /// <summary>
@@ -1098,6 +1172,7 @@ public class ClimbingMinigame : MonoBehaviour
         climbAimActive = false;
         climbAimTarget = null;
         climbAimRotationValid = false;
+        summitAimForced = false;
 
         // Hands are only visible while the player is hanging on a route
         SetHandsVisible(false);
@@ -1114,6 +1189,50 @@ public class ClimbingMinigame : MonoBehaviour
         player.ResetVerticalVelocity();
         currentHoldLedge = null;
         prevHoldLedge = null;
+    }
+
+    /// <summary>Remembers where the player stood when the route started, so the summit return can put them back.</summary>
+    private void CaptureReturnPosition()
+    {
+        PlayerController player = PlayerController.Instance;
+        if (player != null)
+        {
+            returnPosition = player.transform.position;
+            returnPositionValid = true;
+            return;
+        }
+
+        if (trigger != null && trigger.ZoneCollider != null)
+        {
+            returnPosition = trigger.ZoneCollider.bounds.center;
+            returnPositionValid = true;
+        }
+    }
+
+    /// <summary>
+    /// Moves the player back to the trigger zone (their starting spot) with the
+    /// CharacterController safely disabled, then refreshes the trigger prompt.
+    /// </summary>
+    private void ReturnPlayerToTriggerZone()
+    {
+        PlayerController player = PlayerController.Instance;
+        if (player == null) return;
+
+        Vector3 target = returnPositionValid ? returnPosition : player.transform.position;
+
+        CharacterController controller = player.GetComponent<CharacterController>();
+        bool wasEnabled = controller != null && controller.enabled;
+        if (wasEnabled) controller.enabled = false;
+
+        player.transform.position = target;
+        player.ResetVerticalVelocity();
+
+        if (controller != null) controller.enabled = true;
+
+        // Force collider bounds to update before testing containment, since no
+        // OnTriggerEnter/Exit fires for a scripted teleport.
+        Physics.SyncTransforms();
+        if (trigger != null) trigger.RefreshInsideState();
     }
 
     /// <summary>Destroys all ledges from the previous route.</summary>

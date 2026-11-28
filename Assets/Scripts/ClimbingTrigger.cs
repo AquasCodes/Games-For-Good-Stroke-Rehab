@@ -162,6 +162,25 @@ public class ClimbingTrigger : MonoBehaviour
     }
 
     /// <summary>
+    /// Re-evaluates whether the player is inside the zone and updates the prompt.
+    /// Used after a scripted teleport (e.g. returning the player from the summit),
+    /// where no OnTriggerEnter/Exit events fire.
+    /// </summary>
+    public void RefreshInsideState()
+    {
+        playerInside = ContainsPlayerNow();
+
+        if (playerInside && (minigame == null || !minigame.IsPlaying))
+        {
+            ShowPrompt();
+        }
+        else
+        {
+            HidePrompt();
+        }
+    }
+
+    /// <summary>
     /// Per-frame staleness sweep: if the player is no longer inside the zone
     /// (e.g. the summit climb teleported them out) while the minigame is NOT
     /// running, reset the inside flag and hide the prompt. Mid-route ledge
