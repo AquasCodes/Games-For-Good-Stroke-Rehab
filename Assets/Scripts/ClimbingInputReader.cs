@@ -156,6 +156,23 @@ public class ClimbingInputReader : MonoBehaviour
 
     private bool hasFoundLimbs = false;
 
+    /// <summary>Upper-body gestures grab the first lane.</summary>
+    private int UpperBodyLane => 0;
+
+    /// <summary>
+    /// Lower-body gestures grab the first lane of the second half. For two lanes
+    /// that is lane 2 (index 1); for four lanes it stays lane 3 (index 2).
+    /// </summary>
+    private int LowerBodyLane
+    {
+        get
+        {
+            ClimbingMinigame minigame = ResolveMinigame();
+            int laneCount = minigame != null ? minigame.LaneCount : 2;
+            return Mathf.Clamp(laneCount / 2, 0, laneCount - 1);
+        }
+    }
+
     private GameObject rightTopLeg;
     private GameObject rightKnee;
     private GameObject rightFoot;
@@ -233,9 +250,7 @@ public class ClimbingInputReader : MonoBehaviour
                         
                         OnStart(new InputAction.CallbackContext());
                         
-                        OnLedgeStartedManual(0);
-                        OnLedgeCanceled(new InputAction.CallbackContext());
-                        OnLedgeStartedManual(1);
+                        OnLedgeStartedManual(UpperBodyLane);
                         OnLedgeCanceled(new InputAction.CallbackContext());
                         
                         // Debug.Log("arm extend");
@@ -283,9 +298,7 @@ public class ClimbingInputReader : MonoBehaviour
                         
                         OnStart(new InputAction.CallbackContext());
                         
-                        OnLedgeStartedManual(0);
-                        OnLedgeCanceled(new InputAction.CallbackContext());
-                        OnLedgeStartedManual(1);
+                        OnLedgeStartedManual(UpperBodyLane);
                         OnLedgeCanceled(new InputAction.CallbackContext());
                     }
                 }
@@ -337,9 +350,7 @@ public class ClimbingInputReader : MonoBehaviour
                         legBent = true;
                         // Debug.Log("leg bent");
                         
-                        OnLedgeStartedManual(2);
-                        OnLedgeCanceled(new InputAction.CallbackContext());
-                        OnLedgeStartedManual(3);
+                        OnLedgeStartedManual(LowerBodyLane);
                         OnLedgeCanceled(new InputAction.CallbackContext());
                     }
                 }
@@ -382,9 +393,7 @@ public class ClimbingInputReader : MonoBehaviour
                             legSweepStep++;
                             // Debug.Log("leg sweep side");
                             
-                            OnLedgeStartedManual(2);
-                            OnLedgeCanceled(new InputAction.CallbackContext());
-                            OnLedgeStartedManual(3);
+                            OnLedgeStartedManual(LowerBodyLane);
                             OnLedgeCanceled(new InputAction.CallbackContext());
                         }
                         break;
@@ -442,9 +451,7 @@ public class ClimbingInputReader : MonoBehaviour
                             seatedLegSweepStep++;
                             // Debug.Log("seated leg sweep side");
                             
-                            OnLedgeStartedManual(2);
-                            OnLedgeCanceled(new InputAction.CallbackContext());
-                            OnLedgeStartedManual(3);
+                            OnLedgeStartedManual(LowerBodyLane);
                             OnLedgeCanceled(new InputAction.CallbackContext());
                         }
                         break;

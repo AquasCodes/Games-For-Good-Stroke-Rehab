@@ -826,6 +826,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a35cf3cabe4314d439eb5e090ac4533d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ClimbingMinigame
+  lanesPerSection: 2
   spawnOrigin: {fileID: 1705749837}
   ledgeCount: 5
   ledgeGapX: {x: -1, y: -1}

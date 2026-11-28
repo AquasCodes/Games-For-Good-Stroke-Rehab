@@ -6,10 +6,11 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Piano-tiles style rock-climbing minigame. When started, spawns a vertical
-/// column of "ledges" above the climbing trigger zone, distributed across four
-/// lanes with randomized placement. The player presses 1/2/3/4 to grab the
-/// ledge in that lane; the lowest remaining ledge is always the current target.
-/// Reaching the top of the route (grabbing every ledge) ends the session.
+/// column of "ledges" above the climbing trigger zone, distributed across a
+/// configurable number of lanes (default two) with randomized placement. The
+/// player presses the lane keys (1..N) to grab the ledge in that lane; the
+/// lowest remaining ledge is always the current target. Reaching the top of
+/// the route (grabbing every ledge) ends the session.
 /// </summary>
 public class ClimbingMinigame : MonoBehaviour
 {
@@ -20,6 +21,12 @@ public class ClimbingMinigame : MonoBehaviour
         Playing,
         Result
     }
+
+    [Header("Lanes")]
+    // Number of lanes each route section uses; keys 1..N grab the corresponding lane
+    [Tooltip("Number of lanes each route section uses (2 = two lanes, keys [1][2]). " +
+             "Applies to both route sections.")]
+    [SerializeField, Min(2)] private int lanesPerSection = 2;
 
     [Header("Route Section 1")]
     // Transform marking where the route starts; ledges stack along its LOCAL Y
@@ -33,7 +40,7 @@ public class ClimbingMinigame : MonoBehaviour
     [SerializeField] private int ledgeCount = 10;
 
     // Horizontal (lane) gap between ledges: min/max spacing, randomized per section
-    [Tooltip("Min/max spacing between the 4 lane columns (world units, along the origin's right axis). " +
+    [Tooltip("Min/max spacing between the lane columns (world units, along the origin's right axis). " +
              "Set the pair to -1 to spread lanes evenly across Lanes Width instead.")]
     [SerializeField] private Vector2 ledgeGapX = new Vector2(-1f, -1f);
 
@@ -56,7 +63,7 @@ public class ClimbingMinigame : MonoBehaviour
     [SerializeField] private int ledgeCount2 = 0;
 
     // Horizontal (lane) gap between ledges in section 2
-    [Tooltip("Min/max spacing between the 4 lane columns in the SECOND section. Set the pair to -1 to reuse the first section's lane gap.")]
+    [Tooltip("Min/max spacing between the lane columns in the SECOND section. Set the pair to -1 to reuse the first section's lane gap.")]
     [SerializeField] private Vector2 ledge2GapX = new Vector2(-1f, -1f);
 
     // Vertical gap between ledges in section 2
@@ -68,7 +75,7 @@ public class ClimbingMinigame : MonoBehaviour
     [SerializeField] private Vector3 ledge2ScaleMultiplier = Vector3.zero;
 
     // Width of the lane strip used when Gap X is (-1, -1); lanes spread evenly inside it
-    [Tooltip("Total width covered by the four lanes, centered on the origin. Used when the section's Gap X is set to (-1, -1).")]
+    [Tooltip("Total width covered by the lanes, centered on the origin. Used when the section's Gap X is set to (-1, -1).")]
     [SerializeField] private float laneWidth = 4f;
 
     // Size of the placeholder ledge cube (replace with a prefab for visuals)
@@ -207,7 +214,7 @@ public class ClimbingMinigame : MonoBehaviour
     private State state = State.Idle;               // current minigame phase
     private ClimbingTrigger trigger;                // trigger zone providing the start area collider
     private List<GameObject> spawnedLedges;         // ledges spawned this route (bottom to top)
-    private List<int> laneOrder;                    // lane index (0-3) of each spawned ledge
+    private List<int> laneOrder;                    // lane index (0..lanesPerSection-1) of each spawned ledge
     private int currentLedge;                       // index of the ledge the player must grab next
     private int misses;                             // wrong-key count for this route
     private GameObject currentHoldLedge;            // ledge the player is currently hanging on
@@ -226,9 +233,12 @@ public class ClimbingMinigame : MonoBehaviour
 
     public bool IsPlaying => state == State.Playing;
 
+    /// <summary>Number of lanes each route section uses (at least 2).</summary>
+    public int LaneCount => Mathf.Max(2, lanesPerSection);
+
     public event Action Started;
     public event Action<bool> Ended;   // bool: true if the player reached the top
-    public event Action<int> LedgeGrabbed;   // lane 0-3
+    public event Action<int> LedgeGrabbed;   // lane 0..lanesPerSection-1
 
     private void Awake()
     {
@@ -251,7 +261,7 @@ public class ClimbingMinigame : MonoBehaviour
 
     /// <summary>
     /// Starts a route: resolves the trigger, spawns a fresh randomized row of
-    /// ledges above the trigger collider's top face, and prompts for lane 1/2/3/4.
+    /// ledges above the trigger collider's top face, and prompts for the lane keys.
     /// </summary>
     public void StartMinigame()
     {
@@ -410,7 +420,7 @@ public class ClimbingMinigame : MonoBehaviour
             BeginClimbAim(spawnedLedges != null && spawnedLedges.Count > 0 && spawnedLedges[0] != null
                 ? spawnedLedges[0].transform
                 : null);
-            statusUI.Show($"Climb! Press lane key [1][2][3][4] to grab the ledge. (Next: lane {laneOrder[0] + 1})");
+            statusUI.Show($"Climb! Press lane key {LaneKeysPrompt()} to grab the ledge. (Next: lane {laneOrder[0] + 1})");
         }
     }
 
@@ -535,8 +545,9 @@ public class ClimbingMinigame : MonoBehaviour
     }
 
     /// <summary>
-    /// Lane grab input (0 = key 1, ... 3 = key 4). Counts a correct grab when it
-    /// matches the current target ledge's lane; a wrong press counts a miss.
+    /// Lane grab input (0 = key 1, ... lanesPerSection-1 = last lane key). Counts
+    /// a correct grab when it matches the current target ledge's lane; a wrong
+    /// press counts a miss.
     /// </summary>
     public void OnLaneInput(int lane)
     {
@@ -551,7 +562,7 @@ public class ClimbingMinigame : MonoBehaviour
             }
             return;
         }
-        if (lane < 0 || lane > 3) return;
+        if (lane < 0 || lane >= LaneCount) return;
         if (Time.unscaledTime - lastCountedInputTime < inputMinInterval) return;
 
         lastCountedInputTime = Time.unscaledTime;
@@ -785,10 +796,12 @@ public class ClimbingMinigame : MonoBehaviour
 
             // Lane spacing: randomized once per section over Gap X
             // (sentinel (-1,-1) = even spread across Lanes Width)
+            int laneCount = LaneCount;
+            int laneGaps = laneCount - 1;
             float laneSpacing;
             if (gapX.x < 0f || gapX.y < 0f)
             {
-                laneSpacing = laneWidth / 3f;
+                laneSpacing = laneWidth / laneGaps;
             }
             else
             {
@@ -796,7 +809,7 @@ public class ClimbingMinigame : MonoBehaviour
                     Mathf.Min(gapX.x, gapX.y),
                     Mathf.Max(gapX.x, gapX.y));
             }
-            float startX = -laneSpacing * 1.5f;
+            float startX = -laneSpacing * (laneGaps * 0.5f);
 
             // Per-section ledge scale
             Vector3 sectionScale = section > 0 && ledge2ScaleMultiplier != Vector3.zero
@@ -806,7 +819,7 @@ public class ClimbingMinigame : MonoBehaviour
             float y = 0f;
             for (int i = 0; i < sectionCount; i++)
             {
-                int lane = UnityEngine.Random.Range(0, 4);
+                int lane = UnityEngine.Random.Range(0, laneCount);
                 laneOrder.Add(lane);
 
                 Vector3 pos = basePosition
@@ -1142,6 +1155,18 @@ public class ClimbingMinigame : MonoBehaviour
     }
 
     #region UI
+
+    /// <summary>The lane key prompt for the configured lane count, e.g. "[1][2]".</summary>
+    private string LaneKeysPrompt()
+    {
+        var sb = new System.Text.StringBuilder();
+        int laneCount = LaneCount;
+        for (int i = 0; i < laneCount; i++)
+        {
+            sb.Append('[').Append(i + 1).Append(']');
+        }
+        return sb.ToString();
+    }
 
     public static string GetRecordedResultsText(int maxEntries = 10)
     {
