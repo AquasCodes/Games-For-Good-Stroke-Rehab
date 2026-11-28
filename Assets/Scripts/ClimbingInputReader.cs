@@ -156,14 +156,14 @@ public class ClimbingInputReader : MonoBehaviour
 
     private bool hasFoundLimbs = false;
 
-    /// <summary>Upper-body gestures grab the first lane.</summary>
-    private int UpperBodyLane => 0;
+    /// <summary>Lower-body gestures grab the first lane (lane 1).</summary>
+    private int LowerBodyLane => 0;
 
     /// <summary>
-    /// Lower-body gestures grab the first lane of the second half. For two lanes
-    /// that is lane 2 (index 1); for four lanes it stays lane 3 (index 2).
+    /// Upper-body gestures grab the first lane of the second half. For two lanes
+    /// that is lane 2 (index 1); for four lanes it is lane 3 (index 2).
     /// </summary>
-    private int LowerBodyLane
+    private int UpperBodyLane
     {
         get
         {
