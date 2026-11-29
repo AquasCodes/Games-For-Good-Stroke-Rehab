@@ -23,6 +23,7 @@ public class SceneMusic : MonoBehaviour
     [SerializeField, Min(0f)] private float fadeIn = 1f;
 
     private AudioSource source;
+    private Coroutine fadeRoutine;
 
     private void Awake()
     {
@@ -38,7 +39,7 @@ public class SceneMusic : MonoBehaviour
         source.clip = clip;
         source.Play();
 
-        if (fadeIn > 0f) StartCoroutine(FadeIn());
+        if (fadeIn > 0f) fadeRoutine = StartCoroutine(FadeIn());
     }
 
     private IEnumerator FadeIn()
@@ -51,6 +52,7 @@ public class SceneMusic : MonoBehaviour
             yield return null;
         }
         if (source != null) source.volume = volume;
+        fadeRoutine = null;
     }
 
     /// <summary>Fades the music out over seconds and stops it (call before scene transitions).</summary>
@@ -58,12 +60,44 @@ public class SceneMusic : MonoBehaviour
     {
         if (source == null || !source.isPlaying) return;
 
+        if (fadeRoutine != null)
+        {
+            StopCoroutine(fadeRoutine);
+            fadeRoutine = null;
+        }
+
         if (seconds <= 0f)
         {
+            source.volume = 0f;
             source.Stop();
             return;
         }
-        StartCoroutine(FadeOut(seconds));
+        fadeRoutine = StartCoroutine(FadeOut(seconds));
+    }
+
+    /// <summary>Fades the scene music back in (after StopWithFade), restarting the clip if it stopped.</summary>
+    public void ResumeWithFade(float seconds)
+    {
+        if (source == null || source.clip == null) return;
+
+        if (fadeRoutine != null)
+        {
+            StopCoroutine(fadeRoutine);
+            fadeRoutine = null;
+        }
+
+        if (!source.isPlaying)
+        {
+            source.volume = 0f;
+            source.Play();
+        }
+
+        if (seconds <= 0f)
+        {
+            source.volume = volume;
+            return;
+        }
+        fadeRoutine = StartCoroutine(FadeTo(volume, seconds));
     }
 
     private IEnumerator FadeOut(float seconds)
@@ -81,5 +115,20 @@ public class SceneMusic : MonoBehaviour
             source.volume = 0f;
             source.Stop();
         }
+        fadeRoutine = null;
+    }
+
+    private IEnumerator FadeTo(float targetVolume, float seconds)
+    {
+        float startVolume = source.volume;
+        float t = 0f;
+        while (t < seconds && source != null)
+        {
+            t += Time.unscaledDeltaTime;
+            source.volume = Mathf.Lerp(startVolume, targetVolume, t / seconds);
+            yield return null;
+        }
+        if (source != null) source.volume = targetVolume;
+        fadeRoutine = null;
     }
 }
