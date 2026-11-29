@@ -19,6 +19,10 @@ public class ArrivalWalk : MonoBehaviour
     [Tooltip("Where the player should walk to. Drag a scene marker here.")]
     [SerializeField] private Transform endPoint;
 
+    [Tooltip("Optional intermediate nodes walked through, in order, before the final End Point. " +
+             "Leave empty for the original single-destination walk (scenes that do not use routes).")]
+    [SerializeField] private Transform[] waypoints;
+
     [Header("Walk")]
     [Tooltip("Walking speed during the intro (m/s).")]
     [SerializeField, Min(0.1f)] private float walkSpeed = 2.2f;
@@ -308,12 +312,33 @@ public class ArrivalWalk : MonoBehaviour
         if (playerController != null) playerController.enabled = false;
         verticalVelocity = 0f;
 
+        // Walk through any intermediate route nodes first, then finish at the end point.
+        if (waypoints != null)
+        {
+            for (int i = 0; i < waypoints.Length; i++)
+            {
+                if (waypoints[i] == null) continue;
+                yield return WalkTo(waypoints[i]);
+            }
+        }
+
+        yield return WalkTo(endPoint);
+
+        RestoreAfterIntro();
+        walkRoutine = null;
+    }
+
+    /// <summary>Walks the player toward a single target and returns once arriveDistance is reached.</summary>
+    private IEnumerator WalkTo(Transform target)
+    {
+        if (target == null) yield break;
+
         while (true)
         {
-            Vector3 toTarget = endPoint.position - player.position;
+            Vector3 toTarget = target.position - player.position;
             toTarget.y = 0f;
             float distance = toTarget.magnitude;
-            if (distance <= arriveDistance) break;
+            if (distance <= arriveDistance) yield break;
 
             Vector3 direction = toTarget / distance;
             if (direction.sqrMagnitude > 0.0001f)
@@ -338,9 +363,6 @@ public class ArrivalWalk : MonoBehaviour
 
             yield return null;
         }
-
-        RestoreAfterIntro();
-        walkRoutine = null;
     }
 
     private void RestoreAfterIntro(bool force = false)
@@ -401,11 +423,27 @@ public class ArrivalWalk : MonoBehaviour
             Gizmos.DrawWireSphere(player.position, 0.35f);
         }
 
+        Vector3 previous = player != null ? player.position : transform.position;
+
+        if (waypoints != null)
+        {
+            for (int i = 0; i < waypoints.Length; i++)
+            {
+                Transform waypoint = waypoints[i];
+                if (waypoint == null) continue;
+
+                Gizmos.color = Color.cyan;
+                Gizmos.DrawWireSphere(waypoint.position, 0.25f);
+                Gizmos.DrawLine(previous, waypoint.position);
+                previous = waypoint.position;
+            }
+        }
+
         if (endPoint != null)
         {
             Gizmos.color = Color.yellow;
             Gizmos.DrawWireSphere(endPoint.position, 0.35f);
-            if (player != null) Gizmos.DrawLine(player.position, endPoint.position);
+            Gizmos.DrawLine(previous, endPoint.position);
         }
     }
 }
