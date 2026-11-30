@@ -26,12 +26,14 @@ public class UIMenuNavigator : MonoBehaviour
 
     private Transform currentContext;
     private int index;
+    private Selectable lastHovered;
 
     private bool hadNavigationEvents;
     private bool navigationEventsCaptured;
 
     public void Initialize(Transform sidebar, OptionsPanel options, TravelPanel travel,
-        InventoryUI inventory, GameObject scoreboard, Transform canvasRoot, VideoClip hoverClip, float hoverScale = 1.25f)
+        InventoryUI inventory, GameObject scoreboard, Transform canvasRoot, VideoClip hoverClip,
+        float hoverHeightScale = 1.25f, float hoverKeyThreshold = 0.08f, float hoverKeySoftness = 0.08f)
     {
         sidebarRoot = sidebar;
         optionsPanel = options;
@@ -41,7 +43,7 @@ public class UIMenuNavigator : MonoBehaviour
 
         hoverVideo = GetComponent<UIMenuHoverVideo>();
         if (hoverVideo == null) hoverVideo = gameObject.AddComponent<UIMenuHoverVideo>();
-        hoverVideo.Initialize(canvasRoot, hoverClip, hoverScale);
+        hoverVideo.Initialize(canvasRoot, hoverClip, hoverHeightScale, hoverKeyThreshold, hoverKeySoftness);
     }
 
     private void OnDisable()
@@ -55,6 +57,7 @@ public class UIMenuNavigator : MonoBehaviour
         navigationEventsCaptured = false;
         if (hoverVideo != null) hoverVideo.Hide();
         currentContext = null;
+        lastHovered = null;
         items.Clear();
     }
 
@@ -77,6 +80,7 @@ public class UIMenuNavigator : MonoBehaviour
         if (context != currentContext)
         {
             currentContext = context;
+            lastHovered = null;
             RebuildItems(context);
             index = 0;
             SelectIndex(0);
@@ -149,16 +153,24 @@ public class UIMenuNavigator : MonoBehaviour
         raycastResults.Clear();
         EventSystem.current.RaycastAll(pointer, raycastResults);
 
+        Selectable hovered = null;
         for (int i = 0; i < raycastResults.Count; i++)
         {
             Selectable selectable = raycastResults[i].gameObject.GetComponentInParent<Selectable>();
             if (selectable == null) continue;
-
-            int found = items.IndexOf(selectable);
-            if (found < 0) continue;
-            if (EventSystem.current.currentSelectedGameObject != selectable.gameObject) SelectIndex(found);
-            return;
+            if (items.IndexOf(selectable) < 0) continue;
+            hovered = selectable;
+            break;
         }
+
+        // Replay only when the pointer enters a different button (moving away resets
+        // lastHovered), so the video stays on its last frame while it stays hovered.
+        if (hovered == lastHovered) return;
+        lastHovered = hovered;
+        if (hovered == null) return;
+
+        int found = items.IndexOf(hovered);
+        if (found >= 0) SelectIndex(found);
     }
 
     private void Move(int direction)

@@ -51,6 +51,12 @@ public class PauseMenu : MonoBehaviour
     [Tooltip("Video played over the active/hovered menu button. Falls back to Resources/HoverButtonSketchAnimation.")]
     [SerializeField] private VideoClip menuHoverClip;
 
+    [Tooltip("Colours within this distance of black are keyed out of the hover video (removes its black background).")]
+    [SerializeField, Range(0f, 1f)] private float hoverKeyThreshold = 0.08f;
+
+    [Tooltip("Softness of the chroma-key edge on the hover video.")]
+    [SerializeField, Range(0.001f, 1f)] private float hoverKeySoftness = 0.08f;
+
     public bool IsPaused { get; private set; }
 
     private InputAction pauseAction;
@@ -126,8 +132,9 @@ public class PauseMenu : MonoBehaviour
                              "Resources/HoverButtonSketchAnimation imports as a VideoClip.");
         }
 
+        // Match the button width; stretch the height a little so the sketch reads taller.
         navigator.Initialize(pausePanel.transform, optionsPanel, travelPanel, inventoryPanel,
-            scoreboardPanel, pauseRoot.transform, clip);
+            scoreboardPanel, pauseRoot.transform, clip, 1.25f, hoverKeyThreshold, hoverKeySoftness);
     }
 
     private void OnEnable()
