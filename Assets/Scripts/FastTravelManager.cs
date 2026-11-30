@@ -38,11 +38,11 @@ public class FastTravelManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Entry point used by cable car map buttons and the title screen: fades
-    /// out, loads the scene, fades in. Instance-independent; creates the
-    /// persistent manager on demand. Returns false only for an empty scene name
-    /// or when the manager cannot be created. A request that arrives during an
-    /// active transition is ignored and returns true.
+    /// The single scene-load entry point (cable car map, pause-menu travel, title
+    /// screen): fades out, loads the scene, fades in. Instance-independent; creates
+    /// the persistent manager on demand. Returns false for an empty name, when the
+    /// manager cannot be created, or when the scene is not in Build Settings; true
+    /// when a transition was started or one is already running.
     /// </summary>
     public static bool TravelToScene(string sceneName)
     {
@@ -68,7 +68,7 @@ public class FastTravelManager : MonoBehaviour
         {
             Debug.LogError($"[FastTravelManager] Cannot travel to '{sceneName}': " +
                            "the scene is not in Build Settings.");
-            return true;
+            return false;
         }
 
         manager.isTransitioning = true;
