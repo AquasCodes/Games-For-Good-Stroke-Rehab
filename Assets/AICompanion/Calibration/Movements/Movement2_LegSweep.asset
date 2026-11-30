@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2b79f50dc0d7ab1408134b5a29efe0c1, type: 3}
+  m_Name: Movement2_LegSweep
+  m_EditorClassIdentifier: Assembly-CSharp::MovementInstruction
+  movementName: Leg Sweep
+  notes: Placeholder wording and timing. Rewrite to match the drawn animation.
+  frames: []
+  autoPlayFrames: 1
+  secondsPerFrame: 1
+  loopFrames: 1
+  cues:
+  - atSeconds: 0
+    text: Next is the leg sweep. Stand with your legs together, pointing straight down.
+    audioClip: {fileID: 0}
+    showFrame: -1
+    enabled: 1
+  - atSeconds: 7
+    text: Keep your leg straight, and raise it out in front of you.
+    audioClip: {fileID: 0}
+    showFrame: -1
+    enabled: 1
+  - atSeconds: 13
+    text: Then swing it out to the side, still nice and straight.
+    audioClip: {fileID: 0}
+    showFrame: -1
+    enabled: 1

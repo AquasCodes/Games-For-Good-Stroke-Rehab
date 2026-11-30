@@ -73,7 +73,14 @@ public class CalibrationManager : MonoBehaviour
     };
 
     private int selectedExcersiseIndex = 0;
-    
+
+    /// <summary>
+    /// Raised every time the calibration screen changes (including once at start).
+    /// (true, poseIndex) while recording poses (0-11); (false, selectionIndex) while choosing movements (0-4).
+    /// Used by the AI companion to start the instructions for each movement. Read-only: nothing here changes behaviour.
+    /// </summary>
+    public static event System.Action<bool, int> StepChanged;
+
     private void Awake()
     {
         InputActionMap map = inputActions.FindActionMap("Calibration", true);
@@ -505,8 +512,10 @@ public class CalibrationManager : MonoBehaviour
                     confirmText.text = "Press 'Space' to start the game";
                     descriptionText.text = "";
                 }
-                
+
                 break;
         }
+
+        StepChanged?.Invoke(state == CalibrationState.PoseCalibration, poseCalibrationIndex);
     }
 }
