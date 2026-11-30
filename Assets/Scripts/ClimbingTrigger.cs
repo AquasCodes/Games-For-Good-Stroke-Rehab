@@ -1,15 +1,13 @@
 using UnityEngine;
 
 /// <summary>
-/// Trigger zone for the rock-climbing spot. Shows the "Press [E] to start climbing"
-/// prompt while the player is inside and bridges the ClimbingMinigame events to
-/// the scene (same pattern as FishingTrigger).
-/// Attach to the trigger collider object.
+/// Trigger zone for the rock-climbing spot. Enter/exit, prompt and event wiring live
+/// in the base; this adds the zone collider the minigame spawns ledges above, a live
+/// containment check (teleports bypass OnTriggerExit), and optional debug logging.
 /// </summary>
-public class ClimbingTrigger : MonoBehaviour
+public class ClimbingTrigger : MinigameTriggerBase
 {
     [Header("Minigame")]
-    // The minigame this spot starts; auto-found in the scene if left empty
     [SerializeField] private ClimbingMinigame minigame;
 
     [Header("UI")]
@@ -20,7 +18,8 @@ public class ClimbingTrigger : MonoBehaviour
     [Tooltip("Logs trigger entry/exit and containment checks to diagnose prompt/start issues.")]
     [SerializeField] private bool logTriggerState = false;
 
-    private bool playerInside;   // true while the player is standing in the trigger
+    private Collider cachedPlayerCollider;
+    private PlayerController cachedPlayerOwner;
 
     // Collider used to mark the climb start; ledges are generated above its top face
     public Collider ZoneCollider { get; private set; }
@@ -28,44 +27,46 @@ public class ClimbingTrigger : MonoBehaviour
     public ClimbingMinigame Minigame => minigame;
 
     /// <summary>
-    /// True only when the player currently stands inside the zone volume. The
-    /// enter/exit flags go stale across teleports (the summit climb moves the
-    /// player out with the CharacterController disabled, so no OnTriggerExit
-    /// fires), so a live bounds containment check is the source of truth.
+    /// True only when the player currently stands inside the zone volume. The enter/exit
+    /// flags go stale across teleports (the summit climb moves the player out), so a live
+    /// bounds containment check is the source of truth.
     /// </summary>
-    public bool PlayerInside
+    public override bool PlayerInside => playerInside && ContainsPlayerNow();
+
+    protected override GameObject PromptPanel => promptPanel;
+
+    private void Start()
     {
-        get { return playerInside && ContainsPlayerNow(); }
+        ZoneCollider = GetComponent<Collider>();
+
+        if (minigame == null) minigame = FindAnyObjectByType<ClimbingMinigame>();
+
+        BindSession(minigame);
+
+        if (promptPanel == null) BuildDefaultPrompt();
+        HidePrompt();
     }
 
     /// <summary>Live test: does the zone's volume overlap the player's collider right now?</summary>
     private bool ContainsPlayerNow()
     {
-        Collider zone = ZoneCollider != null ? ZoneCollider : GetComponent<Collider>();
+        Collider zone = ZoneCollider;
         if (zone == null)
         {
             if (logTriggerState) Debug.LogWarning("[ClimbingTrigger] No zone collider found; trusting trigger flags.");
-            return true; // nothing to test against: trust OnTriggerEnter/Exit
+            return true;
         }
 
         PlayerController player = PlayerController.Instance;
         if (player == null)
         {
-            // No player reference: fall back to the trigger edge flags (old behavior)
             if (logTriggerState) Debug.LogWarning("[ClimbingTrigger] No PlayerController.Instance; trusting trigger flags.");
             return true;
         }
 
-        // Overlap the zone's bounds with the player's collider bounds (robust to
-        // scale/pivot/rotation quirks of either, unlike closest-point tests)
-        Collider playerCol = player.GetComponent<Collider>();
+        Collider playerCol = GetPlayerCollider(player);
         if (playerCol == null)
         {
-            playerCol = player.GetComponentInChildren<Collider>();
-        }
-        if (playerCol == null)
-        {
-            // No collider: fall back to the trigger edge flags (old behavior)
             if (logTriggerState) Debug.LogWarning("[ClimbingTrigger] No player collider found; trusting trigger flags.");
             return true;
         }
@@ -79,135 +80,68 @@ public class ClimbingTrigger : MonoBehaviour
         return false;
     }
 
+    /// <summary>Caches the player's collider so the per-frame containment check doesn't GetComponent each call.</summary>
+    private Collider GetPlayerCollider(PlayerController player)
+    {
+        if (player != cachedPlayerOwner)
+        {
+            cachedPlayerOwner = player;
+            cachedPlayerCollider = player.GetComponent<Collider>();
+            if (cachedPlayerCollider == null) cachedPlayerCollider = player.GetComponentInChildren<Collider>();
+        }
+        return cachedPlayerCollider;
+    }
+
     /// <summary>
-    /// Resolves unassigned references in this order: minigame (scene search),
-    /// trigger collider (this object), prompt panel (built at runtime if missing).
-    /// Subscribes to the minigame's Started/Ended events to drive the prompt.
+    /// Re-evaluates whether the player is inside the zone and updates the prompt.
+    /// Used after a scripted teleport (e.g. returning the player from the summit),
+    /// where no OnTriggerEnter/Exit events fire.
     /// </summary>
-    private void Start()
+    public void RefreshInsideState()
     {
-        ZoneCollider = GetComponent<Collider>();
+        playerInside = ContainsPlayerNow();
 
-        if (minigame == null)
-        {
-            minigame = FindAnyObjectByType<ClimbingMinigame>();
-        }
-
-        if (minigame != null)
-        {
-            minigame.Started += OnMinigameStarted;
-            minigame.Ended += OnMinigameEnded;
-        }
-
-        if (promptPanel == null)
-        {
-            BuildDefaultPrompt();
-        }
-
-        if (promptPanel != null)
-        {
-            promptPanel.SetActive(false);
-        }
-        else
-        {
-            HidePrompt();
-        }
+        if (playerInside && (Session == null || !Session.IsPlaying)) ShowPrompt();
+        else HidePrompt();
     }
 
-    /// <summary>Unsubscribes from the minigame events so no calls leak to destroyed objects.</summary>
-    private void OnDestroy()
+    /// <summary>
+    /// Per-frame staleness sweep: if the player is no longer inside the zone (e.g. the
+    /// summit climb teleported them out) while no session is running, clear the flag and
+    /// hide the prompt. Mid-route ledge teleports are ignored - the session owns those.
+    /// </summary>
+    private void LateUpdate()
     {
-        if (minigame != null)
-        {
-            minigame.Started -= OnMinigameStarted;
-            minigame.Ended -= OnMinigameEnded;
-        }
-    }
+        if (!playerInside) return;
+        if (Session != null && Session.IsActiveSession) return;
+        if (ContainsPlayerNow()) return;
 
-    /// <summary>Minigame start: hides the prompt.</summary>
-    private void OnMinigameStarted()
-    {
+        if (logTriggerState) Debug.Log("[ClimbingTrigger] Stale inside-state cleared (player no longer in zone).");
+        playerInside = false;
         HidePrompt();
     }
 
-    /// <summary>Minigame end: shows the prompt again if the player is still inside the trigger.</summary>
-    private void OnMinigameEnded(bool reachedTop)
+    protected override void OnTriggerEnter(Collider other)
     {
-        if (PlayerInside)
-        {
-            ShowPrompt();
-        }
+        base.OnTriggerEnter(other);
+        if (logTriggerState && other.CompareTag("Player")) Debug.Log($"[ClimbingTrigger] Player ENTERED '{name}'.");
     }
 
-    /// <summary>
-    /// Builds the fallback prompt UI at runtime (screen-space canvas with a
-    /// centered label) when no promptPanel is assigned in the Inspector.
-    /// </summary>
+    protected override void OnTriggerExit(Collider other)
+    {
+        base.OnTriggerExit(other);
+        if (logTriggerState && other.CompareTag("Player")) Debug.Log($"[ClimbingTrigger] Player LEFT '{name}'.");
+    }
+
+    /// <summary>Builds the fallback prompt UI at runtime when no promptPanel is assigned.</summary>
     private void BuildDefaultPrompt()
     {
-        promptPanel = RuntimePromptUI.Build(
+        promptPanel = UIFactory.CreatePrompt(
             "ClimbingPromptUI",
             "Press [E] to start climbing",
             28,
             new Vector2(0.78f, 0.15f),
             new Vector2(600f, 60f));
         promptPanel.SetActive(false);
-    }
-
-    /// <summary>Shows the fallback screen prompt while the minigame is idle.</summary>
-    private void ShowPrompt()
-    {
-        if (minigame != null && minigame.IsPlaying) return;
-        if (promptPanel != null) promptPanel.SetActive(true);
-    }
-
-    /// <summary>
-    /// Per-frame staleness sweep: if the player is no longer inside the zone
-    /// (e.g. the summit climb teleported them out) while the minigame is NOT
-    /// running, reset the inside flag and hide the prompt. Mid-route ledge
-    /// teleports are ignored - the session owns those.
-    /// </summary>
-    private void LateUpdate()
-    {
-        if (!playerInside) return;
-        if (minigame != null && minigame.IsPlaying) return;
-        if (ContainsPlayerNow()) return;
-
-        if (logTriggerState)
-        {
-            Debug.Log($"[ClimbingTrigger] Stale inside-state cleared (player no longer in zone).");
-        }
-        playerInside = false;
-        HidePrompt();
-    }
-
-    /// <summary>Hides the fallback screen prompt.</summary>
-    private void HidePrompt()
-    {
-        if (promptPanel != null) promptPanel.SetActive(false);
-    }
-
-    /// <summary>Player entered the climbing spot: marks them inside, shows the prompt while the minigame is idle.</summary>
-    private void OnTriggerEnter(Collider other)
-    {
-        if (!other.CompareTag("Player")) return;
-
-        playerInside = true;
-        if (logTriggerState) Debug.Log($"[ClimbingTrigger] Player ENTERED '{name}'.");
-        ShowPrompt();
-    }
-
-    /// <summary>Player left the climbing spot: hides the prompt and cancels an in-progress minigame.</summary>
-    private void OnTriggerExit(Collider other)
-    {
-        if (!other.CompareTag("Player")) return;
-
-        playerInside = false;
-        HidePrompt();
-
-        if (minigame != null && minigame.IsPlaying)
-        {
-            minigame.CancelMinigame();
-        }
     }
 }

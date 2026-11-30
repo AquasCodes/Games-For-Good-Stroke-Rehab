@@ -826,6 +826,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a35cf3cabe4314d439eb5e090ac4533d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ClimbingMinigame
+  lanesPerSection: 2
   spawnOrigin: {fileID: 1705749837}
   ledgeCount: 5
   ledgeGapX: {x: -1, y: -1}
@@ -856,8 +857,9 @@ MonoBehaviour:
   previewHoldTime: 0.6
   previewPanBackTime: 1
   summitHoldDelay: 1
+  summitReturnDelay: 1
+  summitReturnFadeTime: 0.5
   aimCameraAtNextLedge: 1
-  aimOnlyInCapturyMode: 1
   aimTurnSpeed: 6
   aimMaxPitch: 79
   uiCanvas: {fileID: 0}
@@ -3273,12 +3275,7 @@ PrefabInstance:
       propertyPath: m_Name
       value: Player
       objectReference: {fileID: 0}
-    - target: {fileID: 8540314383283426398, guid: ac3c14e7bf561cc4db8f44cc579c6a79, type: 3}
-      propertyPath: inputMode
-      value: 1
-      objectReference: {fileID: 0}
-    m_RemovedComponents:
-    - {fileID: 3819093038146364351, guid: ac3c14e7bf561cc4db8f44cc579c6a79, type: 3}
+    m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []

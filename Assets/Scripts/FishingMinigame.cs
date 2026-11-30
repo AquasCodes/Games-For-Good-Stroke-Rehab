@@ -13,7 +13,7 @@ using UnityEngine.UI;
 /// fish to bite -> reel fight -> result. No internal countdowns - the
 /// environment signals when a fish bites and leaves.
 /// </summary>
-public class FishingMinigame : MonoBehaviour
+public class FishingMinigame : MonoBehaviour, IMinigameSession
 {
     private enum State
     {
@@ -266,6 +266,9 @@ public class FishingMinigame : MonoBehaviour
 
     public bool IsPlaying => state != State.Idle;
 
+    /// <summary>True during any active phase; false when idle. Same as IsPlaying for fishing.</summary>
+    public bool IsActiveSession => state != State.Idle;
+
     /// <summary>True while the first-time walkthrough session is running.</summary>
     public bool IsTutorial => tutorialActive;
 
@@ -296,33 +299,20 @@ public class FishingMinigame : MonoBehaviour
     public Transform RodTip => rodTip;
 
     /// <summary>Result data for UI/reader consumption; null while idle.</summary>
-    public ResultData CurrentResult { get; private set; }
-
-    public class ResultData
-    {
-        public bool fishCaught;
-        public string fishName;
-    }
+    public MinigameResult CurrentResult { get; private set; }
 
     private void Awake()
     {
-        statusUI = new MinigameStatusUI(uiCanvas, uiText, "FishingMinigameUI", "FishingStatusText");
+        statusUI = MinigameStatusUI.Create(uiCanvas, uiText, "FishingMinigameUI", "FishingStatusText");
+        uiCanvas = statusUI.CanvasRoot;
+        uiText = statusUI.TextLabel;
         HideCastMeter();
-        statusUI.Hide();
 
         ResolveBobber();
     }
 
     private void Start()
     {
-        if (uiCanvas == null || uiText == null)
-        {
-            statusUI.BuildDefaultUI();
-            uiCanvas = statusUI.CanvasRoot;
-            uiText = statusUI.TextLabel;
-        }
-        statusUI.Hide();
-
         swimmingArea = FindAnyObjectByType<FishSwimmingArea>();
         ResolveRodTip();
         BuildFishingLine();
@@ -745,7 +735,7 @@ public class FishingMinigame : MonoBehaviour
             resultEnteredAt = Time.unscaledTime;
             fishCaught = false;
             caughtFish = null;
-            CurrentResult = new ResultData { fishCaught = false, fishName = null };
+            CurrentResult = new MinigameResult { succeeded = false, label = null };
 
             // Visibly pull the bobber back to the rod tip while the text shows
             StartBobberReelBack();
@@ -1489,7 +1479,7 @@ public class FishingMinigame : MonoBehaviour
 
         fishCaught = caught;
         caughtFish = caught && currentFish != null ? currentFish.fishName : null;
-        CurrentResult = new ResultData { fishCaught = caught, fishName = caughtFish };
+        CurrentResult = new MinigameResult { succeeded = caught, label = caughtFish };
 
         SetState(State.Result);
         resultEnteredAt = Time.unscaledTime;
@@ -1521,7 +1511,7 @@ public class FishingMinigame : MonoBehaviour
 
         fishCaught = true;
         caughtFish = currentFish != null ? currentFish.fishName : "fish";
-        CurrentResult = new ResultData { fishCaught = true, fishName = caughtFish };
+        CurrentResult = new MinigameResult { succeeded = true, label = caughtFish };
 
         // The fish now swims up the line; the confirmation appears when it arrives
         SetState(State.FishTravelling);
@@ -1655,11 +1645,11 @@ public class FishingMinigame : MonoBehaviour
         Ended?.Invoke();
     }
 
-    /// <summary>Enables/disables movement input while the session runs; used by StartMinigame and EndMinigame.</summary>
+    /// <summary>Holds/releases movement input while the session runs; used by StartMinigame and EndMinigame.</summary>
     private void SetPlayerMovement(bool enabled)
     {
-        PlayerController player = PlayerController.Instance;
-        if (player != null) player.InputEnabled = enabled;
+        if (enabled) PlayerSessionControl.ReleaseControl(this, PlayerSessionControl.Control.Movement);
+        else PlayerSessionControl.HoldControl(this, PlayerSessionControl.Control.Movement);
     }
 
     /// <summary>Sets the current state machine state; single place to change it for future side-effects/debugging.</summary>

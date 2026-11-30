@@ -1,9 +1,9 @@
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Loads a scene when a UI Button is clicked. Attach this to the Adventure
+/// Loads a scene when a UI Button is clicked, through the shared FastTravelManager
+/// transition (fade + Build Settings validation). Attach this to the Adventure
 /// button (or drag its Button into the Button field). The default scene is
 /// CalibrationScene. If you prefer, disable Auto Wire and call LoadScene()
 /// from the Button's OnClick list instead.
@@ -43,14 +43,8 @@ public class LoadSceneOnButtonClick : MonoBehaviour
             return;
         }
 
-        if (!Application.CanStreamedLevelBeLoaded(sceneName))
-        {
-            Debug.LogError(
-                $"[LoadSceneOnButtonClick] '{sceneName}' is not in the build scene list. " +
-                "Add it in File > Build Profiles > Scene List.", this);
-            return;
-        }
-
-        SceneManager.LoadScene(sceneName);
+        // Single load path: FastTravelManager validates the Build Settings entry,
+        // fades out/in, and logs an error if the scene cannot be loaded.
+        FastTravelManager.TravelToScene(sceneName);
     }
 }

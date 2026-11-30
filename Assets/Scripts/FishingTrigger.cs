@@ -2,197 +2,97 @@ using UnityEngine;
 
 /// <summary>
 /// Trigger zone for a fishing spot. Shows the "Press [E] to start fishing" prompt
-/// while the player is inside and acts as the bridge between the FishingMinigame
-/// events and the FishingRodHandler (rod pickup, camera orientation).
-/// Attach to the trigger collider object.
+/// while the player is inside and bridges the FishingMinigame events to the rod and
+/// water-facing components. Enter/exit, prompt and event wiring live in the base.
 /// </summary>
-public class FishingTrigger : MonoBehaviour
+public class FishingTrigger : MinigameTriggerBase
 {
     [Header("Minigame")]
-    // The minigame this spot starts; auto-found in the scene if left empty
     [SerializeField] private FishingMinigame minigame;
 
-    // Prompt panel shown while the player stands in the trigger area (auto-built if empty)
     [Header("UI")]
     [Tooltip("Panel shown while the player stands in the trigger area.")]
     [SerializeField] private GameObject promptPanel;
 
-    // Handles rod pickup/return and turning to the water (auto-found in scene)
     [Header("Rod & Camera")]
-    [Tooltip("Handles rod pickup and facing the water. Auto-found on this object if not assigned.")]
+    [Tooltip("Handles rod pickup and return. Auto-found in the scene if not assigned.")]
     [SerializeField] private FishingRodHandler rodHandler;
 
-    private bool playerInside;   // true while the player is standing in the trigger
+    [Tooltip("Turns the player toward the water. Auto-found, or created at runtime if missing.")]
+    [SerializeField] private FishingWaterFacing waterFacing;
+
     private CoachBirdPrompt coachBird;  // bird speech bubble when available; promptPanel fallback otherwise
 
     public FishingMinigame Minigame => minigame;
-    public bool PlayerInside => playerInside;
+    protected override GameObject PromptPanel => promptPanel;
 
-    /// <summary>
-    /// Resolves unassigned references in this order: minigame (scene search),
-    /// rod handler (this object, then any object in the scene), prompt panel
-    /// (built at runtime if missing). Subscribes to the minigame's Started/Ended
-    /// events to drive the rod and prompt.
-    /// </summary>
     private void Start()
     {
-        if (minigame == null)
+        if (minigame == null) minigame = FindAnyObjectByType<FishingMinigame>();
+
+        if (rodHandler == null) rodHandler = GetComponent<FishingRodHandler>();
+        if (rodHandler == null) rodHandler = FindAnyObjectByType<FishingRodHandler>();
+
+        // Facing can be authored as its own component; if missing, add one next to
+        // the rod handler (or on this object) so the feature works without extra setup.
+        if (waterFacing == null) waterFacing = FindAnyObjectByType<FishingWaterFacing>();
+        if (waterFacing == null)
         {
-            minigame = FindAnyObjectByType<FishingMinigame>();
+            Transform host = rodHandler != null ? rodHandler.transform : transform;
+            waterFacing = host.gameObject.AddComponent<FishingWaterFacing>();
         }
 
-        if (rodHandler == null)
-        {
-            rodHandler = GetComponent<FishingRodHandler>();
-        }
-
-        // The handler usually lives on the barrel object; search the whole scene
-        if (rodHandler == null)
-        {
-            rodHandler = FindAnyObjectByType<FishingRodHandler>();
-        }
-
-        if (minigame != null)
-        {
-            minigame.Started += OnMinigameStarted;
-            minigame.Ended += OnMinigameEnded;
-        }
+        BindSession(minigame);
 
         if (promptPanel == null)
         {
             // Prefer the coach bird's speech bubble; fall back to a screen prompt
             coachBird = CoachBirdPrompt.FindInScene();
-            if (coachBird != null)
-            {
-                coachBird.EnsureBuilt();
-            }
-            else
-            {
-                BuildDefaultPrompt();
-            }
+            if (coachBird != null) coachBird.EnsureBuilt();
+            else BuildDefaultPrompt();
         }
 
-        if (promptPanel != null)
-        {
-            promptPanel.SetActive(false);
-        }
-        else
-        {
-            HidePrompt();
-        }
-    }
-
-    /// <summary>Unsubscribes from the minigame events so no calls leak to destroyed objects.</summary>
-    private void OnDestroy()
-    {
-        if (minigame != null)
-        {
-            minigame.Started -= OnMinigameStarted;
-            minigame.Ended -= OnMinigameEnded;
-        }
-    }
-
-    /// <summary>
-    /// Minigame start: hides the prompt, turns the player to face the water
-    /// (FaceWater), and takes the rod out of the barrel (PickUp).
-    /// </summary>
-    private void OnMinigameStarted()
-    {
         HidePrompt();
-
-        if (rodHandler != null)
-        {
-            rodHandler.FaceWater();
-            rodHandler.PickUp();
-        }
     }
 
-    /// <summary>
-    /// Minigame end: returns the rod to the barrel (PutAway) and, if the player
-    /// is still inside the trigger, shows the prompt again.
-    /// </summary>
-    private void OnMinigameEnded()
+    protected override void OnSessionStarted()
     {
-        if (rodHandler != null)
-        {
-            rodHandler.PutAway();
-        }
-
-        if (playerInside)
-        {
-            ShowPrompt();
-        }
+        base.OnSessionStarted();
+        if (waterFacing != null) waterFacing.FaceWater();
+        if (rodHandler != null) rodHandler.PickUp();
     }
 
-    /// <summary>
-    /// Builds the fallback prompt UI at runtime (screen-space canvas with a
-    /// centered label) when no promptPanel is assigned in the Inspector.
-    /// </summary>
+    protected override void OnSessionEnded()
+    {
+        if (rodHandler != null) rodHandler.PutAway();
+        if (waterFacing != null) waterFacing.ResetPitch();
+        base.OnSessionEnded();
+    }
+
+    protected override void ShowPrompt()
+    {
+        if (Session != null && Session.IsActiveSession) return;
+        if (PlayerController.IsCapturyMode) return;
+
+        if (coachBird != null) coachBird.Show();
+        else if (promptPanel != null) promptPanel.SetActive(true);
+    }
+
+    protected override void HidePrompt()
+    {
+        if (coachBird != null) coachBird.Hide();
+        else if (promptPanel != null) promptPanel.SetActive(false);
+    }
+
+    /// <summary>Builds the fallback prompt UI when no promptPanel is assigned.</summary>
     private void BuildDefaultPrompt()
     {
-        promptPanel = RuntimePromptUI.Build(
+        promptPanel = UIFactory.CreatePrompt(
             "FishingPromptUI",
             "Press [E] to start fishing",
             28,
             new Vector2(0.78f, 0.15f),
             new Vector2(600f, 60f));
         promptPanel.SetActive(false);
-    }
-
-    /// <summary>Shows the coach bubble (faded) or the fallback screen prompt while the minigame is idle.</summary>
-    private void ShowPrompt()
-    {
-        if (minigame != null && minigame.IsPlaying) return;
-
-        if (coachBird != null)
-        {
-            coachBird.Show();
-        }
-        else if (promptPanel != null)
-        {
-            promptPanel.SetActive(true);
-        }
-    }
-
-    /// <summary>Hides the coach bubble (faded) or the fallback screen prompt.</summary>
-    private void HidePrompt()
-    {
-        if (coachBird != null)
-        {
-            coachBird.Hide();
-        }
-        else if (promptPanel != null)
-        {
-            promptPanel.SetActive(false);
-        }
-    }
-
-    /// <summary>Player entered the fishing spot: marks them inside, shows the prompt while the minigame is idle.</summary>
-    private void OnTriggerEnter(Collider other)
-    {
-        if (!other.CompareTag("Player")) return;
-
-        playerInside = true;
-        ShowPrompt();
-    }
-
-    /// <summary>
-    /// Player left the fishing spot: hides the prompt and cancels an in-progress
-    /// minigame. Walking away cancels the fishing session; the rod is put back in
-    /// the barrel via the minigame's Ended event.
-    /// </summary>
-    private void OnTriggerExit(Collider other)
-    {
-        if (!other.CompareTag("Player")) return;
-
-        playerInside = false;
-        HidePrompt();
-
-        // Walking away cancels the fishing session; the rod is put back in the
-        // barrel via the minigame's Ended event.
-        if (minigame != null && minigame.IsPlaying)
-        {
-            minigame.CancelMinigame();
-        }
     }
 }

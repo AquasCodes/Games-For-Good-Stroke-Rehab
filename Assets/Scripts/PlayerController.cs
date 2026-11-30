@@ -47,6 +47,12 @@ public class PlayerController : MonoBehaviour
     }
 
     public static PlayerController Instance { get; private set; }
+
+    /// <summary>
+    /// True when the game is reading motion from Captury instead of mouse/keyboard.
+    /// Used to suppress keyboard prompts (a gesture hint will replace them later).
+    /// </summary>
+    public static bool IsCapturyMode => Instance != null && Instance.inputMode == InputModes.Captury;
     
     private void Awake()
     {

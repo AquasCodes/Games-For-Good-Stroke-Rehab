@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
@@ -76,8 +75,8 @@ public class TravelPanel : MonoBehaviour
     }
 
     /// <summary>
-    /// Closes the pause menu, then travels using the cable-car fade transition
-    /// when available (otherwise loads the scene directly).
+    /// Closes the pause menu, then travels through the single shared loader
+    /// (FastTravelManager handles the fade and Build Settings validation).
     /// </summary>
     public void Travel(string sceneName)
     {
@@ -86,10 +85,7 @@ public class TravelPanel : MonoBehaviour
         if (pauseMenu != null) pauseMenu.SetPaused(false);
         else HideTravel();
 
-        if (!FastTravelManager.TravelToScene(sceneName))
-        {
-            SceneManager.LoadScene(sceneName);
-        }
+        FastTravelManager.TravelToScene(sceneName);
     }
 
     private Button CreateDefaultButton(string name, string label)
