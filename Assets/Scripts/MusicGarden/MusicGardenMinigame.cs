@@ -10,7 +10,7 @@ using UnityEngine.UI;
 /// it. Up to seven tones can be active at once. Audio is not wired yet; the loop
 /// clock is a placeholder for the real song.
 /// </summary>
-public class MusicGardenMinigame : MonoBehaviour
+public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
 {
     [Header("References")]
     [SerializeField] private GameObject panelRoot;
@@ -103,6 +103,18 @@ public class MusicGardenMinigame : MonoBehaviour
     }
 
     public bool IsPlaying { get; private set; }
+
+    /// <summary>True during the garden session; false when idle. Same as IsPlaying for the garden.</summary>
+    public bool IsActiveSession => IsPlaying;
+
+    /// <summary>The garden is a sandbox with no win/lose outcome, so there is no result.</summary>
+    public MinigameResult CurrentResult => null;
+
+    /// <summary>IMinigameSession alias for StartGarden (used by MinigameTriggerBase).</summary>
+    public void StartMinigame() => StartGarden();
+
+    /// <summary>IMinigameSession alias for StopGarden (used by MinigameTriggerBase).</summary>
+    public void CancelMinigame() => StopGarden();
 
     public event Action Started;
     public event Action Ended;

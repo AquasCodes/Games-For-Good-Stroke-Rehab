@@ -2,23 +2,21 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// Proximity trigger for the hub flower-bed music garden. Shows the "Press [E]"
-/// prompt while the player is inside and starts the garden on E. Follows the same
-/// player-in-zone pattern as FishingTrigger / ClimbingTrigger.
+/// Proximity trigger for the hub flower-bed music garden. Enter/exit, prompt and event
+/// wiring live in the base; this adds the keyboard start (E) and the reopen lock so the
+/// confirm press on Done can't bounce straight back into the garden.
 /// </summary>
-public class MusicGardenTrigger : MonoBehaviour
+public class MusicGardenTrigger : MinigameTriggerBase
 {
     [SerializeField] private MusicGardenMinigame minigame;
     [SerializeField] private GameObject promptPanel;
-
-    private bool playerInside;
 
     // Set when the garden closes so the same E press that closed it cannot
     // immediately reopen it; cleared once the key is released on a later frame.
     private bool ignoreStartUntilRelease;
     private int ignoreStartFrame = -1;
 
-    public bool PlayerInside => playerInside;
+    protected override GameObject PromptPanel => promptPanel;
 
     /// <summary>Editor-time wiring used by the MusicGarden scene builder.</summary>
     public void Configure(MusicGardenMinigame owner, GameObject prompt)
@@ -31,22 +29,8 @@ public class MusicGardenTrigger : MonoBehaviour
     {
         if (minigame == null) minigame = FindAnyObjectByType<MusicGardenMinigame>();
 
-        if (minigame != null)
-        {
-            minigame.Started += OnMinigameStarted;
-            minigame.Ended += OnMinigameEnded;
-        }
-
+        BindSession(minigame);
         HidePrompt();
-    }
-
-    private void OnDestroy()
-    {
-        if (minigame != null)
-        {
-            minigame.Started -= OnMinigameStarted;
-            minigame.Ended -= OnMinigameEnded;
-        }
     }
 
     private void Update()
@@ -69,51 +53,18 @@ public class MusicGardenTrigger : MonoBehaviour
         }
     }
 
-    private void OnMinigameStarted()
+    protected override void OnSessionStarted()
     {
         ignoreStartUntilRelease = false;
-        HidePrompt();
+        base.OnSessionStarted();
     }
 
-    private void OnMinigameEnded()
+    protected override void OnSessionEnded()
     {
         // Require the E key to be released before the trigger can reopen the garden,
         // so the confirm press on Done does not bounce straight back in.
         ignoreStartUntilRelease = true;
         ignoreStartFrame = Time.frameCount;
-
-        if (playerInside && (minigame == null || !minigame.IsPlaying)) ShowPrompt();
-    }
-
-    private void OnTriggerEnter(Collider other)
-    {
-        if (!other.CompareTag("Player")) return;
-
-        playerInside = true;
-        if (minigame == null || !minigame.IsPlaying) ShowPrompt();
-    }
-
-    private void OnTriggerExit(Collider other)
-    {
-        if (!other.CompareTag("Player")) return;
-
-        playerInside = false;
-        HidePrompt();
-
-        if (minigame != null && minigame.IsPlaying) minigame.StopGarden();
-    }
-
-    private void ShowPrompt()
-    {
-        // Captury interacts by gesture; hide the keyboard/mouse prompt until a
-        // gesture hint replaces it.
-        if (PlayerController.IsCapturyMode) return;
-
-        if (promptPanel != null) promptPanel.SetActive(true);
-    }
-
-    private void HidePrompt()
-    {
-        if (promptPanel != null) promptPanel.SetActive(false);
+        base.OnSessionEnded();
     }
 }

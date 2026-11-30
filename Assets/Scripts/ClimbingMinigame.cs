@@ -183,12 +183,9 @@ public class ClimbingMinigame : MonoBehaviour, IMinigameSession
     [SerializeField, Min(0f)] private float summitReturnFadeTime = 0.5f;
 
     [Header("Next Ledge Camera Aim")]
-    [Tooltip("While climbing, turn the player's view toward the next ledge after each grab so the route ahead stays in view.")]
+    [Tooltip("While climbing, turn the player's view toward the next ledge after each grab so the route ahead stays in view. " +
+             "Works in both mouse/keyboard and Captury modes.")]
     [SerializeField] private bool aimCameraAtNextLedge = true;
-
-    [Tooltip("Only auto-aim in Captury mode, where the camera's vertical look is locked. " +
-             "Mouse & Keyboard keeps manual look control.")]
-    [SerializeField] private bool aimOnlyInCapturyMode = true;
 
     [Tooltip("How quickly the view turns toward the next ledge (higher = snappier).")]
     [SerializeField, Min(0.01f)] private float aimTurnSpeed = 4f;
@@ -454,8 +451,7 @@ public class ClimbingMinigame : MonoBehaviour, IMinigameSession
         }
 
         PlayerController player = PlayerController.Instance;
-        if (player == null
-            || (aimOnlyInCapturyMode && player.inputMode != PlayerController.InputModes.Captury))
+        if (player == null)
         {
             climbAimActive = false;
             climbAimRotationValid = false;
@@ -520,15 +516,11 @@ public class ClimbingMinigame : MonoBehaviour, IMinigameSession
     /// Applies the current climb view aim. Runs from LateUpdate so it wins over
     /// MouseLook.Update, which would otherwise reset the camera each frame.
     /// </summary>
-    private void UpdateClimbAim(PlayerController player)
+    private void UpdateClimbAim()
     {
         if (!climbAimActive || climbAimTarget == null) return;
 
-        if (!summitAimForced)
-        {
-            if (summitActive) return;
-            if (aimOnlyInCapturyMode && player.inputMode != PlayerController.InputModes.Captury) return;
-        }
+        if (!summitAimForced && summitActive) return;
 
         Transform cam = ResolveClimbCamera();
         if (cam == null) return;
@@ -1015,7 +1007,7 @@ public class ClimbingMinigame : MonoBehaviour, IMinigameSession
 
         // Runs after MouseLook.Update, so the scripted view still wins in Captury
         // mode where the vertical look is locked.
-        UpdateClimbAim(player);
+        UpdateClimbAim();
     }
 
     /// <summary>Route-space rotation of a ledge: its own rotation minus the ledge rotation offset.</summary>
