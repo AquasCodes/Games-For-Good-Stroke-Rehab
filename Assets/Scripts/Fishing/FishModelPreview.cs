@@ -175,20 +175,23 @@ public class FishModelPreview : MonoBehaviour
             cameraObject.AddComponent(urpCameraData);
         }
 
-        CreateLight("PreviewKeyLight", stageRoot.transform, new Vector3(35f, -35f, 0f), 1.2f, mask);
-        CreateLight("PreviewFillLight", stageRoot.transform, new Vector3(20f, 145f, 0f), 0.45f, mask);
+        CreateLight("PreviewKeyLight", stageRoot.transform, new Vector3(1.6f, 1.8f, -1.6f), 10f, 10f, mask);
+        CreateLight("PreviewFillLight", stageRoot.transform, new Vector3(-1.8f, 0.8f, 1.4f), 3.5f, 10f, mask);
         stageRoot.SetActive(false);
     }
 
-    private static void CreateLight(string name, Transform parent, Vector3 euler, float intensity, int cullingMask)
+    private static void CreateLight(string name, Transform parent, Vector3 localPosition, float intensity,
+        float range, int cullingMask)
     {
         GameObject lightObject = new GameObject(name);
+        lightObject.layer = parent.gameObject.layer;
         lightObject.transform.SetParent(parent, false);
-        lightObject.transform.localRotation = Quaternion.Euler(euler);
+        lightObject.transform.localPosition = localPosition;
 
         Light light = lightObject.AddComponent<Light>();
-        light.type = LightType.Directional;
+        light.type = LightType.Point;
         light.intensity = intensity;
+        light.range = range;
         light.cullingMask = cullingMask;
         light.shadows = LightShadows.None;
     }
