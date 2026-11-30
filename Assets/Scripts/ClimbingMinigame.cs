@@ -234,9 +234,6 @@ public class ClimbingMinigame : MonoBehaviour, IMinigameSession
     private Vector3 returnPosition;                 // where the player stood when the route started
     private bool returnPositionValid;               // returnPosition has been captured for this route
 
-    // Recorded climb results; static so the pause-menu scoreboard survives scene reloads within a play session
-    private static readonly List<MinigameResult> recordedResults = new List<MinigameResult>();
-
     public bool IsPlaying => state == State.Playing;
 
     /// <summary>True during any active session phase (preview, playing, or the summit result).</summary>
@@ -687,7 +684,7 @@ public class ClimbingMinigame : MonoBehaviour, IMinigameSession
             durationSeconds = duration
         };
         CurrentResult = routeResult;
-        recordedResults.Add(routeResult);
+        MinigameResultsStore.Add(routeResult);
 
         SetState(State.Result);
         statusUI.ShowFading($"You made it to the top!\nTime: {duration:0.0}s  ({misses} misses)", 0.8f);
@@ -1246,28 +1243,6 @@ public class ClimbingMinigame : MonoBehaviour, IMinigameSession
         {
             sb.Append('[').Append(i + 1).Append(']');
         }
-        return sb.ToString();
-    }
-
-    public static string GetRecordedResultsText(int maxEntries = 10)
-    {
-        var sb = new System.Text.StringBuilder();
-        sb.AppendLine("<b>CLIMB RECORDS</b>");
-
-        if (recordedResults.Count == 0)
-        {
-            sb.AppendLine("No completed climbs yet!");
-        }
-        else
-        {
-            int start = Mathf.Max(0, recordedResults.Count - Mathf.Max(1, maxEntries));
-            for (int i = recordedResults.Count - 1; i >= start; i--)
-            {
-                MinigameResult r = recordedResults[i];
-                sb.AppendLine($"#{recordedResults.Count - i} — {r.durationSeconds:0.0}s  ({r.misses} miss{(r.misses == 1 ? "" : "es")})");
-            }
-        }
-
         return sb.ToString();
     }
 

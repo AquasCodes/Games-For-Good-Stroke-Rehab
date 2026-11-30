@@ -2,6 +2,7 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using UnityEngine.Video;
 
 /// <summary>
 /// Pause menu: Esc toggles it, gameplay freezes softly (no hard timescale stop by default),
@@ -42,6 +43,13 @@ public class PauseMenu : MonoBehaviour
     [Header("Behavior")]
     [Tooltip("If true, Time.timeScale is set to 0 while open (full pause). Leave false for a softer, more immersive feel.")]
     [SerializeField] private bool hardPause = false;
+
+    [Tooltip("Scene loaded by the Save & Quit button (return to the title screen).")]
+    [SerializeField] private string titleSceneName = "TitleScene";
+
+    [Header("Menu Navigation")]
+    [Tooltip("Video played over the active/hovered menu button. Falls back to Resources/HoverButtonSketchAnimation.")]
+    [SerializeField] private VideoClip menuHoverClip;
 
     public bool IsPaused { get; private set; }
 
@@ -93,9 +101,33 @@ public class PauseMenu : MonoBehaviour
         if (optionsButton != null) optionsButton.onClick.AddListener(OnClickOptions);
         if (saveQuitButton != null) saveQuitButton.onClick.AddListener(OnClickSaveAndQuit);
 
+        SetupMenuNavigation();
+
         CapturePanelPositions();
         if (pauseRoot != null) pauseRoot.SetActive(false);
         IsPaused = false;
+    }
+
+    /// <summary>Adds WASD/E + mouse navigation (with the hover video) to the pause UI.</summary>
+    private void SetupMenuNavigation()
+    {
+        if (pauseRoot == null || pausePanel == null) return;
+
+        UIMenuNavigator navigator = pauseRoot.GetComponent<UIMenuNavigator>();
+        if (navigator == null) navigator = pauseRoot.AddComponent<UIMenuNavigator>();
+
+        VideoClip clip = menuHoverClip != null
+            ? menuHoverClip
+            : Resources.Load<VideoClip>("HoverButtonSketchAnimation");
+
+        if (clip == null)
+        {
+            Debug.LogWarning("[PauseMenu] No menu hover video: assign Menu Hover Clip, or ensure " +
+                             "Resources/HoverButtonSketchAnimation imports as a VideoClip.");
+        }
+
+        navigator.Initialize(pausePanel.transform, optionsPanel, travelPanel, inventoryPanel,
+            scoreboardPanel, pauseRoot.transform, clip);
     }
 
     private void OnEnable()
@@ -175,10 +207,6 @@ public class PauseMenu : MonoBehaviour
         {
             panelRt.anchoredPosition = paused ? panelShownPos : panelHiddenPos;
         }
-        else if (dimGroup != null)
-        {
-            StartCoroutine(FadeDim(paused));
-        }
     }
 
     private IEnumerator SlidePanel(bool shown)
@@ -186,35 +214,17 @@ public class PauseMenu : MonoBehaviour
         Vector2 from = shown ? panelHiddenPos : panelShownPos;
         Vector2 to = shown ? panelShownPos : panelHiddenPos;
 
-        float t = 0f;
-        while (t < 1f)
-        {
-            t = Mathf.MoveTowards(t, 1f, Time.unscaledDeltaTime / Mathf.Max(0.01f, slideDuration));
-            float eased = slideCurve.Evaluate(t);
-            panelRt.anchoredPosition = Vector2.Lerp(from, to, eased);
-            if (dimGroup != null) dimGroup.alpha = Mathf.Lerp(shown ? 0f : 0.5f, shown ? 0.5f : 0f, eased);
-            yield return null;
-        }
-
-        panelRt.anchoredPosition = to;
-        if (dimGroup != null) dimGroup.alpha = shown ? 0.5f : 0f;
-
-        if (!shown && pauseRoot != null) pauseRoot.SetActive(false);
-        slideRoutine = null;
-    }
-
-    private IEnumerator FadeDim(bool shown)
-    {
-        float from = shown ? 0f : 0.5f;
-        float to = shown ? 0.5f : 0f;
-        float t = 0f;
-        while (t < 1f)
-        {
-            t = Mathf.MoveTowards(t, 1f, Time.unscaledDeltaTime / Mathf.Max(0.01f, slideDuration));
-            dimGroup.alpha = Mathf.Lerp(from, to, t);
-            yield return null;
-        }
-        if (!shown && pauseRoot != null) pauseRoot.SetActive(false);
+        yield return UIPanelTransition.SlideAnchoredPosition(panelRt, from, to, slideDuration, slideCurve,
+            eased =>
+            {
+                if (dimGroup != null) dimGroup.alpha = Mathf.Lerp(shown ? 0f : 0.5f, shown ? 0.5f : 0f, eased);
+            },
+            () =>
+            {
+                if (dimGroup != null) dimGroup.alpha = shown ? 0.5f : 0f;
+                if (!shown && pauseRoot != null) pauseRoot.SetActive(false);
+                slideRoutine = null;
+            });
     }
 
     private void CapturePanelPositions()
@@ -297,21 +307,15 @@ public class PauseMenu : MonoBehaviour
     {
         if (scoreboardText != null)
         {
-            scoreboardText.text = ClimbingMinigame.GetRecordedResultsText();
+            scoreboardText.text = MinigameResultsStore.GetResultsText();
         }
     }
 
     public void OnClickSaveAndQuit()
     {
-        // TODO: save player progress here, then load the start screen:
-        // SceneManager.LoadScene("StartScreen");
-
-#if UNITY_EDITOR
+        // Close the menu, then return to the title screen through the shared loader.
         SetPaused(false);
-        Debug.Log("[PauseMenu] Save & Quit pressed - would load start screen; (editor) nothing closed.");
-#else
-        Application.Quit();
-#endif
+        FastTravelManager.TravelToScene(titleSceneName);
     }
 
     #region Default UI creation (used only when nothing is assigned in the inspector)
@@ -386,7 +390,7 @@ public class PauseMenu : MonoBehaviour
         scoreboardText.alignment = TextAnchor.UpperLeft;
         scoreboardText.color = Color.white;
         scoreboardText.raycastTarget = false;
-        scoreboardText.text = ClimbingMinigame.GetRecordedResultsText();
+        scoreboardText.text = MinigameResultsStore.GetResultsText();
 
         RectTransform textRt = scoreboardText.rectTransform;
         textRt.anchorMin = Vector2.zero;
@@ -470,7 +474,7 @@ public class PauseMenu : MonoBehaviour
             rt.anchoredPosition = Vector2.zero;
 
             optionsPanel = optionsGo.AddComponent<OptionsPanel>();
-            ConfigureOptionsLayout(optionsPanel);
+            optionsPanel.BuildDefaults();
             optionsGo.SetActive(false);
         }
 
@@ -495,13 +499,6 @@ public class PauseMenu : MonoBehaviour
 
         pauseRoot = canvasGo;
         canvasGo.SetActive(false);
-    }
-
-    private void ConfigureOptionsLayout(OptionsPanel options)
-    {
-        // Positions match the narrow sidebar; BuildDefaults creates controls
-        // centered inside it. Spacing keeps them spread down the column.
-        options.BuildDefaults();
     }
 
     /// <summary>Stretch-x area under the title with a VerticalLayoutGroup that
