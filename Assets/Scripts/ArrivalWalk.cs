@@ -317,6 +317,7 @@ public class ArrivalWalk : MonoBehaviour
             {
                 if (waypoints[i] == null) continue;
                 yield return WalkTo(waypoints[i]);
+                yield return PlayWaypointDialogue(i);
             }
         }
 
@@ -360,6 +361,21 @@ public class ArrivalWalk : MonoBehaviour
             }
 
             yield return null;
+        }
+    }
+
+    /// <summary>
+    /// Holds the walk at a route node while any DialogueTrigger set to After Arrival
+    /// Waypoint for this index plays its sequence, then resumes.
+    /// </summary>
+    private IEnumerator PlayWaypointDialogue(int waypointIndex)
+    {
+        DialogueTrigger[] triggers = FindObjectsByType<DialogueTrigger>(FindObjectsSortMode.None);
+        for (int i = 0; i < triggers.Length; i++)
+        {
+            DialogueTrigger trigger = triggers[i];
+            if (trigger == null || !trigger.WantsWaypoint(waypointIndex)) continue;
+            yield return trigger.PlayForWaypoint();
         }
     }
 

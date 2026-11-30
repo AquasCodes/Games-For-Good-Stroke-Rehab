@@ -78,9 +78,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DialogueTrigger
   sequence: {fileID: 11400000, guid: 37d62880d9d77d44da0e7fa26be36c70, type: 2}
-  trigger: 0
+  trigger: 4
   startDelay: 0.5
-  delayOnPlay: 0
+  delayOnPlay: 0.5
+  arrivalWaypointIndex: 0
   playAfter: {fileID: 0}
   playAfterTimeout: 180
   playerTag: Player
