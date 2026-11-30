@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
@@ -19,6 +20,9 @@ public class MusicGardenMinigame : MonoBehaviour
     [SerializeField] private MusicGardenPaletteIcon[] paletteIcons;
     [SerializeField] private Transform focusTarget;
 
+    [Tooltip("Done button, highlighted as the last focus target. Auto-found in the panel if left empty.")]
+    [SerializeField] private Button doneButton;
+
     [Header("Spawning")]
     [Tooltip("Inactive flower template that is cloned into a free spawn slot.")]
     [SerializeField] private GameObject bloomTemplate;
@@ -30,8 +34,14 @@ public class MusicGardenMinigame : MonoBehaviour
     [Tooltip("Parts shown in the palette and toggled on/off.")]
     [SerializeField] private MusicGardenPart[] parts;
 
-    [Tooltip("Seconds per loop. Placeholder until real song audio is added.")]
-    [SerializeField, Min(0.25f)] private float loopLength = 8f;
+    [Tooltip("Tempo of the song in beats per minute. The loop length is derived from this.")]
+    [SerializeField, Min(1f)] private float beatsPerMinute = 120f;
+
+    [Tooltip("Beats per measure (time-signature numerator, e.g. 4 for 4/4).")]
+    [SerializeField, Min(1)] private int beatsPerMeasure = 4;
+
+    [Tooltip("Measures per loop. Stems should be this many measures long.")]
+    [SerializeField, Min(1)] private int measuresPerLoop = 4;
 
     [Header("Options")]
     [Tooltip("Turn the player to face the flower bed when the garden opens.")]
@@ -55,6 +65,33 @@ public class MusicGardenMinigame : MonoBehaviour
     private bool[] toggledParts;
     private int[] slotParts;
     private GameObject[] slotInstances;
+    private AudioSource[] partSources;
+
+    // Single-line carousel: the tile at SelectedIndex sits in the middle and is the
+    // one that can be toggled. Moving the line slides every tile along by one slot.
+    [Header("Carousel")]
+    [Tooltip("Horizontal distance in UI pixels between neighbouring tiles.")]
+    [SerializeField] private float carouselSpacing = 130f;
+
+    [Tooltip("How quickly the line slides to its new position.")]
+    [SerializeField, Min(0.01f)] private float carouselSnapSpeed = 14f;
+
+    [Tooltip("How many tiles are shown on each side of the centre tile.")]
+    [SerializeField, Min(1)] private int carouselVisibleRadius = 2;
+
+    private int selectedIndex;
+    private RectTransform carouselRoot;
+    private float[] carouselX;
+    private bool carouselReady;
+
+    // The Done stop is the last cell of the line, moved out of the header at runtime.
+    private RectTransform doneRect;
+    private CanvasGroup doneCanvasGroup;
+    private Outline doneOutline;
+    private int gardenOpenedFrame = -1;
+
+    // Palette sounds plus the trailing Done stop.
+    private int SelectionCount => PartCount + (doneRect != null ? 1 : 0);
 
     // Session-only arrangement so the garden survives leaving/re-entering the hub.
     private static int[] savedSlots;
@@ -72,10 +109,36 @@ public class MusicGardenMinigame : MonoBehaviour
 
     public int PartCount => parts != null ? parts.Length : 0;
 
+    /// <summary>
+    /// Loop length in seconds derived from the song tempo: one loop spans
+    /// Measures Per Loop measures of Beats Per Measure at Beats Per Minute.
+    /// </summary>
+    public float LoopLength
+    {
+        get
+        {
+            float bpm = Mathf.Max(1f, beatsPerMinute);
+            int beats = Mathf.Max(1, beatsPerMeasure);
+            int measures = Mathf.Max(1, measuresPerLoop);
+            float length = measures * beats * 60f / bpm;
+            return Mathf.Max(0.25f, length);
+        }
+    }
+
+    /// <summary>Index of the sound currently sitting in the centre of the carousel.</summary>
+    public int SelectedIndex => selectedIndex;
+
     private void Awake()
     {
+        // Guard against scenes saved before the tempo fields existed (values of 0).
+        if (beatsPerMinute <= 0f) beatsPerMinute = 120f;
+        if (beatsPerMeasure <= 0) beatsPerMeasure = 4;
+        if (measuresPerLoop <= 0) measuresPerLoop = 4;
+
         if (parts == null || parts.Length == 0) parts = CreateDefaultParts();
         if (hubMusic == null) hubMusic = FindAnyObjectByType<SceneMusic>(FindObjectsInactive.Include);
+        ResolveDoneButton();
+        EnsureCarousel();
         if (panelRoot != null) panelRoot.SetActive(false);
     }
 
@@ -115,6 +178,13 @@ public class MusicGardenMinigame : MonoBehaviour
         hubMusic = music;
     }
 
+    /// <summary>Editor-time wiring used by the MusicGarden scene builder.</summary>
+    public void ConfigureDoneButton(Button done)
+    {
+        doneButton = done;
+        ResolveDoneButton();
+    }
+
     /// <summary>Opens the garden and starts the loop clock.</summary>
     public void StartGarden()
     {
@@ -128,14 +198,22 @@ public class MusicGardenMinigame : MonoBehaviour
         loopTimer = 0f;
         loopCount = 1;
 
+        // Ignore the confirm key on the same frame the garden was opened with it.
+        gardenOpenedFrame = Time.frameCount;
+
+        selectedIndex = 0;
+        EnsureCarousel();
         RefreshPalette();
+        SyncAudio();
         UpdateLoopUI();
+        SnapCarousel();
 
         if (instructionText != null)
         {
-            instructionText.text = HasAnyBloom()
+            string hint = HasAnyBloom()
                 ? "Your garden kept its blooms. Add or remove up to 7 sounds."
                 : "Turn on up to 7 sounds to build the garden.";
+            instructionText.text = hint + "  Slide the line, then select the centred sound.";
         }
 
         if (panelRoot != null) panelRoot.SetActive(true);
@@ -157,6 +235,7 @@ public class MusicGardenMinigame : MonoBehaviour
 
         SaveArrangement();
         RefreshPalette();
+        StopAllAudio();
 
         if (panelRoot != null) panelRoot.SetActive(false);
 
@@ -173,7 +252,10 @@ public class MusicGardenMinigame : MonoBehaviour
         // Keep the session in charge if pause/unpause re-enables player look/movement.
         KeepSessionControl();
 
-        float length = Mathf.Max(0.25f, loopLength);
+        HandleNavigationInput();
+        UpdateCarousel(Time.deltaTime);
+
+        float length = LoopLength;
         loopTimer += Time.deltaTime;
 
         int safety = 0;
@@ -199,8 +281,302 @@ public class MusicGardenMinigame : MonoBehaviour
         if (toggledParts[partIndex]) ToggleOff(partIndex);
         else ToggleOn(partIndex);
 
+        selectedIndex = partIndex;
+
         SaveArrangement();
         RefreshPalette();
+        SnapCarousel();
+    }
+
+    /// <summary>Mouse click on a tile: centre it, or toggle it when it is already centred.</summary>
+    public void OnPaletteClicked(int partIndex)
+    {
+        if (!IsPlaying) return;
+        if (partIndex < 0 || partIndex >= PartCount) return;
+
+        if (partIndex == selectedIndex)
+        {
+            TogglePart(partIndex);
+            return;
+        }
+
+        selectedIndex = partIndex;
+        SnapCarousel();
+    }
+
+    /// <summary>
+    /// Advances the centre to the next tile (the line slides left). This is the
+    /// "D" / right action. Safe to call from a single discrete gesture edge, so it
+    /// works with the Captury motion system.
+    /// </summary>
+    public void SelectNext()
+    {
+        if (!IsPlaying || SelectionCount <= 0) return;
+        selectedIndex = WrapIndex(selectedIndex + 1);
+    }
+
+    /// <summary>Moves the centre to the previous tile (the line slides right).</summary>
+    public void SelectPrevious()
+    {
+        if (!IsPlaying || SelectionCount <= 0) return;
+        selectedIndex = WrapIndex(selectedIndex - 1);
+    }
+
+    /// <summary>
+    /// Toggles the centred sound, or closes the garden when the Done stop is centred.
+    /// Hook a single Captury gesture edge here to select.
+    /// </summary>
+    public void ActivateFocused()
+    {
+        if (!IsPlaying || SelectionCount <= 0) return;
+
+        if (selectedIndex >= PartCount)
+        {
+            StopGarden();
+            return;
+        }
+
+        TogglePart(selectedIndex);
+    }
+
+    private int WrapIndex(int index)
+    {
+        int count = SelectionCount;
+        if (count <= 0) return 0;
+        return ((index % count) + count) % count;
+    }
+
+    /// <summary>
+    /// Converts the 3-row grid authored by the scene builder into a single sliding
+    /// line: the palette tiles are moved under one centred strip and laid out
+    /// manually, and the old rows are hidden.
+    /// </summary>
+    private void EnsureCarousel()
+    {
+        if (carouselReady) return;
+        if (paletteIcons == null || paletteIcons.Length == 0) return;
+        if (panelRoot == null) return;
+
+        // Guard against defaults lost on scenes saved before these fields existed.
+        if (carouselSpacing < 1f) carouselSpacing = 130f;
+        if (carouselSnapSpeed < 0.01f) carouselSnapSpeed = 14f;
+        if (carouselVisibleRadius < 1) carouselVisibleRadius = 2;
+
+        Transform existing = panelRoot.transform.Find("Carousel");
+        if (existing != null) carouselRoot = existing as RectTransform;
+
+        if (carouselRoot == null)
+        {
+            GameObject carouselGo = new GameObject("Carousel", typeof(RectTransform));
+            carouselGo.transform.SetParent(panelRoot.transform, false);
+            carouselRoot = carouselGo.GetComponent<RectTransform>();
+
+            // Occupy the same band the old rows used (below the header).
+            carouselRoot.anchorMin = Vector2.zero;
+            carouselRoot.anchorMax = Vector2.one;
+            carouselRoot.offsetMin = new Vector2(24f, 20f);
+            carouselRoot.offsetMax = new Vector2(-24f, -116f);
+            carouselRoot.pivot = new Vector2(0.5f, 0.5f);
+        }
+
+        for (int i = 0; i < paletteIcons.Length; i++)
+        {
+            MusicGardenPaletteIcon icon = paletteIcons[i];
+            if (icon == null) continue;
+
+            RectTransform rt = icon.transform as RectTransform;
+            if (rt == null) continue;
+
+            rt.SetParent(carouselRoot, false);
+            rt.anchorMin = new Vector2(0.5f, 0.5f);
+            rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(90f, 90f);
+            rt.anchoredPosition = Vector2.zero;
+        }
+
+        SetupDoneTile();
+
+        carouselX = new float[SelectionCount];
+
+        // Hide the leftover grid layout now that its tiles have been re-homed.
+        Transform rows = panelRoot.transform.Find("Rows");
+        if (rows != null) rows.gameObject.SetActive(false);
+
+        carouselReady = true;
+        SnapCarousel();
+    }
+
+    /// <summary>Moves the header Done button into the line as the final stop.</summary>
+    private void SetupDoneTile()
+    {
+        doneRect = null;
+        doneCanvasGroup = null;
+        doneOutline = null;
+
+        if (doneButton == null) return;
+
+        doneRect = doneButton.transform as RectTransform;
+        if (doneRect == null) return;
+
+        doneRect.SetParent(carouselRoot, false);
+        doneRect.anchorMin = new Vector2(0.5f, 0.5f);
+        doneRect.anchorMax = new Vector2(0.5f, 0.5f);
+        doneRect.pivot = new Vector2(0.5f, 0.5f);
+        doneRect.sizeDelta = new Vector2(120f, 64f);
+        doneRect.anchoredPosition = Vector2.zero;
+
+        Image doneImage = doneButton.targetGraphic as Image;
+        if (doneImage == null) doneImage = doneButton.GetComponent<Image>();
+        if (doneImage == null) return;
+
+        doneCanvasGroup = doneImage.GetComponent<CanvasGroup>();
+        if (doneCanvasGroup == null) doneCanvasGroup = doneImage.gameObject.AddComponent<CanvasGroup>();
+
+        doneOutline = doneImage.GetComponent<Outline>();
+        if (doneOutline == null) doneOutline = doneImage.gameObject.AddComponent<Outline>();
+        doneOutline.effectColor = Color.white;
+        doneOutline.effectDistance = new Vector2(3f, -3f);
+        doneOutline.useGraphicAlpha = false;
+        doneOutline.enabled = false;
+    }
+
+    /// <summary>Places every tile instantly at its slot (no slide). Used on open and on direct jumps.</summary>
+    private void SnapCarousel()
+    {
+        if (!carouselReady || carouselX == null) return;
+
+        int total = carouselX.Length;
+        for (int i = 0; i < total; i++)
+        {
+            float offset = WrapOffset(i - selectedIndex, total);
+            carouselX[i] = offset * carouselSpacing;
+        }
+
+        ApplyCarouselPositions();
+    }
+
+    /// <summary>Smoothly slides the line toward the selected tile each frame.</summary>
+    private void UpdateCarousel(float deltaTime)
+    {
+        if (!carouselReady || carouselX == null) return;
+
+        int total = carouselX.Length;
+        float t = 1f - Mathf.Exp(-carouselSnapSpeed * Mathf.Max(0f, deltaTime));
+        float wrapJump = carouselSpacing * total * 0.5f;
+
+        for (int i = 0; i < total; i++)
+        {
+            float target = WrapOffset(i - selectedIndex, total) * carouselSpacing;
+
+            // A tile that wrapped to the opposite end would otherwise slide across
+            // the screen; teleport it instead (it is faded out at that distance).
+            if (Mathf.Abs(target - carouselX[i]) > wrapJump) carouselX[i] = target;
+            else carouselX[i] = Mathf.Lerp(carouselX[i], target, t);
+        }
+
+        ApplyCarouselPositions();
+    }
+
+    private void ApplyCarouselPositions()
+    {
+        if (carouselX == null) return;
+        int total = carouselX.Length;
+
+        for (int i = 0; i < total; i++)
+        {
+            float x = carouselX[i];
+
+            // Distance from the centre in slot units drives size and fade. Tiles
+            // fade out completely one slot past the visible radius.
+            float distance = Mathf.Abs(x) / Mathf.Max(1f, carouselSpacing);
+            float fadeRange = carouselVisibleRadius + 1f;
+            float norm = Mathf.Clamp01(distance / fadeRange);
+            bool centered = i == selectedIndex;
+
+            float scale = centered ? 1.2f : Mathf.Lerp(1f, 0.55f, norm);
+            float alpha = centered ? 1f : 1f - norm;
+
+            if (i < paletteIcons.Length)
+            {
+                MusicGardenPaletteIcon icon = paletteIcons[i];
+                if (icon == null) continue;
+
+                RectTransform rt = icon.transform as RectTransform;
+                if (rt != null) rt.anchoredPosition = new Vector2(x, 0f);
+
+                icon.SetPresentation(scale, alpha, centered);
+            }
+            else
+            {
+                ApplyDonePresentation(x, scale, alpha, centered);
+            }
+        }
+    }
+
+    /// <summary>Slides, scales and highlights the trailing Done tile like the other cells.</summary>
+    private void ApplyDonePresentation(float x, float scale, float alpha, bool centered)
+    {
+        if (doneRect == null) return;
+
+        doneRect.anchoredPosition = new Vector2(x, 0f);
+        doneRect.localScale = Vector3.one * scale;
+
+        if (doneCanvasGroup != null)
+        {
+            doneCanvasGroup.alpha = alpha;
+            doneCanvasGroup.blocksRaycasts = alpha > 0.5f;
+        }
+
+        if (doneOutline != null) doneOutline.enabled = centered;
+    }
+
+    /// <summary>Wraps a raw slot offset into the nearest ring distance (-n/2 .. n/2].</summary>
+    private static float WrapOffset(int rawOffset, int count)
+    {
+        if (count <= 0) return 0f;
+
+        float offset = rawOffset;
+        float half = count * 0.5f;
+        while (offset > half) offset -= count;
+        while (offset < -half) offset += count;
+        return offset;
+    }
+
+    /// <summary>Finds the Done button in the panel if it was not wired in the inspector.</summary>
+    private void ResolveDoneButton()
+    {
+        if (doneButton != null || panelRoot == null) return;
+
+        Transform done = panelRoot.transform.Find("DoneButton");
+        if (done != null) doneButton = done.GetComponent<Button>();
+    }
+
+    /// <summary>
+    /// Keyboard fallback for the carousel so the panel is testable without motion
+    /// capture. D / Right selects the next tile, A / Left the previous, and E
+    /// toggles the centred tile (or Done). Captury gestures call the same public
+    /// methods (SelectNext / SelectPrevious / ActivateFocused).
+    /// </summary>
+    private void HandleNavigationInput()
+    {
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard == null) return;
+
+        bool next = keyboard.dKey.wasPressedThisFrame
+                    || keyboard.rightArrowKey.wasPressedThisFrame
+                    || keyboard.downArrowKey.wasPressedThisFrame;
+        bool previous = keyboard.aKey.wasPressedThisFrame
+                        || keyboard.leftArrowKey.wasPressedThisFrame
+                        || keyboard.upArrowKey.wasPressedThisFrame;
+
+        // Ignore the confirm key on the same frame the garden was opened with it.
+        bool confirm = keyboard.eKey.wasPressedThisFrame && Time.frameCount != gardenOpenedFrame;
+
+        // Esc is intentionally left to the pause menu.
+        if (next) SelectNext();
+        else if (previous) SelectPrevious();
+        else if (confirm) ActivateFocused();
     }
 
     private void ToggleOn(int partIndex)
@@ -238,12 +614,14 @@ public class MusicGardenMinigame : MonoBehaviour
         slotInstances[slot] = instance;
         toggledParts[partIndex] = true;
 
+        // Not started here on purpose: the layer begins at the next loop boundary.
+
         MusicGardenPod pod = instance.GetComponent<MusicGardenPod>();
         if (pod != null) pod.Pulse();
 
         if (instructionText != null)
         {
-            instructionText.text = "Added '" + parts[partIndex].Label + "'. Press again to remove it.";
+            instructionText.text = "Added '" + parts[partIndex].Label + "'. It starts next loop; press again to remove it.";
         }
     }
 
@@ -260,12 +638,104 @@ public class MusicGardenMinigame : MonoBehaviour
         }
 
         toggledParts[partIndex] = false;
+        StopPart(partIndex);
 
         if (instructionText != null)
         {
             instructionText.text = "Removed '" + parts[partIndex].Label + "'.";
         }
     }
+
+    #region Part audio
+
+    /// <summary>
+    /// Starts a part's stem as a 2D layer from the top of the loop. Called only at a
+    /// loop boundary (or when the garden opens). No-op without a clip.
+    /// </summary>
+    private void PlayPart(int partIndex)
+    {
+        if (parts == null || partIndex < 0 || partIndex >= parts.Length) return;
+
+        AudioClip clip = parts[partIndex].clip;
+        if (clip == null) return;
+
+        AudioSource source = PartSource(partIndex);
+        if (source == null) return;
+
+        source.volume = Mathf.Clamp01(parts[partIndex].volume);
+
+        // Always start from the top of the loop; the loop clock (not the clip) drives
+        // when each stem plays, so layers reset together every measures-per-loop.
+        source.Stop();
+        source.clip = clip;
+        source.time = 0f;
+        source.Play();
+    }
+
+    /// <summary>Stops a part's layer (no-op if it was never playing).</summary>
+    private void StopPart(int partIndex)
+    {
+        if (partSources == null || partIndex < 0 || partIndex >= partSources.Length) return;
+
+        AudioSource source = partSources[partIndex];
+        if (source != null && source.isPlaying) source.Stop();
+    }
+
+    /// <summary>
+    /// Restarts every active stem from the top of the loop and silences the rest.
+    /// Called when the garden opens and again on every loop boundary, so the loop
+    /// clock (not each clip) decides when the layers play.
+    /// </summary>
+    private void SyncAudio()
+    {
+        if (parts == null) return;
+
+        for (int i = 0; i < parts.Length; i++)
+        {
+            bool on = toggledParts != null && i < toggledParts.Length && toggledParts[i];
+            if (on) PlayPart(i);
+            else StopPart(i);
+        }
+    }
+
+    /// <summary>Stops every part's layer (called when the garden closes).</summary>
+    private void StopAllAudio()
+    {
+        if (partSources == null) return;
+
+        for (int i = 0; i < partSources.Length; i++)
+        {
+            AudioSource source = partSources[i];
+            if (source != null && source.isPlaying) source.Stop();
+        }
+    }
+
+    /// <summary>Lazily creates a dedicated looping 2D AudioSource for one part.</summary>
+    private AudioSource PartSource(int partIndex)
+    {
+        if (parts == null) return null;
+
+        if (partSources == null || partSources.Length != parts.Length)
+        {
+            partSources = new AudioSource[parts.Length];
+        }
+
+        AudioSource source = partSources[partIndex];
+        if (source != null) return source;
+
+        GameObject audioGo = new GameObject("PartAudio_" + (partIndex + 1));
+        audioGo.transform.SetParent(transform, false);
+
+        source = audioGo.AddComponent<AudioSource>();
+        source.playOnAwake = false;
+        // Stems are scheduled by the 4-measure loop, not by the clip looping itself.
+        source.loop = false;
+        source.spatialBlend = 0f; // 2D: audible regardless of listener/camera placement
+        partSources[partIndex] = source;
+        return source;
+    }
+
+    #endregion
 
     private GameObject SpawnBloom(int partIndex, int slotIndex)
     {
@@ -350,6 +820,10 @@ public class MusicGardenMinigame : MonoBehaviour
 
     private void OnLoopBoundary()
     {
+        // Restart every active stem together at the top of the new loop (and pick up
+        // any parts that were toggled on during the previous loop).
+        SyncAudio();
+
         if (slotInstances == null) return;
 
         for (int i = 0; i < slotInstances.Length; i++)
@@ -379,7 +853,7 @@ public class MusicGardenMinigame : MonoBehaviour
     {
         if (loopFill != null)
         {
-            loopFill.fillAmount = Mathf.Clamp01(loopTimer / Mathf.Max(0.25f, loopLength));
+            loopFill.fillAmount = Mathf.Clamp01(loopTimer / LoopLength);
         }
 
         if (loopLabel != null) loopLabel.text = "LOOP " + loopCount;

@@ -66,6 +66,9 @@ public static class MusicGardenSceneBuilder
         GameObject uiRoot = BuildUI(root.transform, manager, out GameObject panel, out Text instruction,
             out Text loopLabel, out Image loopFill, out MusicGardenPaletteIcon[] icons, out GameObject prompt);
 
+        Transform doneTransform = panel.transform.Find("DoneButton");
+        if (doneTransform != null) manager.ConfigureDoneButton(doneTransform.GetComponent<Button>());
+
         GameObject triggerGo = new GameObject("MusicGardenTrigger");
         triggerGo.transform.SetParent(root.transform, false);
         triggerGo.transform.position = center;

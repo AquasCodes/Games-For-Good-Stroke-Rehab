@@ -258,6 +258,7 @@ MonoBehaviour:
   - {fileID: 955859660}
   - {fileID: 1492765790}
   focusTarget: {fileID: 1111225164}
+  doneButton: {fileID: 0}
   bloomTemplate: {fileID: 1733295776}
   spawnSlots:
   - {fileID: 829355338}
@@ -334,6 +335,9 @@ MonoBehaviour:
   hubMusic: {fileID: 43782892}
   hubMusicFadeOut: 0.6
   hubMusicFadeIn: 0.8
+  carouselSpacing: 130
+  carouselSnapSpeed: 14
+  carouselVisibleRadius: 2
 --- !u!4 &107135219
 Transform:
   m_ObjectHideFlags: 0
@@ -1599,7 +1603,7 @@ Transform:
   m_GameObject: {fileID: 390306267}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: -0.00000004371139}
-  m_LocalPosition: {x: -499.93, y: 31.50164, z: -9.18}
+  m_LocalPosition: {x: -500.5, y: 31.50164, z: -11.69}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

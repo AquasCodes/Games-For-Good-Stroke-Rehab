@@ -13,6 +13,11 @@ public class MusicGardenTrigger : MonoBehaviour
 
     private bool playerInside;
 
+    // Set when the garden closes so the same E press that closed it cannot
+    // immediately reopen it; cleared once the key is released on a later frame.
+    private bool ignoreStartUntilRelease;
+    private int ignoreStartFrame = -1;
+
     public bool PlayerInside => playerInside;
 
     /// <summary>Editor-time wiring used by the MusicGarden scene builder.</summary>
@@ -46,8 +51,17 @@ public class MusicGardenTrigger : MonoBehaviour
 
     private void Update()
     {
+        // Clear the reopen lock on a later frame once E is released. The frame check
+        // also covers a press+release that happens within the closing frame.
+        if (ignoreStartUntilRelease && Time.frameCount != ignoreStartFrame
+            && Keyboard.current != null && !Keyboard.current.eKey.isPressed)
+        {
+            ignoreStartUntilRelease = false;
+        }
+
         if (!playerInside) return;
         if (minigame == null || minigame.IsPlaying) return;
+        if (ignoreStartUntilRelease) return;
 
         if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
         {
@@ -57,11 +71,17 @@ public class MusicGardenTrigger : MonoBehaviour
 
     private void OnMinigameStarted()
     {
+        ignoreStartUntilRelease = false;
         HidePrompt();
     }
 
     private void OnMinigameEnded()
     {
+        // Require the E key to be released before the trigger can reopen the garden,
+        // so the confirm press on Done does not bounce straight back in.
+        ignoreStartUntilRelease = true;
+        ignoreStartFrame = Time.frameCount;
+
         if (playerInside && (minigame == null || !minigame.IsPlaying)) ShowPrompt();
     }
 
