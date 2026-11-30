@@ -69,7 +69,6 @@ public class ArrivalWalk : MonoBehaviour
 
     private CharacterController controller;
     private PlayerController playerController;
-    private MouseLook mouseLook;
     private Transform cameraTransform;
     private Vector3 standingCameraLocalPosition;
     private bool standingCameraPoseCaptured;
@@ -146,7 +145,6 @@ public class ArrivalWalk : MonoBehaviour
 
         if (playerController == null) playerController = player.GetComponent<PlayerController>();
         if (controller == null) controller = player.GetComponent<CharacterController>();
-        if (mouseLook == null) PlayerCamera.TryGetMouseLook(out mouseLook);
         if (cameraTransform == null)
         {
             PlayerCamera.TryGetTransform(out cameraTransform);
@@ -261,7 +259,7 @@ public class ArrivalWalk : MonoBehaviour
         // Freeze physics and ignore input, but keep PlayerController running so
         // its gravity/grounding still applies while SpawnPoint positions the player.
         FreezeBody();
-        if (playerController != null) playerController.InputEnabled = false;
+        PlayerSessionControl.HoldControl(this, PlayerSessionControl.Control.Movement);
 
         // Wait one frame so SpawnPoint.Start has positioned the player.
         yield return null;
@@ -304,7 +302,7 @@ public class ArrivalWalk : MonoBehaviour
         }
         getUpRequested = false;
 
-        if (mouseLook != null) mouseLook.enabled = false;
+        PlayerSessionControl.HoldControl(this, PlayerSessionControl.Control.Look);
 
         if (startDelay > 0f) yield return new WaitForSecondsRealtime(startDelay);
 
@@ -372,18 +370,19 @@ public class ArrivalWalk : MonoBehaviour
         RestoreCameraInstant();
         RestoreBody();
 
-        if (playerController != null)
-        {
-            playerController.enabled = true;
-            playerController.InputEnabled = true;
-            playerController.ResetVerticalVelocity();
-        }
-        if (mouseLook != null) mouseLook.enabled = true;
+        if (playerController != null) playerController.enabled = true;
+
+        // Release movement/look (resets vertical velocity when movement comes back).
+        PlayerSessionControl.ReleaseAll(this);
     }
 
     /// <summary>Shows the assigned prompt panel, or builds a simple runtime one when none is assigned.</summary>
     private void ShowGetUpPrompt()
     {
+        // Captury gets up by gesture; hide the keyboard prompt until a gesture hint
+        // replaces it (the space-key fallback in the coroutine still works).
+        if (PlayerController.IsCapturyMode) return;
+
         GameObject prompt = getUpPrompt;
         if (prompt == null)
         {
@@ -405,7 +404,7 @@ public class ArrivalWalk : MonoBehaviour
     {
         if (autoGetUpPrompt != null) return;
 
-        autoGetUpPrompt = RuntimePromptUI.Build(
+        autoGetUpPrompt = UIFactory.CreatePrompt(
             "ArrivalGetUpPromptUI",
             getUpPromptMessage,
             30,

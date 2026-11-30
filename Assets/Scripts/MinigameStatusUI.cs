@@ -73,23 +73,12 @@ public class MinigameStatusUI
     {
         if (CanvasRoot == null)
         {
-            GameObject canvasGo = new GameObject(canvasName);
-            Canvas canvas = canvasGo.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvasGo.AddComponent<CanvasScaler>();
-            canvasGo.AddComponent<GraphicRaycaster>();
-            CanvasRoot = canvasGo;
+            CanvasRoot = UIFactory.CreateScreenCanvas(canvasName).gameObject;
         }
 
         if (TextLabel == null)
         {
-            GameObject textGo = new GameObject(textName);
-            textGo.transform.SetParent(CanvasRoot.transform, false);
-            TextLabel = textGo.AddComponent<Text>();
-            TextLabel.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            TextLabel.fontSize = 32;
-            TextLabel.alignment = TextAnchor.LowerCenter;
-            TextLabel.color = Color.white;
+            TextLabel = UIFactory.CreateText(textName, CanvasRoot.transform, 32, TextAnchor.LowerCenter);
 
             RectTransform rt = TextLabel.rectTransform;
             rt.anchorMin = new Vector2(0.5f, 0f);
@@ -97,9 +86,6 @@ public class MinigameStatusUI
             rt.pivot = new Vector2(0.5f, 0.5f);
             rt.sizeDelta = new Vector2(800f, 120f);
             rt.anchoredPosition = new Vector2(0f, 60f);
-
-            Outline outline = textGo.AddComponent<Outline>();
-            outline.effectColor = Color.black;
         }
 
         EnsureFader();

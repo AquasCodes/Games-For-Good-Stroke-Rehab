@@ -105,6 +105,10 @@ public class MusicGardenTrigger : MonoBehaviour
 
     private void ShowPrompt()
     {
+        // Captury interacts by gesture; hide the keyboard/mouse prompt until a
+        // gesture hint replaces it.
+        if (PlayerController.IsCapturyMode) return;
+
         if (promptPanel != null) promptPanel.SetActive(true);
     }
 

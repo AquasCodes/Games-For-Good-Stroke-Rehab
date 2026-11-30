@@ -249,9 +249,6 @@ public class MusicGardenMinigame : MonoBehaviour
     {
         if (!IsPlaying) return;
 
-        // Keep the session in charge if pause/unpause re-enables player look/movement.
-        KeepSessionControl();
-
         HandleNavigationInput();
         UpdateCarousel(Time.deltaTime);
 
@@ -883,44 +880,20 @@ public class MusicGardenMinigame : MonoBehaviour
 
     private void SetPlayerControl(bool enabled)
     {
-        PlayerController player = PlayerController.Instance;
-        if (player != null)
+        const PlayerSessionControl.Control gardenControl =
+            PlayerSessionControl.Control.Movement | PlayerSessionControl.Control.Look | PlayerSessionControl.Control.Cursor;
+
+        if (enabled)
         {
-            player.InputEnabled = enabled;
-            if (enabled) player.ResetVerticalVelocity();
+            PlayerSessionControl.SetPitchOffset(0f);
+            PlayerSessionControl.ReleaseControl(this, gardenControl);
+            PlayerSessionControl.ResetPitch();
         }
-
-        if (PlayerCamera.TryGetMouseLook(out MouseLook look))
+        else
         {
-            if (enabled)
-            {
-                look.SetPitchOffset(0f);
-                look.ResetPitch();
-                look.enabled = true;
-            }
-            else
-            {
-                look.ResetPitch();
-                look.enabled = false;
-            }
+            PlayerSessionControl.HoldControl(this, gardenControl);
+            PlayerSessionControl.ResetPitch();
         }
-
-        Cursor.lockState = enabled ? CursorLockMode.Locked : CursorLockMode.None;
-        Cursor.visible = !enabled;
-    }
-
-    private void KeepSessionControl()
-    {
-        PlayerController player = PlayerController.Instance;
-        if (player != null) player.InputEnabled = false;
-
-        if (PlayerCamera.TryGetMouseLook(out MouseLook look) && look.enabled)
-        {
-            look.enabled = false;
-        }
-
-        if (Cursor.lockState != CursorLockMode.None) Cursor.lockState = CursorLockMode.None;
-        if (!Cursor.visible) Cursor.visible = true;
     }
 
     private void FaceFocus()
@@ -935,10 +908,7 @@ public class MusicGardenMinigame : MonoBehaviour
             player.transform.rotation = Quaternion.LookRotation(direction.normalized, Vector3.up);
         }
 
-        if (PlayerCamera.TryGetMouseLook(out MouseLook look))
-        {
-            look.SetPitchOffset(focusPitchDown);
-        }
+        PlayerSessionControl.SetPitchOffset(focusPitchDown);
     }
 
     public Color GetPartColor(int partIndex)

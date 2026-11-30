@@ -201,8 +201,6 @@ public class ClimbingMinigame : MonoBehaviour
     private Coroutine previewRoutine;               // running RoutePreview coroutine, if any
     private Quaternion previewRestoreRotation;      // camera rotation to restore after the preview
     private Transform previewCamera;                // the first-person camera used by the preview
-    private readonly List<MouseLook> lockedLooks = new List<MouseLook>();        // MouseLooks disabled during cinematics/session
-    private readonly List<bool> lockedWasEnabled = new List<bool>();             // what to restore each to
     private Vector3 previewRollReference = Vector3.forward; // frozen roll reference for vertical aims
     private Coroutine summitRoutine;                // running SummitSequence coroutine, if any
     private bool summitActive;                      // blocks lane input during the summit ending
@@ -315,18 +313,8 @@ public class ClimbingMinigame : MonoBehaviour
     /// </summary>
     private void LockPreviewLook(Transform cam)
     {
-        lockedLooks.Clear();
-        lockedWasEnabled.Clear();
-
-        PlayerController player = PlayerController.Instance;
-        MouseLook[] all = player != null ? player.GetComponentsInChildren<MouseLook>(true) : new MouseLook[0];
-        for (int i = 0; i < all.Length; i++)
-        {
-            if (all[i] == null) continue;
-            lockedLooks.Add(all[i]);
-            lockedWasEnabled.Add(all[i].enabled);
-            all[i].enabled = false;
-        }
+        // The shared controller disables every MouseLook while this hold is active.
+        PlayerSessionControl.HoldControl(this, PlayerSessionControl.Control.Look);
 
         // Roll reference for vertical aims: frozen at lock time (before the camera
         // moves) so pan frames can't feed back onto the aim direction
@@ -335,35 +323,18 @@ public class ClimbingMinigame : MonoBehaviour
         previewRollReference = rollRef.sqrMagnitude > 0.0001f ? rollRef.normalized : Vector3.forward;
     }
 
-    /// <summary>Restores the MouseLook(s) to their pre-lock state (syncing pitch to whatever pose the scripted camera ended in).</summary>
+    /// <summary>Hands the camera back to the player (syncing to whatever pose the scripted camera ended in).</summary>
     private void UnlockPreviewLook()
     {
-        for (int i = 0; i < lockedLooks.Count; i++)
-        {
-            if (lockedLooks[i] == null) continue;
-            if (lockedWasEnabled[i])
-            {
-                lockedLooks[i].SyncLookFromTransform();
-                lockedLooks[i].enabled = true;
-            }
-        }
-        lockedLooks.Clear();
-        lockedWasEnabled.Clear();
+        PlayerSessionControl.ReleaseControl(this, PlayerSessionControl.Control.Look);
+        PlayerSessionControl.SyncLook();
     }
 
-    /// <summary>Hands the camera fully back to the player: unlocks everything and enables all MouseLooks (synced).</summary>
+    /// <summary>Hands the camera fully back to the player: enables all MouseLooks (synced).</summary>
     private void EnablePlayerLook()
     {
-        PlayerController player = PlayerController.Instance;
-        MouseLook[] all = player != null ? player.GetComponentsInChildren<MouseLook>(true) : new MouseLook[0];
-        for (int i = 0; i < all.Length; i++)
-        {
-            if (all[i] == null) continue;
-            all[i].SyncLookFromTransform();
-            all[i].enabled = true;
-        }
-        lockedLooks.Clear();
-        lockedWasEnabled.Clear();
+        PlayerSessionControl.ReleaseControl(this, PlayerSessionControl.Control.Look);
+        PlayerSessionControl.SyncLook();
     }
 
     /// <summary>
@@ -1260,11 +1231,11 @@ public class ClimbingMinigame : MonoBehaviour
         laneOrder = null;
     }
 
-    /// <summary>Enables/disables movement input while the session runs; used by StartMinigame and EndMinigame.</summary>
+    /// <summary>Holds/releases movement input while the session runs; used by StartMinigame and EndMinigame.</summary>
     private void SetPlayerMovement(bool enabled)
     {
-        PlayerController player = PlayerController.Instance;
-        if (player != null) player.InputEnabled = enabled;
+        if (enabled) PlayerSessionControl.ReleaseControl(this, PlayerSessionControl.Control.Movement);
+        else PlayerSessionControl.HoldControl(this, PlayerSessionControl.Control.Movement);
     }
 
     /// <summary>Tears down the session: clears ledges, resets state to Idle, re-enables movement, hides the UI.</summary>

@@ -154,14 +154,13 @@ public class PauseMenu : MonoBehaviour
 
         if (hardPause) Time.timeScale = paused ? 0f : 1f;
 
-        PlayerController player = PlayerController.Instance;
-        if (player != null) player.InputEnabled = !paused;
+        // Compose control ownership so pausing over a running minigame doesn't
+        // re-enable the player when the menu closes (the minigame still holds it).
+        const PlayerSessionControl.Control menuControl =
+            PlayerSessionControl.Control.Movement | PlayerSessionControl.Control.Look | PlayerSessionControl.Control.Cursor;
 
-        MouseLook mouseLook = FindAnyObjectByType<MouseLook>();
-        if (mouseLook != null) mouseLook.enabled = !paused;
-
-        Cursor.lockState = paused ? CursorLockMode.None : CursorLockMode.Locked;
-        Cursor.visible = paused;
+        if (paused) PlayerSessionControl.HoldControl(this, menuControl);
+        else PlayerSessionControl.ReleaseControl(this, menuControl);
 
         // Sidle the panel in/out. Time.deltaTime still works because hardPause is off
         // by default; when hardPause is on, the slide runs unscaled so it still animates.
@@ -382,7 +381,7 @@ public class PauseMenu : MonoBehaviour
         GameObject textGo = new GameObject("ScoreboardText", typeof(RectTransform));
         textGo.transform.SetParent(panelGo.transform, false);
         scoreboardText = textGo.AddComponent<Text>();
-        scoreboardText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        scoreboardText.font = UIFactory.DefaultFont;
         scoreboardText.fontSize = 22;
         scoreboardText.alignment = TextAnchor.UpperLeft;
         scoreboardText.color = Color.white;
@@ -412,20 +411,8 @@ public class PauseMenu : MonoBehaviour
         // An authored UI is present: never build a duplicate over it.
         if (pausePanel != null) return;
 
-        GameObject canvasGo = new GameObject("PauseMenuUI");
-        Canvas canvas = canvasGo.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 100;
-
-        // Scale UI proportionally with window size so the layout (and button
-        // centering) holds at any resolution.
-        CanvasScaler scaler = canvasGo.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-        scaler.matchWidthOrHeight = 0.5f;
-
-        canvasGo.AddComponent<GraphicRaycaster>();
+        Canvas canvas = UIFactory.CreateScreenCanvas("PauseMenuUI", 100);
+        GameObject canvasGo = canvas.gameObject;
 
         // Soft dim overlay behind the sidebar (immersive, not a hard block)
         GameObject dimGo = new GameObject("DimBackground");
@@ -546,7 +533,7 @@ public class PauseMenu : MonoBehaviour
         GameObject go = new GameObject(name);
         go.transform.SetParent(parent, false);
         Text t = go.AddComponent<Text>();
-        t.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        t.font = UIFactory.DefaultFont;
         t.fontSize = size;
         t.alignment = TextAnchor.MiddleCenter;
         t.color = Color.white;
@@ -615,7 +602,7 @@ public class PauseMenu : MonoBehaviour
         GameObject labelGo = new GameObject("Text");
         labelGo.transform.SetParent(go.transform, false);
         Text t = labelGo.AddComponent<Text>();
-        t.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        t.font = UIFactory.DefaultFont;
         t.fontSize = 26;
         t.fontStyle = FontStyle.Bold;
         t.alignment = TextAnchor.MiddleCenter;
@@ -633,50 +620,4 @@ public class PauseMenu : MonoBehaviour
     }
 
     #endregion
-}
-
-/// <summary>
-/// Builds the simple screen-space "Press [E]" style prompt used by the
-/// interaction triggers and the arrival walk. Kept alongside the other shared
-/// UI factory helpers so it is available in every scene assembly.
-/// </summary>
-internal static class RuntimePromptUI
-{
-    /// <summary>Creates an overlay canvas with one centered, outlined label. Starts active.</summary>
-    public static GameObject Build(
-        string rootName,
-        string message,
-        int fontSize,
-        Vector2 screenAnchor,
-        Vector2 size,
-        int sortingOrder = 0)
-    {
-        GameObject canvasGo = new GameObject(rootName);
-        Canvas canvas = canvasGo.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        if (sortingOrder != 0) canvas.sortingOrder = sortingOrder;
-        canvasGo.AddComponent<CanvasScaler>();
-        canvasGo.AddComponent<GraphicRaycaster>();
-
-        GameObject textGo = new GameObject("PromptText");
-        textGo.transform.SetParent(canvasGo.transform, false);
-        Text text = textGo.AddComponent<Text>();
-        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        text.fontSize = fontSize;
-        text.alignment = TextAnchor.MiddleCenter;
-        text.text = message;
-        text.color = Color.white;
-
-        Outline outline = textGo.AddComponent<Outline>();
-        outline.effectColor = Color.black;
-
-        RectTransform rt = text.rectTransform;
-        rt.anchorMin = screenAnchor;
-        rt.anchorMax = screenAnchor;
-        rt.pivot = new Vector2(0.5f, 0.5f);
-        rt.sizeDelta = size;
-        rt.anchoredPosition = Vector2.zero;
-
-        return canvasGo;
-    }
 }

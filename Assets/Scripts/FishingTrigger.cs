@@ -130,7 +130,7 @@ public class FishingTrigger : MonoBehaviour
     /// </summary>
     private void BuildDefaultPrompt()
     {
-        promptPanel = RuntimePromptUI.Build(
+        promptPanel = UIFactory.CreatePrompt(
             "FishingPromptUI",
             "Press [E] to start fishing",
             28,
@@ -143,6 +143,10 @@ public class FishingTrigger : MonoBehaviour
     private void ShowPrompt()
     {
         if (minigame != null && minigame.IsPlaying) return;
+
+        // Captury interacts by gesture; hide the keyboard/mouse prompt until a
+        // gesture hint replaces it.
+        if (PlayerController.IsCapturyMode) return;
 
         if (coachBird != null)
         {

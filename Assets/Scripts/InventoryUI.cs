@@ -282,7 +282,7 @@ public class InventoryUI : MonoBehaviour
             GameObject labelGo = new GameObject("NameText");
             labelGo.transform.SetParent(cell.transform, false);
             Text t = labelGo.AddComponent<Text>();
-            t.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            t.font = UIFactory.DefaultFont;
             t.fontSize = 16;
             t.alignment = TextAnchor.MiddleCenter;
             t.color = Color.white;

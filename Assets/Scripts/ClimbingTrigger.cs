@@ -145,7 +145,7 @@ public class ClimbingTrigger : MonoBehaviour
     /// </summary>
     private void BuildDefaultPrompt()
     {
-        promptPanel = RuntimePromptUI.Build(
+        promptPanel = UIFactory.CreatePrompt(
             "ClimbingPromptUI",
             "Press [E] to start climbing",
             28,
@@ -158,6 +158,11 @@ public class ClimbingTrigger : MonoBehaviour
     private void ShowPrompt()
     {
         if (minigame != null && minigame.IsActiveSession) return;
+
+        // Captury interacts by gesture; hide the keyboard/mouse prompt until a
+        // gesture hint replaces it.
+        if (PlayerController.IsCapturyMode) return;
+
         if (promptPanel != null) promptPanel.SetActive(true);
     }
 

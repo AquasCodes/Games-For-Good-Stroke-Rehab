@@ -148,16 +148,10 @@ public class FastTravelManager : MonoBehaviour
     /// </summary>
     private void CreateFadeOverlay()
     {
-        GameObject canvasObj = new GameObject("FadeCanvas");
-        Canvas canvas = canvasObj.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 32767;
-        canvasObj.AddComponent<CanvasScaler>();
-        canvasObj.AddComponent<GraphicRaycaster>();
-        DontDestroyOnLoad(canvasObj);
+        Canvas canvas = UIFactory.CreateScreenCanvas("FadeCanvas", 32767, persistAcrossScenes: true);
 
         GameObject imageObj = new GameObject("FadeImage");
-        imageObj.transform.SetParent(canvasObj.transform, false);
+        imageObj.transform.SetParent(canvas.transform, false);
         fadeImage = imageObj.AddComponent<Image>();
         fadeImage.color = new Color(0f, 0f, 0f, 0f);
         fadeImage.raycastTarget = false;

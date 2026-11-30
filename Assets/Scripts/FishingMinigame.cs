@@ -1655,11 +1655,11 @@ public class FishingMinigame : MonoBehaviour
         Ended?.Invoke();
     }
 
-    /// <summary>Enables/disables movement input while the session runs; used by StartMinigame and EndMinigame.</summary>
+    /// <summary>Holds/releases movement input while the session runs; used by StartMinigame and EndMinigame.</summary>
     private void SetPlayerMovement(bool enabled)
     {
-        PlayerController player = PlayerController.Instance;
-        if (player != null) player.InputEnabled = enabled;
+        if (enabled) PlayerSessionControl.ReleaseControl(this, PlayerSessionControl.Control.Movement);
+        else PlayerSessionControl.HoldControl(this, PlayerSessionControl.Control.Movement);
     }
 
     /// <summary>Sets the current state machine state; single place to change it for future side-effects/debugging.</summary>
