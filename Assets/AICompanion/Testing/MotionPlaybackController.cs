@@ -155,8 +155,10 @@ public class MotionPlaybackController : MonoBehaviour
     {
         if (!showControls || !_graphReady) return;
 
-        float w = Mathf.Min(560f, Screen.width - 20f);
-        var r = new Rect((Screen.width - w) * 0.5f, Screen.height - 54f, w, 44f);
+        // Sits in the right half of the screen, under the body view (the left half is the instruction panel).
+        float half = Screen.width * 0.5f;
+        float w = Mathf.Min(560f, half - 20f);
+        var r = new Rect(half + (half - w) * 0.5f, Screen.height - 54f, w, 44f);
         GUI.Box(r, GUIContent.none);
         GUILayout.BeginArea(new Rect(r.x + 8f, r.y + 6f, r.width - 16f, r.height - 12f));
         GUILayout.BeginHorizontal();

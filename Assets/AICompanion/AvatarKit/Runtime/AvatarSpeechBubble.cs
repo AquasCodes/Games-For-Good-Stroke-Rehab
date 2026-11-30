@@ -251,19 +251,40 @@ public class AvatarSpeechBubble : MonoBehaviour
 
     // ---------- Drawing ----------
 
+    /// <summary>
+    /// Portrait Mode: when true the bubble hangs beside an on-screen rectangle (set by
+    /// CompanionDisplayController) instead of from the 3D head, and it has no tail. The rectangle is in
+    /// GUI pixels (origin top-left).
+    /// </summary>
+    [System.NonSerialized] public bool useScreenAnchor;
+    [System.NonSerialized] public Rect screenAnchorRect;
+
     void OnGUI()
     {
         if (_start < 0f || string.IsNullOrEmpty(VisibleText)) return;
-        var cam = Camera.main;
-        if (cam == null) return;
+
+        Camera cam = null;
+        Vector3 sp = Vector3.zero;
+        if (!useScreenAnchor)
+        {
+            cam = Camera.main;
+            if (cam == null) return;
+        }
 
         if (_dirty || _style == null) { BuildStyles(); FreeTextures(); _dirty = false; }
 
-        // Anchor: head + offset, in the CAMERA's right/up so the offset reads the same from any angle.
-        Vector3 world = anchor.position + Vector3.up * _noHeadLift
-                      + cam.transform.right * worldOffset.x + cam.transform.up * worldOffset.y + cam.transform.forward * worldOffset.z;
-        Vector3 sp = cam.WorldToScreenPoint(world);
-        if (sp.z < 0f) return;   // behind the camera
+        if (!useScreenAnchor)
+        {
+            // Anchor: head + offset, in the CAMERA's right/up so the offset reads the same from any angle.
+            Vector3 world = anchor.position + Vector3.up * _noHeadLift
+                          + cam.transform.right * worldOffset.x + cam.transform.up * worldOffset.y + cam.transform.forward * worldOffset.z;
+            sp = cam.WorldToScreenPoint(world);
+            if (sp.z < 0f) return;   // behind the camera
+        }
+
+        // Portrait Mode has no tail: the bubble sits right next to the portrait.
+        TailStyle savedTail = tail;
+        if (useScreenAnchor) tail = TailStyle.None;
 
         string text = VisibleText;
 
@@ -281,9 +302,19 @@ public class AvatarSpeechBubble : MonoBehaviour
         float nameH = showName ? _nameStyle.lineHeight + 2f : 0f;
 
         // Position: tail tip on the anchor point. No room on the right? Hang it to the left.
-        bool flip = sp.x - inset + w > Screen.width - 16f;
-        float x = flip ? sp.x - w + inset : sp.x - inset;
-        float y = Screen.height - sp.y - h - tailH;          // GUI y runs top-down
+        bool flip = false;
+        float x, y;
+        if (useScreenAnchor)
+        {
+            x = screenAnchorRect.xMax + 14f;                 // right of the portrait, top aligned
+            y = screenAnchorRect.y + nameH;
+        }
+        else
+        {
+            flip = sp.x - inset + w > Screen.width - 16f;
+            x = flip ? sp.x - w + inset : sp.x - inset;
+            y = Screen.height - sp.y - h - tailH;            // GUI y runs top-down
+        }
         x = Mathf.Clamp(x, 16f, Screen.width - w - 16f);
         y = Mathf.Clamp(y, 16f + nameH, Screen.height - h - tailH - 16f);
         var body = new Rect(x, y, w, h);
@@ -337,6 +368,8 @@ public class AvatarSpeechBubble : MonoBehaviour
         if (showName && brain != null && brain.persona != null)
             GUI.Label(new Rect(x + 4f, y - nameH, w, nameH), brain.persona.characterName, _nameStyle);
         GUI.Label(new Rect(x + (w - innerW) * 0.5f, y + (h - textH) * 0.5f, innerW, textH), text, _style);
+
+        tail = savedTail;
     }
 
     void BuildStyles()
