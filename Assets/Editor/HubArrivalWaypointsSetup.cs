@@ -137,7 +137,7 @@ public static class HubArrivalWaypointsSetup
 
     private static Transform FindTransform(string name)
     {
-        Transform[] transforms = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        Transform[] transforms = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include);
         for (int i = 0; i < transforms.Length; i++)
         {
             if (transforms[i].name == name) return transforms[i];

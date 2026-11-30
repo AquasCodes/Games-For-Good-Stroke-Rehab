@@ -21,6 +21,21 @@ public class MinigameStatusUI
         EnsureFader();
     }
 
+    /// <summary>
+    /// Creates the status UI, building the fallback canvas/text if either is missing,
+    /// and starts hidden. Read CanvasRoot/TextLabel back to keep serialized refs in sync.
+    /// </summary>
+    public static MinigameStatusUI Create(GameObject canvasRoot, Text textLabel, string canvasName, string textName)
+    {
+        MinigameStatusUI ui = new MinigameStatusUI(canvasRoot, textLabel, canvasName, textName);
+        if (ui.CanvasRoot == null || ui.TextLabel == null)
+        {
+            ui.BuildDefaultUI();
+        }
+        ui.Hide();
+        return ui;
+    }
+
     /// <summary>Root canvas object (can be assigned in the Inspector or built at runtime).</summary>
     public GameObject CanvasRoot { get; set; }
 

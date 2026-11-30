@@ -3,8 +3,8 @@ using UnityEngine;
 /// <summary>
 /// Trigger zone for a fishing spot. Shows the "Press [E] to start fishing" prompt
 /// while the player is inside and acts as the bridge between the FishingMinigame
-/// events and the FishingRodHandler (rod pickup, camera orientation).
-/// Attach to the trigger collider object.
+/// events and the rod/facing components (rod pickup via FishingRodHandler, water
+/// facing via FishingWaterFacing). Attach to the trigger collider object.
 /// </summary>
 public class FishingTrigger : MonoBehaviour
 {
@@ -17,10 +17,14 @@ public class FishingTrigger : MonoBehaviour
     [Tooltip("Panel shown while the player stands in the trigger area.")]
     [SerializeField] private GameObject promptPanel;
 
-    // Handles rod pickup/return and turning to the water (auto-found in scene)
+    // Handles rod pickup/return (auto-found in scene)
     [Header("Rod & Camera")]
-    [Tooltip("Handles rod pickup and facing the water. Auto-found on this object if not assigned.")]
+    [Tooltip("Handles rod pickup and return. Auto-found in the scene if not assigned.")]
     [SerializeField] private FishingRodHandler rodHandler;
+
+    // Turns the player/camera toward the water when fishing starts
+    [Tooltip("Turns the player toward the water. Auto-found, or created at runtime if missing.")]
+    [SerializeField] private FishingWaterFacing waterFacing;
 
     private bool playerInside;   // true while the player is standing in the trigger
     private CoachBirdPrompt coachBird;  // bird speech bubble when available; promptPanel fallback otherwise
@@ -50,6 +54,18 @@ public class FishingTrigger : MonoBehaviour
         if (rodHandler == null)
         {
             rodHandler = FindAnyObjectByType<FishingRodHandler>();
+        }
+
+        // Facing can be authored as its own component; if missing, add one next to
+        // the rod handler (or on this object) so the feature works without extra setup.
+        if (waterFacing == null)
+        {
+            waterFacing = FindAnyObjectByType<FishingWaterFacing>();
+        }
+        if (waterFacing == null)
+        {
+            Transform host = rodHandler != null ? rodHandler.transform : transform;
+            waterFacing = host.gameObject.AddComponent<FishingWaterFacing>();
         }
 
         if (minigame != null)
@@ -93,30 +109,25 @@ public class FishingTrigger : MonoBehaviour
     }
 
     /// <summary>
-    /// Minigame start: hides the prompt, turns the player to face the water
-    /// (FaceWater), and takes the rod out of the barrel (PickUp).
+    /// Minigame start: hides the prompt, turns the player to face the water, and
+    /// takes the rod out of the barrel (PickUp).
     /// </summary>
     private void OnMinigameStarted()
     {
         HidePrompt();
 
-        if (rodHandler != null)
-        {
-            rodHandler.FaceWater();
-            rodHandler.PickUp();
-        }
+        if (waterFacing != null) waterFacing.FaceWater();
+        if (rodHandler != null) rodHandler.PickUp();
     }
 
     /// <summary>
-    /// Minigame end: returns the rod to the barrel (PutAway) and, if the player
-    /// is still inside the trigger, shows the prompt again.
+    /// Minigame end: returns the rod to the barrel (PutAway), resets the camera pitch,
+    /// and, if the player is still inside the trigger, shows the prompt again.
     /// </summary>
     private void OnMinigameEnded()
     {
-        if (rodHandler != null)
-        {
-            rodHandler.PutAway();
-        }
+        if (rodHandler != null) rodHandler.PutAway();
+        if (waterFacing != null) waterFacing.ResetPitch();
 
         if (playerInside)
         {

@@ -12,7 +12,7 @@ using UnityEngine.UI;
 /// lowest remaining ledge is always the current target. Reaching the top of
 /// the route (grabbing every ledge) ends the session.
 /// </summary>
-public class ClimbingMinigame : MonoBehaviour
+public class ClimbingMinigame : MonoBehaviour, IMinigameSession
 {
     private enum State
     {
@@ -238,35 +238,28 @@ public class ClimbingMinigame : MonoBehaviour
     private bool returnPositionValid;               // returnPosition has been captured for this route
 
     // Recorded climb results; static so the pause-menu scoreboard survives scene reloads within a play session
-    private static readonly List<ResultData> recordedResults = new List<ResultData>();
+    private static readonly List<MinigameResult> recordedResults = new List<MinigameResult>();
 
     public bool IsPlaying => state == State.Playing;
 
     /// <summary>True during any active session phase (preview, playing, or the summit result).</summary>
     public bool IsActiveSession => state != State.Idle;
 
+    /// <summary>Whether the most recently ended session reached the summit.</summary>
+    public bool LastSessionSucceeded { get; private set; }
+
     /// <summary>Number of lanes each route section uses (at least 2).</summary>
     public int LaneCount => Mathf.Max(2, lanesPerSection);
 
     public event Action Started;
-    public event Action<bool> Ended;   // bool: true if the player reached the top
+    public event Action Ended;
     public event Action<int> LedgeGrabbed;   // lane 0..lanesPerSection-1
 
     private void Awake()
     {
-        statusUI = new MinigameStatusUI(uiCanvas, uiText, "ClimbingMinigameUI", "ClimbingStatusText");
-        statusUI.Hide();
-    }
-
-    private void Start()
-    {
-        if (uiCanvas == null || uiText == null)
-        {
-            statusUI.BuildDefaultUI();
-            uiCanvas = statusUI.CanvasRoot;
-            uiText = statusUI.TextLabel;
-        }
-        statusUI.Hide();
+        statusUI = MinigameStatusUI.Create(uiCanvas, uiText, "ClimbingMinigameUI", "ClimbingStatusText");
+        uiCanvas = statusUI.CanvasRoot;
+        uiText = statusUI.TextLabel;
     }
 
     #region Input wiring (call these from ClimbingInputReader, UI buttons, or tests)
@@ -694,11 +687,11 @@ public class ClimbingMinigame : MonoBehaviour
         summitActive = false;
         summitAwaitingInput = false;
 
-        ResultData routeResult = new ResultData
+        MinigameResult routeResult = new MinigameResult
         {
-            reachedTop = true,
+            succeeded = true,
             misses = misses,
-            ledgesGrabbed = spawnedLedges.Count,
+            objectsGrabbed = spawnedLedges.Count,
             durationSeconds = duration
         };
         CurrentResult = routeResult;
@@ -783,15 +776,7 @@ public class ClimbingMinigame : MonoBehaviour
     #endregion
 
     /// <summary>Result data for UI/reader consumption; null while idle.</summary>
-    public ResultData CurrentResult { get; private set; }
-
-    public class ResultData
-    {
-        public bool reachedTop;
-        public int ledgesGrabbed;
-        public int misses;
-        public float durationSeconds;
-    }
+    public MinigameResult CurrentResult { get; private set; }
 
     /// <summary>
     /// Spawns ledges for each route SECTION above its section's spawn base,
@@ -1241,6 +1226,7 @@ public class ClimbingMinigame : MonoBehaviour
     /// <summary>Tears down the session: clears ledges, resets state to Idle, re-enables movement, hides the UI.</summary>
     private void EndMinigame(bool reachedTop)
     {
+        LastSessionSucceeded = reachedTop;
         ClearLedges();
         SetState(State.Idle);
         CurrentResult = null;
@@ -1248,7 +1234,7 @@ public class ClimbingMinigame : MonoBehaviour
         EnablePlayerLook(); // hand look input back after the session
         ReleasePlayer();
         statusUI.Hide();
-        Ended?.Invoke(reachedTop);
+        Ended?.Invoke();
     }
 
     /// <summary>Sets the current state machine state; single place to change it for future side-effects/debugging.</summary>
@@ -1285,7 +1271,7 @@ public class ClimbingMinigame : MonoBehaviour
             int start = Mathf.Max(0, recordedResults.Count - Mathf.Max(1, maxEntries));
             for (int i = recordedResults.Count - 1; i >= start; i--)
             {
-                ResultData r = recordedResults[i];
+                MinigameResult r = recordedResults[i];
                 sb.AppendLine($"#{recordedResults.Count - i} — {r.durationSeconds:0.0}s  ({r.misses} miss{(r.misses == 1 ? "" : "es")})");
             }
         }

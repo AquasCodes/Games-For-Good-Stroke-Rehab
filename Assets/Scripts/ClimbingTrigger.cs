@@ -131,7 +131,7 @@ public class ClimbingTrigger : MonoBehaviour
     }
 
     /// <summary>Minigame end: shows the prompt again if the player is still inside the trigger.</summary>
-    private void OnMinigameEnded(bool reachedTop)
+    private void OnMinigameEnded()
     {
         if (PlayerInside)
         {
