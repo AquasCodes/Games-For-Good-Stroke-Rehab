@@ -154,10 +154,10 @@ public class ClimbingTrigger : MonoBehaviour
         promptPanel.SetActive(false);
     }
 
-    /// <summary>Shows the fallback screen prompt while the minigame is idle.</summary>
+    /// <summary>Shows the fallback screen prompt while no session is running.</summary>
     private void ShowPrompt()
     {
-        if (minigame != null && minigame.IsPlaying) return;
+        if (minigame != null && minigame.IsActiveSession) return;
         if (promptPanel != null) promptPanel.SetActive(true);
     }
 
@@ -189,7 +189,7 @@ public class ClimbingTrigger : MonoBehaviour
     private void LateUpdate()
     {
         if (!playerInside) return;
-        if (minigame != null && minigame.IsPlaying) return;
+        if (minigame != null && minigame.IsActiveSession) return;
         if (ContainsPlayerNow()) return;
 
         if (logTriggerState)
@@ -224,7 +224,7 @@ public class ClimbingTrigger : MonoBehaviour
         playerInside = false;
         HidePrompt();
 
-        if (minigame != null && minigame.IsPlaying)
+        if (minigame != null && minigame.IsActiveSession)
         {
             minigame.CancelMinigame();
         }

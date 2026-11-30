@@ -244,6 +244,9 @@ public class ClimbingMinigame : MonoBehaviour
 
     public bool IsPlaying => state == State.Playing;
 
+    /// <summary>True during any active session phase (preview, playing, or the summit result).</summary>
+    public bool IsActiveSession => state != State.Idle;
+
     /// <summary>Number of lanes each route section uses (at least 2).</summary>
     public int LaneCount => Mathf.Max(2, lanesPerSection);
 
@@ -276,7 +279,7 @@ public class ClimbingMinigame : MonoBehaviour
     /// </summary>
     public void StartMinigame()
     {
-        if (IsPlaying) return;
+        if (IsActiveSession) return;
 
         if (trigger == null) trigger = FindAnyObjectByType<ClimbingTrigger>();
         if (trigger == null || trigger.ZoneCollider == null)
@@ -292,11 +295,12 @@ public class ClimbingMinigame : MonoBehaviour
         EnsureHands();
         SetHandsVisible(true);
 
-        state = State.Preview;
+        SetState(State.Preview);
         currentLedge = 0;
         misses = 0;
         SetPlayerMovement(false);
-        LockPreviewLook(null); // session owns the camera: no mouse reads until gameplay begins
+        // RoutePreview locks the look (with the camera) on its first frame, so the
+        // lock and the roll reference are captured exactly once.
         if (uiCanvas != null) uiCanvas.SetActive(false);
         Started?.Invoke();
 
@@ -426,7 +430,7 @@ public class ClimbingMinigame : MonoBehaviour
         {
             // Gameplay begins: hand the camera back to the player (look re-enabled, synced)
             EnablePlayerLook();
-            state = State.Playing;
+            SetState(State.Playing);
             routeStartTime = Time.unscaledTime;
             // Show the first ledge ahead so the climb has a readable starting point
             BeginClimbAim(spawnedLedges != null && spawnedLedges.Count > 0 && spawnedLedges[0] != null
@@ -718,7 +722,6 @@ public class ClimbingMinigame : MonoBehaviour
         // Complete the session
         summitActive = false;
         summitAwaitingInput = false;
-        summitRoutine = null;
 
         ResultData routeResult = new ResultData
         {
@@ -736,6 +739,8 @@ public class ClimbingMinigame : MonoBehaviour
         // Hold at the summit, then fade out, return the player to the trigger
         // zone, and fade back in. The CharacterController stays disabled until
         // the teleport, so the player doesn't fall while the screen is black.
+        // summitRoutine stays assigned through the fade so CancelMinigame can stop
+        // it; it is cleared just before the single teardown below.
         yield return new WaitForSecondsRealtime(summitReturnDelay);
 
         statusUI.Hide();
@@ -749,52 +754,59 @@ public class ClimbingMinigame : MonoBehaviour
             summitReturnFadeTime,
             summitReturnFadeTime);
 
-        Ended?.Invoke(true);
+        summitRoutine = null;
+        EndMinigame(true);
     }
 
     /// <summary>
-    /// Force-ends the minigame from any active state (e.g. the player walked out of
-    /// the trigger area). Fires Ended so external systems reset.
+    /// Force-ends the minigame from any active phase (preview, playing, or the
+    /// summit result). Stops every session coroutine first so none can fire Ended
+    /// after teardown, restores the camera/overlay, then runs the single teardown.
     /// </summary>
     public void CancelMinigame()
     {
-        if (state == State.Preview)
+        if (state == State.Idle) return;
+
+        bool wasPreview = state == State.Preview;
+        bool wasResult = state == State.Result;
+
+        // No session coroutine may outlive this cancel.
+        if (previewRoutine != null)
         {
-            // Restore the camera mid-preview and end the session
-            if (previewRoutine != null)
-            {
-                StopCoroutine(previewRoutine);
-                previewRoutine = null;
-            }
-            if (previewCamera != null)
-            {
-                previewCamera.rotation = previewRestoreRotation;
-            }
-            UnlockPreviewLook();
-            EndMinigame(false);
-            return;
+            StopCoroutine(previewRoutine);
+            previewRoutine = null;
+        }
+        if (moveRoutine != null)
+        {
+            StopCoroutine(moveRoutine);
+            moveRoutine = null;
+        }
+        if (summitRoutine != null)
+        {
+            StopCoroutine(summitRoutine);
+            summitRoutine = null;
         }
 
-        if (!IsPlaying && state != State.Result) return;
+        inTransit = false;
+        summitActive = false;
+        summitAwaitingInput = false;
 
-        if (IsPlaying)
+        // Restore the camera we scripted during the preview.
+        if (wasPreview && previewCamera != null)
         {
-            // Abort the summit ending mid-cinematic and restore the camera
-            if (summitRoutine != null)
-            {
-                StopCoroutine(summitRoutine);
-                summitRoutine = null;
-            }
-            summitActive = false;
-            summitAwaitingInput = false;
-            if (previewCamera != null && previewRestoreRotation != Quaternion.identity)
-            {
-                previewCamera.rotation = previewRestoreRotation;
-            }
-            UnlockPreviewLook();
-
-            EndMinigame(false);
+            previewCamera.rotation = previewRestoreRotation;
         }
+        UnlockPreviewLook();
+
+        // Cancelling the summit ending stops its fade; clear the overlay so the
+        // screen cannot stay black, and return the player from the summit.
+        if (wasResult)
+        {
+            FastTravelManager.ClearTransientFade();
+            ReturnPlayerToTriggerZone();
+        }
+
+        EndMinigame(false);
     }
 
     #endregion
@@ -1222,17 +1234,18 @@ public class ClimbingMinigame : MonoBehaviour
 
         CharacterController controller = player.GetComponent<CharacterController>();
         bool wasEnabled = controller != null && controller.enabled;
-        if (wasEnabled) controller.enabled = false;
+        if (wasEnabled) controller.enabled = false;   // allow placing the transform
 
         player.transform.position = target;
         player.ResetVerticalVelocity();
 
+        // Enable briefly so the collider bounds update for the containment test
+        // (no OnTriggerEnter/Exit fires for a scripted teleport), then restore the
+        // prior state; ReleasePlayer re-enables it afterwards if needed.
         if (controller != null) controller.enabled = true;
-
-        // Force collider bounds to update before testing containment, since no
-        // OnTriggerEnter/Exit fires for a scripted teleport.
         Physics.SyncTransforms();
         if (trigger != null) trigger.RefreshInsideState();
+        if (controller != null) controller.enabled = wasEnabled;
     }
 
     /// <summary>Destroys all ledges from the previous route.</summary>

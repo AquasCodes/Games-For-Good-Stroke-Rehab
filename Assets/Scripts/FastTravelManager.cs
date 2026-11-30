@@ -125,6 +125,23 @@ public class FastTravelManager : MonoBehaviour
     }
 
     /// <summary>
+    /// Immediately clears any in-progress fade overlay and resets the transition flag.
+    /// Use when a coroutine driving FadeOutThenIn is stopped externally, so an
+    /// interrupted fade cannot leave the screen black.
+    /// </summary>
+    public static void ClearTransientFade()
+    {
+        if (instance == null) return;
+
+        instance.isTransitioning = false;
+        if (instance.fadeImage != null)
+        {
+            instance.fadeImage.raycastTarget = false;
+            instance.fadeImage.color = new Color(0f, 0f, 0f, 0f);
+        }
+    }
+
+    /// <summary>
     /// Builds the persistent screen-space overlay: a full-screen invisible black
     /// Image used by Fade(). Its raycastTarget is toggled during transitions so
     /// map buttons cannot be double-pressed.
