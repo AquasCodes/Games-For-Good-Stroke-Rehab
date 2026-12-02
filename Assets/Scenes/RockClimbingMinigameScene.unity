@@ -864,6 +864,8 @@ MonoBehaviour:
   aimMaxPitch: 79
   uiCanvas: {fileID: 0}
   uiText: {fileID: 0}
+  laneOrder: 
+  currentLedge: 0
 --- !u!114 &197317150
 MonoBehaviour:
   m_ObjectHideFlags: 0
