@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.Animations;
 using UnityEngine.Playables;
@@ -34,11 +35,16 @@ public class MotionPlaybackController : MonoBehaviour
     [Range(0.1f, 2f)] public float speed = 1f;
 
     [Header("Behaviour")]
+    [Tooltip("Seconds to wait for a Captury server before making the fake body. If the server connects in this " +
+             "time (the lab), no fake body is made at all. Set to 0 to always make it.")]
+    public float liveWaitSeconds = 4f;
     [Tooltip("Hide this fake body whenever a real Captury body is present.")]
     public bool yieldToLiveBody = true;
     [Tooltip("Show a small play / pause / scrub bar at the bottom of the screen.")]
     public bool showControls = true;
 
+    /// <summary>True when a Captury server was found at start, so no fake body was made.</summary>
+    public bool LiveMode { get; private set; }
     public bool IsPlaying { get; private set; }
     public float Time01 { get { return clip != null && clip.length > 0f ? _time / clip.length : 0f; } }
     public GameObject FakeBody { get { return _body; } }
@@ -50,7 +56,7 @@ public class MotionPlaybackController : MonoBehaviour
     bool _graphReady;
     bool _bodyActive;
 
-    void Start()
+    IEnumerator Start()
     {
         if (bodyParent == null)
         {
@@ -61,9 +67,37 @@ public class MotionPlaybackController : MonoBehaviour
         {
             Debug.LogWarning("[MotionPlayback] Missing body parent, body prefab or clip; fake body not created.", this);
             enabled = false;
-            return;
+            yield break;
         }
 
+        // In the lab the Captury server answers within a moment. If it does, there is nothing to fake: stay
+        // out of the way so the live body is the only body (and the visibility script picks it up).
+        float until = UnityEngine.Time.unscaledTime + liveWaitSeconds;
+        while (UnityEngine.Time.unscaledTime < until)
+        {
+            if (CapturyConnected())
+            {
+                LiveMode = true;
+                Debug.Log("[MotionPlayback] Captury server connected: using the live body, no fake body.", this);
+                yield break;
+            }
+            yield return null;
+        }
+        Debug.Log("[MotionPlayback] No Captury server found: using the recorded clip as a fake body.", this);
+
+        CreateBody();
+    }
+
+    static bool CapturyConnected()
+    {
+        var plugin = Captury.CapturyNetworkPlugin.Instance;
+        if (plugin == null) return false;
+        try { return plugin.GetConnectionStatus() == Captury.CapturyNetworkPlugin.ConnectionStatus.Connected; }
+        catch (System.Exception) { return false; }   // native Captury library unavailable on this machine
+    }
+
+    void CreateBody()
+    {
         _body = Instantiate(bodyPrefab, bodyParent);
         _body.name = "FakeCapturyBody";
         _body.transform.localPosition = new Vector3(0f, heightOffset, 0f);
@@ -98,6 +132,7 @@ public class MotionPlaybackController : MonoBehaviour
             {
                 _bodyActive = !live;
                 _body.SetActive(_bodyActive);
+                if (live) ShowLiveMeshes();
             }
         }
 
@@ -136,6 +171,23 @@ public class MotionPlaybackController : MonoBehaviour
     void Apply()
     {
         if (_graphReady) _playable.SetTime(_time);
+    }
+
+    /// <summary>
+    /// A live body that appears after the fake one is not shown by BodyVisibilityEnabler (it only runs once,
+    /// and it already ran for the fake body), so do the same job here: show the live body's skinned mesh.
+    /// </summary>
+    void ShowLiveMeshes()
+    {
+        foreach (Transform c in bodyParent)
+        {
+            if (c.gameObject == _body || !c.gameObject.activeSelf || c.GetComponent<Camera>()) continue;
+            foreach (Transform child in c)
+            {
+                var smr = child.GetComponent<SkinnedMeshRenderer>();
+                if (smr != null) smr.enabled = true;
+            }
+        }
     }
 
     bool LiveBodyPresent()
