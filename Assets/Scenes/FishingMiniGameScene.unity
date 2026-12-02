@@ -5090,6 +5090,7 @@ MonoBehaviour:
   trigger: 3
   startDelay: 2
   delayOnPlay: 1
+  arrivalWaypointIndex: 0
   playAfter: {fileID: 11400000, guid: 305dac634c1d264468cbbb4be61f6416, type: 2}
   playAfterTimeout: 180
   playerTag: Player
@@ -9045,6 +9046,7 @@ MonoBehaviour:
   trigger: 0
   startDelay: 0.5
   delayOnPlay: 0
+  arrivalWaypointIndex: 0
   playAfter: {fileID: 0}
   playAfterTimeout: 180
   playerTag: Player

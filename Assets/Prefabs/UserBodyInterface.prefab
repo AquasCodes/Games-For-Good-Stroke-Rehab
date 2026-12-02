@@ -47,6 +47,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 85265d4ece681784c94d926531a0eca1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UserBodyInterface
+  inputMode: 1
 --- !u!114 &4033023705180862981
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -59,7 +60,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 086a399939e6c094886da367ef9f81ca, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Captury.CapturyNetworkPlugin
-  host: 127.0.0.1
+  host: 192.168.10.106
   port: 2101
   localIP: 0.0.0.0
   multicastIP: 239.255.210.1

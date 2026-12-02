@@ -3,6 +3,14 @@ using UnityEngine;
 
 public class UserBodyInterface : MonoBehaviour
 {
+    public enum InputModes
+    {
+        MouseAndKeyboard,
+        Captury
+    }
+    
+    public InputModes inputMode = InputModes.MouseAndKeyboard;
+    
     private static UserBodyInterface _instance;
     private static GameObject _bodyObject;
     
@@ -66,5 +74,10 @@ public class UserBodyInterface : MonoBehaviour
 
         // Return null if no limb with that name exists
         return null;
+    }
+
+    public static UserBodyInterface GetInstance()
+    {
+        return _instance; 
     }
 }

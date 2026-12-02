@@ -251,11 +251,11 @@ public class ClimbingInputReader : MonoBehaviour
                         
                         OnStart(new InputAction.CallbackContext());
 
-                        if (mg && mg.laneOrder[mg.currentLedge] == UpperBodyLane)
-                        {
-                            OnLedgeStartedManual(UpperBodyLane);
-                            OnLedgeCanceled(new InputAction.CallbackContext());
-                        } 
+                        // if (mg && mg.laneOrder[mg.currentLedge] == UpperBodyLane)
+                        // {
+                        OnLedgeStartedManual(UpperBodyLane);
+                        OnLedgeCanceled(new InputAction.CallbackContext());
+                        // } 
                     }
                 }
                 else
@@ -300,11 +300,11 @@ public class ClimbingInputReader : MonoBehaviour
                         
                         OnStart(new InputAction.CallbackContext());
                         
-                        if (mg && mg.laneOrder[mg.currentLedge] == UpperBodyLane)
-                        {
-                            OnLedgeStartedManual(UpperBodyLane);
-                            OnLedgeCanceled(new InputAction.CallbackContext());
-                        } 
+                        // if (mg && mg.laneOrder[mg.currentLedge] == UpperBodyLane)
+                        // {
+                        OnLedgeStartedManual(UpperBodyLane);
+                        OnLedgeCanceled(new InputAction.CallbackContext());
+                        // } 
                     }
                 }
             }
@@ -355,11 +355,11 @@ public class ClimbingInputReader : MonoBehaviour
                         legBent = true;
                         // Debug.Log("leg bent");
                         
-                        if (mg && mg.laneOrder[mg.currentLedge] == LowerBodyLane)
-                        {
-                            OnLedgeStartedManual(LowerBodyLane);
-                            OnLedgeCanceled(new InputAction.CallbackContext());
-                        } 
+                        // if (mg && mg.laneOrder[mg.currentLedge] == LowerBodyLane)
+                        // {
+                        OnLedgeStartedManual(LowerBodyLane);
+                        OnLedgeCanceled(new InputAction.CallbackContext());
+                        // } 
                     }
                 }
             }
@@ -401,11 +401,11 @@ public class ClimbingInputReader : MonoBehaviour
                             legSweepStep++;
                             // Debug.Log("leg sweep side");
                             
-                            if (mg && mg.laneOrder[mg.currentLedge] == LowerBodyLane)
-                            {
-                                OnLedgeStartedManual(LowerBodyLane);
-                                OnLedgeCanceled(new InputAction.CallbackContext());
-                            } 
+                            // if (mg && mg.laneOrder[mg.currentLedge] == LowerBodyLane)
+                            // {
+                            OnLedgeStartedManual(LowerBodyLane);
+                            OnLedgeCanceled(new InputAction.CallbackContext());
+                            // } 
                         }
                         break;
                     case 2:
@@ -462,11 +462,11 @@ public class ClimbingInputReader : MonoBehaviour
                             seatedLegSweepStep++;
                             // Debug.Log("seated leg sweep side");
                             
-                            if (mg && mg.laneOrder[mg.currentLedge] == LowerBodyLane)
-                            {
-                                OnLedgeStartedManual(LowerBodyLane);
-                                OnLedgeCanceled(new InputAction.CallbackContext());
-                            } 
+                            // if (mg && mg.laneOrder[mg.currentLedge] == LowerBodyLane)
+                            // {
+                            OnLedgeStartedManual(LowerBodyLane);
+                            OnLedgeCanceled(new InputAction.CallbackContext());
+                            // } 
                         }
                         break;
                     case 2:
