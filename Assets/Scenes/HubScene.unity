@@ -292,7 +292,7 @@ MonoBehaviour:
   - displayName: Part 3
     shortName: 3
     color: {r: 0.96, g: 0.83, b: 0.28, a: 1}
-    bloomPrefab: {fileID: 0}
+    bloomPrefab: {fileID: 919132149155446097, guid: 0661a059d62174f8d918077d14d79666, type: 3}
     spawnHeightOffset: 0
     clip: {fileID: 0}
     volume: 1
@@ -302,7 +302,7 @@ MonoBehaviour:
   - displayName: Part 4
     shortName: 4
     color: {r: 0.45, g: 0.78, b: 0.38, a: 1}
-    bloomPrefab: {fileID: 0}
+    bloomPrefab: {fileID: 919132149155446097, guid: 13e791e50ab5bed4095c6d3e2b23504e, type: 3}
     spawnHeightOffset: 0
     clip: {fileID: 0}
     volume: 1
@@ -312,7 +312,7 @@ MonoBehaviour:
   - displayName: Part 5
     shortName: 5
     color: {r: 0.3, g: 0.78, b: 0.76, a: 1}
-    bloomPrefab: {fileID: 0}
+    bloomPrefab: {fileID: 919132149155446097, guid: 4a332719557ab7048922d2e31657e89d, type: 3}
     spawnHeightOffset: 0
     clip: {fileID: 0}
     volume: 1
