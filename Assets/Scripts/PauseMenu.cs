@@ -165,6 +165,8 @@ public class PauseMenu : MonoBehaviour
         {
             TogglePause();
         }
+
+        HandleCaptury();
     }
 
     private void OnPauseActionPerformed(InputAction.CallbackContext _) => TogglePause();
@@ -624,4 +626,54 @@ public class PauseMenu : MonoBehaviour
     }
 
     #endregion
+    
+    private bool hasFoundLimbs = false;
+    
+    private GameObject rightWrist;
+    private GameObject leftWrist;
+    
+    private bool handsClapping = false;
+    
+    private void HandleCaptury()
+    {
+        var body = UserBodyInterface.GetBodyObject();
+
+        if (body)
+        {
+            if (!hasFoundLimbs)
+            {
+                rightWrist = UserBodyInterface.GetLimb("RightHand");
+                leftWrist = UserBodyInterface.GetLimb("LeftHand");
+            }
+            
+            HandleClapping();
+        }
+    }
+    
+    private void HandleClapping()
+    {
+        float handsSeparation = Vector3.Distance(rightWrist.transform.position, leftWrist.transform.position);
+
+        if (handsClapping)
+        {
+            if (handsSeparation > 0.15f)
+            {
+                handsClapping = false;
+            }
+        }
+        else
+        {
+            if (handsSeparation < 0.10f)
+            {
+                handsClapping = true;
+                if (!IsPaused) OpenPauseMenuAfterDelay();
+            }
+        }
+    }
+
+    async Awaitable OpenPauseMenuAfterDelay()
+    {
+        await Awaitable.WaitForSecondsAsync(0.1f);
+        SetPaused(true);
+    }
 }
