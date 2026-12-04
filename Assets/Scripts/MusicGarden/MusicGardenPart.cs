@@ -18,6 +18,12 @@ public class MusicGardenPart
     [Tooltip("Palette/pod tint for this part.")]
     public Color color = Color.white;
 
+    [Tooltip("Flower model/prefab spawned for this part. Falls back to the garden's Bloom Template when empty.")]
+    public GameObject bloomPrefab;
+
+    [Tooltip("Vertical offset for this part's flower when spawned. Positive lifts it up, negative lowers it.")]
+    public float spawnHeightOffset = 0f;
+
     [Tooltip("Song stem/layer for this part. Leave empty until the audio is added.")]
     public AudioClip clip;
 

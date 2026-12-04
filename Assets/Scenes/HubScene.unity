@@ -272,63 +272,123 @@ MonoBehaviour:
   - displayName: Part 1
     shortName: 1
     color: {r: 0.91, g: 0.3, b: 0.32, a: 1}
+    bloomPrefab: {fileID: 919132149155446097, guid: fbdc41896524343569342676b29d3b59, type: 3}
+    spawnHeightOffset: 0
     clip: {fileID: 8300000, guid: 9f902620dedb9ea4ba5911fad2dd4036, type: 3}
     volume: 1
+    growStartScale: 0.33
+    growEndScale: 1
+    growDuration: 1.5
   - displayName: Part 2
     shortName: 2
     color: {r: 0.96, g: 0.58, b: 0.24, a: 1}
+    bloomPrefab: {fileID: 919132149155446097, guid: f260e0cafa3d74a47a339fec5db83bcf, type: 3}
+    spawnHeightOffset: 0
     clip: {fileID: 8300000, guid: 173367c405f11b646ad57d25ea7015a3, type: 3}
     volume: 1
+    growStartScale: 0.33
+    growEndScale: 1
+    growDuration: 1.5
   - displayName: Part 3
     shortName: 3
     color: {r: 0.96, g: 0.83, b: 0.28, a: 1}
+    bloomPrefab: {fileID: 0}
+    spawnHeightOffset: 0
     clip: {fileID: 0}
     volume: 1
+    growStartScale: 0.33
+    growEndScale: 1
+    growDuration: 1.5
   - displayName: Part 4
     shortName: 4
     color: {r: 0.45, g: 0.78, b: 0.38, a: 1}
+    bloomPrefab: {fileID: 0}
+    spawnHeightOffset: 0
     clip: {fileID: 0}
     volume: 1
+    growStartScale: 0.33
+    growEndScale: 1
+    growDuration: 1.5
   - displayName: Part 5
     shortName: 5
     color: {r: 0.3, g: 0.78, b: 0.76, a: 1}
+    bloomPrefab: {fileID: 0}
+    spawnHeightOffset: 0
     clip: {fileID: 0}
     volume: 1
+    growStartScale: 0.33
+    growEndScale: 1
+    growDuration: 1.5
   - displayName: Part 6
     shortName: 6
     color: {r: 0.33, g: 0.62, b: 0.93, a: 1}
+    bloomPrefab: {fileID: 0}
+    spawnHeightOffset: 0
     clip: {fileID: 0}
     volume: 1
+    growStartScale: 0.33
+    growEndScale: 1
+    growDuration: 1.5
   - displayName: Part 7
     shortName: 7
     color: {r: 0.58, g: 0.45, b: 0.9, a: 1}
+    bloomPrefab: {fileID: 0}
+    spawnHeightOffset: 0
     clip: {fileID: 0}
     volume: 1
+    growStartScale: 0.33
+    growEndScale: 1
+    growDuration: 1.5
   - displayName: Part 8
     shortName: 8
     color: {r: 0.88, g: 0.4, b: 0.78, a: 1}
+    bloomPrefab: {fileID: 0}
+    spawnHeightOffset: 0
     clip: {fileID: 0}
     volume: 1
+    growStartScale: 0.33
+    growEndScale: 1
+    growDuration: 1.5
   - displayName: Part 9
     shortName: 9
     color: {r: 0.93, g: 0.55, b: 0.68, a: 1}
+    bloomPrefab: {fileID: 0}
+    spawnHeightOffset: 0
     clip: {fileID: 0}
     volume: 1
+    growStartScale: 0.33
+    growEndScale: 1
+    growDuration: 1.5
   - displayName: Part 10
     shortName: 10
     color: {r: 0.7, g: 0.85, b: 0.35, a: 1}
+    bloomPrefab: {fileID: 0}
+    spawnHeightOffset: 0
     clip: {fileID: 0}
     volume: 1
+    growStartScale: 0.33
+    growEndScale: 1
+    growDuration: 1.5
   - displayName: Part 11
     shortName: 11
     color: {r: 0.35, g: 0.62, b: 0.52, a: 1}
+    bloomPrefab: {fileID: 0}
+    spawnHeightOffset: 0
     clip: {fileID: 0}
     volume: 1
+    growStartScale: 0.33
+    growEndScale: 1
+    growDuration: 1.5
   - displayName: Part 12
     shortName: 12
     color: {r: 0.86, g: 0.72, b: 0.35, a: 1}
+    bloomPrefab: {fileID: 0}
+    spawnHeightOffset: 0
     clip: {fileID: 0}
     volume: 1
+    growStartScale: 0.33
+    growEndScale: 1
+    growDuration: 1.5
   beatsPerMinute: 120
   beatsPerMeasure: 4
   measuresPerLoop: 4

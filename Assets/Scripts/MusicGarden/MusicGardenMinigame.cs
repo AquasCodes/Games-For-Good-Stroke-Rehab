@@ -590,7 +590,7 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
 
     private void ToggleOn(int partIndex)
     {
-        if (bloomTemplate == null || spawnSlots == null || spawnSlots.Length == 0)
+        if (spawnSlots == null || spawnSlots.Length == 0)
         {
             if (instructionText != null)
             {
@@ -614,7 +614,7 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
         {
             if (instructionText != null)
             {
-                instructionText.text = "No bloom template assigned.";
+                instructionText.text = "No bloom model assigned for this part.";
             }
             return;
         }
@@ -625,12 +625,9 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
 
         // Not started here on purpose: the layer begins at the next loop boundary.
 
-        MusicGardenPod pod = instance.GetComponent<MusicGardenPod>();
-        if (pod != null)
-        {
-            MusicGardenPart part = parts[partIndex];
-            pod.Grow(part.growStartScale, part.growEndScale, part.growDuration);
-        }
+        MusicGardenPod pod = ResolvePod(instance);
+        MusicGardenPart part = parts[partIndex];
+        pod.Grow(part.growStartScale, part.growEndScale, part.growDuration);
 
         if (instructionText != null)
         {
@@ -750,25 +747,57 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
 
     #endregion
 
+    /// <summary>
+    /// Model used for a part: its own assigned prefab when set, otherwise the
+    /// garden's shared Bloom Template fallback.
+    /// </summary>
+    private GameObject GetPartPrefab(int partIndex)
+    {
+        if (parts != null && partIndex >= 0 && partIndex < parts.Length)
+        {
+            GameObject partPrefab = parts[partIndex].bloomPrefab;
+            if (partPrefab != null) return partPrefab;
+        }
+
+        return bloomTemplate;
+    }
+
     private GameObject SpawnBloom(int partIndex, int slotIndex)
     {
-        if (bloomTemplate == null || spawnSlots == null) return null;
+        if (spawnSlots == null) return null;
         if (slotIndex < 0 || slotIndex >= spawnSlots.Length) return null;
 
         Transform slot = spawnSlots[slotIndex];
         if (slot == null) return null;
 
-        GameObject instance = Instantiate(bloomTemplate, slot.position, slot.rotation, slot);
-        instance.name = "Tone_" + (partIndex + 1) + "_" + parts[partIndex].ShortLabel;
+        GameObject prefab = GetPartPrefab(partIndex);
+        if (prefab == null) return null;
+
+        MusicGardenPart part = parts[partIndex];
+        Vector3 spawnPosition = slot.position + Vector3.up * part.spawnHeightOffset;
+
+        GameObject instance = Instantiate(prefab, spawnPosition, slot.rotation, slot);
+        instance.name = "Tone_" + (partIndex + 1) + "_" + part.ShortLabel;
         instance.SetActive(true);
 
-        MusicGardenPod pod = instance.GetComponent<MusicGardenPod>();
-        if (pod != null)
-        {
-            pod.SetTone(partIndex, parts[partIndex].color, parts[partIndex].ShortLabel);
-        }
+        // Custom models may not include the pod component; add it so the tint and
+        // grow-in effect still work for every flower model.
+        MusicGardenPod pod = ResolvePod(instance);
+        pod.SetTone(partIndex, parts[partIndex].color, parts[partIndex].ShortLabel);
 
         return instance;
+    }
+
+    /// <summary>
+    /// Finds the pod on a spawned flower (root or child). Adds one to the root when
+    /// the assigned model has no MusicGardenPod wired up.
+    /// </summary>
+    private static MusicGardenPod ResolvePod(GameObject instance)
+    {
+        MusicGardenPod pod = instance.GetComponent<MusicGardenPod>();
+        if (pod == null) pod = instance.GetComponentInChildren<MusicGardenPod>(true);
+        if (pod == null) pod = instance.AddComponent<MusicGardenPod>();
+        return pod;
     }
 
     private int FindFreeSlot()
@@ -796,7 +825,7 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
     private void RestoreArrangement()
     {
         if (savedSlots == null || savedSlots.Length == 0) return;
-        if (bloomTemplate == null || spawnSlots == null || spawnSlots.Length == 0) return;
+        if (spawnSlots == null || spawnSlots.Length == 0) return;
 
         EnsureStateArrays();
         if (HasAnyBloom()) return;
@@ -812,12 +841,9 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
             if (instance == null) continue;
 
             // Blooms remembered from a previous visit appear already full grown.
-            MusicGardenPod pod = instance.GetComponent<MusicGardenPod>();
-            if (pod != null)
-            {
-                MusicGardenPart part = parts[partIndex];
-                pod.Grow(part.growEndScale, part.growEndScale, 0f);
-            }
+            MusicGardenPod pod = ResolvePod(instance);
+            MusicGardenPart part = parts[partIndex];
+            pod.Grow(part.growEndScale, part.growEndScale, 0f);
 
             slotParts[i] = partIndex;
             slotInstances[i] = instance;
@@ -850,8 +876,8 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
         for (int i = 0; i < slotInstances.Length; i++)
         {
             if (slotInstances[i] == null) continue;
-            MusicGardenPod pod = slotInstances[i].GetComponent<MusicGardenPod>();
-            if (pod != null) pod.Pulse();
+            MusicGardenPod pod = ResolvePod(slotInstances[i]);
+            pod.Pulse();
         }
     }
 
