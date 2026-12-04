@@ -5,15 +5,6 @@ using UnityEngine.InputSystem;
 [RequireComponent(typeof(CharacterController))]
 public class PlayerController : MonoBehaviour
 {
-    public enum InputModes
-    {
-        MouseAndKeyboard,
-        Captury
-    }
-    
-    [Header("Input Mode")]
-    [SerializeField] public InputModes inputMode = InputModes.MouseAndKeyboard;
-    
     [Header("Movement Settings")]
     [SerializeField] private float moveSpeed = 3.0f;
     [SerializeField] private float gravity = -9.81f;
@@ -52,7 +43,7 @@ public class PlayerController : MonoBehaviour
     /// True when the game is reading motion from Captury instead of mouse/keyboard.
     /// Used to suppress keyboard prompts (a gesture hint will replace them later).
     /// </summary>
-    public static bool IsCapturyMode => Instance != null && Instance.inputMode == InputModes.Captury;
+    public static bool IsCapturyMode => Instance != null && UserBodyInterface.GetInstance().inputMode == UserBodyInterface.InputModes.Captury;
     
     private void Awake()
     {
@@ -128,7 +119,7 @@ public class PlayerController : MonoBehaviour
     
     private Vector2 GetMoveInput()
     {
-        if (inputMode == InputModes.MouseAndKeyboard)
+        if (UserBodyInterface.GetInstance().inputMode == UserBodyInterface.InputModes.MouseAndKeyboard)
         {
             return moveAction != null && moveAction.enabled
                 ? moveAction.ReadValue<Vector2>()

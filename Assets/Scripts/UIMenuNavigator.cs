@@ -94,6 +94,7 @@ public class UIMenuNavigator : MonoBehaviour
 
         HandleMouseHover();
         HandleKeyboard();
+        HandleCaptury();
     }
 
     private Transform ResolveContext()
@@ -206,5 +207,128 @@ public class UIMenuNavigator : MonoBehaviour
         }
 
         if (hoverVideo != null) hoverVideo.PlayFor(target.transform as RectTransform);
+    }
+    
+    private bool hasFoundLimbs = false;
+
+    private enum LegPos
+    {
+        Neutral,
+        Left,
+        Right,
+        Forward,
+        Backward
+    }
+    
+    private GameObject rightFoot;
+    private GameObject leftFoot;
+
+    private GameObject rightWrist;
+    private GameObject leftWrist;
+
+    private LegPos rightLegPos = LegPos.Neutral;
+    private LegPos leftLegPos = LegPos.Neutral;
+    
+    private bool handsClapping = false;
+    
+    private void HandleCaptury()
+    {
+        var body = UserBodyInterface.GetBodyObject();
+
+        if (body)
+        {
+            if (!hasFoundLimbs)
+            {
+                rightFoot = UserBodyInterface.GetLimb("RightFoot");
+                leftFoot = UserBodyInterface.GetLimb("LeftFoot");
+                
+                rightWrist = UserBodyInterface.GetLimb("RightHand");
+                leftWrist = UserBodyInterface.GetLimb("LeftHand");
+            }
+            
+            HandleFoot(rightFoot, ref rightLegPos);
+            HandleFoot(leftFoot, ref leftLegPos);
+            HandleClapping();
+        }
+    }
+
+    private void HandleFoot(GameObject foot, ref LegPos currentPos)
+    {
+        const float tolerance = 0.3f;
+        var flatPos = new Vector2(foot.transform.position.x, foot.transform.position.z);
+        
+        Debug.Log(flatPos);
+        
+        if (foot.transform.position.y > 0.1f) return;
+
+        // Neutral
+        if (currentPos != LegPos.Neutral)
+        {
+            if (Mathf.Abs(flatPos.x) < tolerance && Mathf.Abs(flatPos.y) < tolerance)
+            {
+                currentPos = LegPos.Neutral;
+            }
+        }
+
+        // Forward
+        if (currentPos != LegPos.Forward)
+        {
+            if (Mathf.Abs(flatPos.x) < tolerance && flatPos.y > tolerance)
+            {
+                currentPos = LegPos.Forward;
+                Move(-1);
+            }
+        }
+
+        // Backward
+        if (currentPos != LegPos.Backward)
+        {
+            if (Mathf.Abs(flatPos.x) < tolerance && flatPos.y < -tolerance)
+            {
+                currentPos = LegPos.Backward;
+                Move(1);
+            }
+        }
+        
+        // Left
+        if (currentPos != LegPos.Left)
+        {
+            if (flatPos.x < -tolerance && Mathf.Abs(flatPos.y) < tolerance)
+            {
+                currentPos = LegPos.Left;
+                Move(-1);
+            }
+        }
+
+        // Right
+        if (currentPos != LegPos.Right)
+        {
+            if (flatPos.x > tolerance && Mathf.Abs(flatPos.y) < tolerance)
+            {
+                currentPos = LegPos.Right;
+                Move(1);
+            }
+        }
+    }
+
+    private void HandleClapping()
+    {
+        float handsSeparation = Vector3.Distance(rightWrist.transform.position, leftWrist.transform.position);
+
+        if (handsClapping)
+        {
+            if (handsSeparation > 0.15f)
+            {
+                handsClapping = false;
+            }
+        }
+        else
+        {
+            if (handsSeparation < 0.10f)
+            {
+                handsClapping = true;
+                Confirm();
+            }
+        }
     }
 }

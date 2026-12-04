@@ -218,8 +218,8 @@ public class ClimbingMinigame : MonoBehaviour, IMinigameSession
     private State state = State.Idle;               // current minigame phase
     private ClimbingTrigger trigger;                // trigger zone providing the start area collider
     private List<GameObject> spawnedLedges;         // ledges spawned this route (bottom to top)
-    private List<int> laneOrder;                    // lane index (0..lanesPerSection-1) of each spawned ledge
-    private int currentLedge;                       // index of the ledge the player must grab next
+    public List<int> laneOrder;                     // lane index (0..lanesPerSection-1) of each spawned ledge
+    public int currentLedge;                        // index of the ledge the player must grab next
     private int misses;                             // wrong-key count for this route
     private GameObject currentHoldLedge;            // ledge the player is currently hanging on
     private bool inTransit;                         // player is gliding toward the hold ledge
