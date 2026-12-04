@@ -27,8 +27,8 @@ public class MusicGardenPart
     [Tooltip("Song stem/layer for this part. Leave empty until the audio is added.")]
     public AudioClip clip;
 
-    [Range(0f, 1f)]
-    [Tooltip("Layer volume used once audio is wired up.")]
+    [Range(0f, 2f)]
+    [Tooltip("Layer volume. Values above 1 boost the stem; 2 is roughly twice as loud.")]
     public float volume = 1f;
 
     [Tooltip("Scale multiplier the plant starts at when placed (its sprout size). 0.33 = one third size.")]

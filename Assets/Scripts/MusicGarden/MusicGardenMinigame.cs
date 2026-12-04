@@ -62,10 +62,12 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
 
     private float loopTimer;
     private int loopCount = 1;
+    private bool loopStarted;
     private bool[] toggledParts;
     private int[] slotParts;
     private GameObject[] slotInstances;
     private AudioSource[] partSources;
+    private MusicGardenGain[] partGains;
 
     // Single-line carousel: the tile at SelectedIndex sits in the middle and is the
     // one that can be toggled. Moving the line slides every tile along by one slot.
@@ -149,6 +151,7 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
 
         if (parts == null || parts.Length == 0) parts = CreateDefaultParts();
         if (hubMusic == null) hubMusic = FindAnyObjectByType<SceneMusic>(FindObjectsInactive.Include);
+        ResolveFocusTarget();
         ResolveDoneButton();
         EnsureCarousel();
         if (panelRoot != null) panelRoot.SetActive(false);
@@ -197,6 +200,37 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
         ResolveDoneButton();
     }
 
+    /// <summary>Editor-time wiring used by the MusicGarden scene builder.</summary>
+    public void ConfigureFocusTarget(Transform focus)
+    {
+        focusTarget = focus;
+    }
+
+    /// <summary>
+    /// Editor-time helper that authors the carousel hierarchy into the open scene
+    /// (creates the Carousel, re-homes the palette tiles and moves Done into it).
+    /// </summary>
+    public void BuildCarouselInScene()
+    {
+        ResolveDoneButton();
+        carouselReady = false;
+        EnsureCarousel();
+
+        // Store the authored tiles at their base scale. The carousel applies the
+        // centred/neighbour zoom at runtime; saving the zoomed scale would make it
+        // compound every time the scene is re-authored.
+        if (paletteIcons != null)
+        {
+            for (int i = 0; i < paletteIcons.Length; i++)
+            {
+                MusicGardenPaletteIcon icon = paletteIcons[i];
+                if (icon != null) icon.transform.localScale = Vector3.one;
+            }
+        }
+
+        if (doneRect != null) doneRect.localScale = Vector3.one;
+    }
+
     /// <summary>Opens the garden and starts the loop clock.</summary>
     public void StartGarden()
     {
@@ -209,11 +243,16 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
         IsPlaying = true;
         loopTimer = 0f;
         loopCount = 1;
+        // Only keep the clock running now if the garden already has blooms restored;
+        // otherwise it waits for the first plant to be toggled on.
+        loopStarted = HasAnyBloom();
 
         // Ignore the confirm key on the same frame the garden was opened with it.
         gardenOpenedFrame = Time.frameCount;
 
         selectedIndex = 0;
+        ResolveFocusTarget();
+        ResolveDoneButton();
         EnsureCarousel();
         RefreshPalette();
         SyncAudio();
@@ -244,6 +283,9 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
         if (!IsPlaying) return;
 
         IsPlaying = false;
+        loopStarted = false;
+        loopTimer = 0f;
+        loopCount = 1;
 
         SaveArrangement();
         RefreshPalette();
@@ -264,17 +306,24 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
         HandleNavigationInput();
         UpdateCarousel(Time.deltaTime);
 
-        float length = LoopLength;
-        loopTimer += Time.deltaTime;
-
-        int safety = 0;
-        while (loopTimer >= length && safety++ < 8)
+        // Before the first plant is placed there is nothing to play, so the loop
+        // clock stays parked. Once it has started it keeps running even if every
+        // plant is later toggled off.
+        if (loopStarted)
         {
-            loopTimer -= length;
-            loopCount++;
-            OnLoopBoundary();
+            float length = LoopLength;
+            loopTimer += Time.deltaTime;
+
+            int safety = 0;
+            while (loopTimer >= length && safety++ < 8)
+            {
+                loopTimer -= length;
+                loopCount++;
+                OnLoopBoundary();
+            }
         }
 
+        ApplyPartVolumes();
         UpdateLoopUI();
     }
 
@@ -393,6 +442,17 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
             MusicGardenPaletteIcon icon = paletteIcons[i];
             if (icon == null) continue;
 
+            // Palette icons beyond the part count have no sound to show. Hide them so
+            // they don't overlap the carousel (the part list can be shorter than the
+            // authored icon count after sounds are removed in the inspector).
+            if (i >= PartCount)
+            {
+                icon.gameObject.SetActive(false);
+                continue;
+            }
+
+            icon.gameObject.SetActive(true);
+
             RectTransform rt = icon.transform as RectTransform;
             if (rt == null) continue;
 
@@ -506,8 +566,11 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
             float scale = centered ? 1.2f : Mathf.Lerp(1f, 0.55f, norm);
             float alpha = centered ? 1f : 1f - norm;
 
-            if (i < paletteIcons.Length)
+            // The line has exactly PartCount sound tiles; the final cell is Done.
+            if (i < PartCount)
             {
+                if (paletteIcons == null || i >= paletteIcons.Length) continue;
+
                 MusicGardenPaletteIcon icon = paletteIcons[i];
                 if (icon == null) continue;
 
@@ -552,13 +615,74 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
         return offset;
     }
 
-    /// <summary>Finds the Done button in the panel if it was not wired in the inspector.</summary>
+    /// <summary>
+    /// Finds the Done button if it was not wired in the inspector. Searches the panel
+    /// by name first, then any descendant button whose name contains "done".
+    /// </summary>
     private void ResolveDoneButton()
     {
-        if (doneButton != null || panelRoot == null) return;
+        if (doneButton != null) return;
 
-        Transform done = panelRoot.transform.Find("DoneButton");
-        if (done != null) doneButton = done.GetComponent<Button>();
+        if (panelRoot != null)
+        {
+            Transform done = panelRoot.transform.Find("DoneButton");
+            if (done != null) doneButton = done.GetComponent<Button>();
+
+            if (doneButton == null)
+            {
+                Button[] panelButtons = panelRoot.GetComponentsInChildren<Button>(true);
+                for (int i = 0; i < panelButtons.Length; i++)
+                {
+                    Button button = panelButtons[i];
+                    if (button != null && button.name.IndexOf("done", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        doneButton = button;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (doneButton == null)
+        {
+            Button[] sceneButtons = FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < sceneButtons.Length; i++)
+            {
+                Button button = sceneButtons[i];
+                if (button != null && button.name.IndexOf("done", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    doneButton = button;
+                    break;
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Finds the flower bed transform if the focus target was lost (for example after
+    /// swapping the bed model). Matches "FlowerBed" / "flower bed" case-insensitively.
+    /// </summary>
+    private void ResolveFocusTarget()
+    {
+        if (focusTarget != null) return;
+
+        Transform[] all = FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        Transform fallback = null;
+        for (int i = 0; i < all.Length; i++)
+        {
+            Transform candidate = all[i];
+            if (candidate == null) continue;
+
+            string name = candidate.name;
+            bool isBed = name.IndexOf("flowerbed", StringComparison.OrdinalIgnoreCase) >= 0
+                         || name.IndexOf("flower bed", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (!isBed) continue;
+
+            fallback = candidate;
+            if (string.Equals(name, "FlowerBed", StringComparison.OrdinalIgnoreCase)) break;
+        }
+
+        if (fallback != null) focusTarget = fallback;
     }
 
     /// <summary>
@@ -623,7 +747,17 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
         slotInstances[slot] = instance;
         toggledParts[partIndex] = true;
 
-        // Not started here on purpose: the layer begins at the next loop boundary.
+        // The first plant starts the song immediately. Later plants still quantize
+        // to the next loop boundary so the layers stay in time.
+        bool startedNow = false;
+        if (!loopStarted)
+        {
+            loopStarted = true;
+            loopTimer = 0f;
+            loopCount = 1;
+            startedNow = true;
+            SyncAudio();
+        }
 
         MusicGardenPod pod = ResolvePod(instance);
         MusicGardenPart part = parts[partIndex];
@@ -631,7 +765,9 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
 
         if (instructionText != null)
         {
-            instructionText.text = "Added '" + parts[partIndex].Label + "'. It starts next loop; press again to remove it.";
+            string timing = startedNow ? "It starts now." : "It starts next loop.";
+            instructionText.text = "Added '" + parts[partIndex].Label + "'. " + timing +
+                                   " Press again to remove it.";
         }
     }
 
@@ -672,7 +808,7 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
         AudioSource source = PartSource(partIndex);
         if (source == null) return;
 
-        source.volume = Mathf.Clamp01(parts[partIndex].volume);
+        ApplySourceVolume(partIndex, source);
 
         // Always start from the top of the loop; the loop clock (not the clip) drives
         // when each stem plays, so layers reset together every measures-per-loop.
@@ -708,6 +844,54 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
         }
     }
 
+    /// <summary>
+    /// Applies each part's inspector volume to its live AudioSource every frame, so
+    /// dragging a part's Volume slider during play changes the audio immediately.
+    /// </summary>
+    private void ApplyPartVolumes()
+    {
+        if (parts == null || partSources == null) return;
+
+        int count = Mathf.Min(parts.Length, partSources.Length);
+        for (int i = 0; i < count; i++)
+        {
+            AudioSource source = partSources[i];
+            if (source == null) continue;
+
+            ApplySourceVolume(i, source);
+        }
+    }
+
+    /// <summary>
+    /// Maps a part's inspector volume (0..2) onto its source. Native volume handles
+    /// the 0..1 range and the gain filter supplies the boost above 1.
+    /// </summary>
+    private void ApplySourceVolume(int partIndex, AudioSource source)
+    {
+        float volume = Mathf.Max(0f, parts[partIndex].volume);
+        source.volume = Mathf.Clamp01(volume);
+
+        MusicGardenGain gain = GetGain(partIndex, source);
+        if (gain != null) gain.gain = Mathf.Max(1f, volume);
+    }
+
+    /// <summary>Finds (or adds) the gain filter used to boost a part above volume 1.</summary>
+    private MusicGardenGain GetGain(int partIndex, AudioSource source)
+    {
+        if (partGains == null || partGains.Length != parts.Length)
+        {
+            partGains = new MusicGardenGain[parts.Length];
+        }
+
+        MusicGardenGain gain = partGains[partIndex];
+        if (gain != null || source == null) return gain;
+
+        gain = source.GetComponent<MusicGardenGain>();
+        if (gain == null) gain = source.gameObject.AddComponent<MusicGardenGain>();
+        partGains[partIndex] = gain;
+        return gain;
+    }
+
     /// <summary>Stops every part's layer (called when the garden closes).</summary>
     private void StopAllAudio()
     {
@@ -728,6 +912,7 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
         if (partSources == null || partSources.Length != parts.Length)
         {
             partSources = new AudioSource[parts.Length];
+            partGains = new MusicGardenGain[parts.Length];
         }
 
         AudioSource source = partSources[partIndex];
@@ -741,6 +926,10 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
         // Stems are scheduled by the 4-measure loop, not by the clip looping itself.
         source.loop = false;
         source.spatialBlend = 0f; // 2D: audible regardless of listener/camera placement
+
+        MusicGardenGain gain = audioGo.AddComponent<MusicGardenGain>();
+        partGains[partIndex] = gain;
+
         partSources[partIndex] = source;
         return source;
     }
@@ -973,9 +1162,10 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
     private void FaceFocus()
     {
         PlayerController player = PlayerController.Instance;
-        if (player == null || focusTarget == null) return;
+        if (player == null) return;
 
-        Vector3 direction = focusTarget.position - player.transform.position;
+        Vector3 target = focusTarget != null ? focusTarget.position : GetSpawnCenter();
+        Vector3 direction = target - player.transform.position;
         direction.y = 0f;
         if (direction.sqrMagnitude >= 0.0001f)
         {
@@ -983,6 +1173,23 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
         }
 
         PlayerSessionControl.SetPitchOffset(focusPitchDown);
+    }
+
+    /// <summary>Average position of the spawn slots, used when no focus target exists.</summary>
+    private Vector3 GetSpawnCenter()
+    {
+        if (spawnSlots == null || spawnSlots.Length == 0) return transform.position;
+
+        Vector3 sum = Vector3.zero;
+        int count = 0;
+        for (int i = 0; i < spawnSlots.Length; i++)
+        {
+            if (spawnSlots[i] == null) continue;
+            sum += spawnSlots[i].position;
+            count++;
+        }
+
+        return count > 0 ? sum / count : transform.position;
     }
 
     public Color GetPartColor(int partIndex)

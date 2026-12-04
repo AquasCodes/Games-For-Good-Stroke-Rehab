@@ -35,16 +35,24 @@ public static class MusicGardenSceneBuilder
             return;
         }
 
-        GameObject flowerBed = GameObject.Find("FlowerBed");
+        GameObject flowerBed = FindFlowerBed();
         if (flowerBed == null)
         {
-            Debug.LogError("[MusicGardenSceneBuilder] Could not find 'FlowerBed' in HubScene.");
+            Debug.LogError("[MusicGardenSceneBuilder] Could not find a flower bed (a GameObject named 'FlowerBed') in HubScene.");
             return;
         }
 
         GameObject existing = GameObject.Find(RootName);
         if (existing != null)
         {
+            bool rebuild = EditorUtility.DisplayDialog("Rebuild Music Garden",
+                "This replaces the existing Music Garden and resets its parts, clips, bloom models and " +
+                "per-flower settings.\n\nUse Tools > Highland Coasts > Refresh Music Garden (HubScene) " +
+                "to re-wire the camera/UI and keep your sounds.",
+                "Rebuild anyway", "Cancel");
+
+            if (!rebuild) return;
+
             Undo.DestroyObjectImmediate(existing);
         }
 
@@ -86,6 +94,9 @@ public static class MusicGardenSceneBuilder
         manager.ConfigureReferences(panel, instruction, loopLabel, loopFill, icons, bloomTemplate, spawnSlots,
             flowerBed.transform);
 
+        // Author the sliding carousel into the scene itself (not just at runtime).
+        manager.BuildCarouselInScene();
+
         SceneMusic hubMusic = Object.FindAnyObjectByType<SceneMusic>(FindObjectsInactive.Include);
         if (hubMusic != null) manager.ConfigureHubMusic(hubMusic);
 
@@ -101,6 +112,82 @@ public static class MusicGardenSceneBuilder
                   "': " + PodCount + " spawn slots, bloom template, proximity trigger, and a " + RowCount +
                   "-row palette. Save the scene (Ctrl+S). Audio is intentionally unwired; " +
                   "the loop uses a placeholder clock until stems are assigned.");
+    }
+
+    /// <summary>
+    /// Non-destructive repair for an existing garden: re-wires the camera focus to the
+    /// current flower-bed model and re-authors the carousel/Done UI into the scene,
+    /// without touching the palette parts, clips or bloom models already set up.
+    /// </summary>
+    [MenuItem("Tools/Highland Coasts/Refresh Music Garden (HubScene)")]
+    public static void Refresh()
+    {
+        if (Application.isPlaying)
+        {
+            Debug.LogWarning("[MusicGardenSceneBuilder] Exit Play mode first.");
+            return;
+        }
+
+        var scene = EditorSceneManager.GetActiveScene();
+        if (!scene.IsValid() || scene.name != "HubScene")
+        {
+            Debug.LogWarning("[MusicGardenSceneBuilder] Open HubScene first.");
+            return;
+        }
+
+        GameObject root = GameObject.Find(RootName);
+        MusicGardenMinigame manager = root != null ? root.GetComponent<MusicGardenMinigame>() : null;
+        if (manager == null)
+        {
+            Debug.LogError("[MusicGardenSceneBuilder] No MusicGarden found. Run Build Music Garden first.");
+            return;
+        }
+
+        GameObject flowerBed = FindFlowerBed();
+        if (flowerBed != null)
+        {
+            manager.ConfigureFocusTarget(flowerBed.transform);
+        }
+        else
+        {
+            Debug.LogWarning("[MusicGardenSceneBuilder] No flower bed found; the camera will aim at the spawn slots instead.");
+        }
+
+        manager.BuildCarouselInScene();
+
+        EditorUtility.SetDirty(manager);
+        EditorSceneManager.MarkSceneDirty(scene);
+        Selection.activeGameObject = root;
+
+        Debug.Log("[MusicGardenSceneBuilder] Refreshed '" + RootName +
+                  "': camera focus re-wired and carousel/Done UI re-authored in the scene. Parts were kept.");
+    }
+
+    /// <summary>
+    /// Finds the current flower-bed model. Accepts the exact "FlowerBed" name or any
+    /// object whose name contains "flowerbed" (case-insensitive), including inactive.
+    /// </summary>
+    private static GameObject FindFlowerBed()
+    {
+        GameObject exact = GameObject.Find("FlowerBed");
+        if (exact != null) return exact;
+
+        Transform[] all = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include,
+            FindObjectsSortMode.None);
+        for (int i = 0; i < all.Length; i++)
+        {
+            Transform candidate = all[i];
+            if (candidate == null) continue;
+
+            string name = candidate.name;
+            if (name.IndexOf("flowerbed", System.StringComparison.OrdinalIgnoreCase) >= 0
+                || name.IndexOf("flower bed", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return candidate.gameObject;
+            }
+        }
+
+        return null;
     }
 
     private static Bounds GetBedBounds(GameObject flowerBed)
