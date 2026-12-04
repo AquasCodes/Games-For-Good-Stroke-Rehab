@@ -184,6 +184,11 @@ public class PauseMenu : MonoBehaviour
     public void SetPaused(bool paused)
     {
         if (IsPaused == paused) return;
+
+        // Never open the pause menu while a minigame is running. Closing the menu
+        // (paused == false) is always allowed.
+        if (paused && MinigameSessionActivity.IsAnyActive()) return;
+
         IsPaused = paused;
 
         if (inventoryPanel != null) inventoryPanel.CloseInventory();
