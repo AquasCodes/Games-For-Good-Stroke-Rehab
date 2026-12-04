@@ -12,7 +12,9 @@ public class MusicGardenPod : MonoBehaviour
 
     private MaterialPropertyBlock propertyBlock;
     private Vector3 baseScale;
+    private Vector3 restScale;
     private bool baseScaleCaptured;
+    private bool isGrowing;
     private int partIndex = -1;
 
     public int PartIndex => partIndex;
@@ -48,6 +50,7 @@ public class MusicGardenPod : MonoBehaviour
     {
         if (baseScaleCaptured) return;
         baseScale = transform.localScale;
+        restScale = baseScale;
         baseScaleCaptured = true;
     }
 
@@ -67,10 +70,52 @@ public class MusicGardenPod : MonoBehaviour
         if (label != null) label.text = text;
     }
 
-    /// <summary>Small pop when a tone is added or the song loops.</summary>
-    public void Pulse()
+    /// <summary>
+    /// Grows the plant in when it is placed: starts at startScale (relative to the
+    /// template's size) and eases up to endScale over duration seconds.
+    /// </summary>
+    public void Grow(float startScale, float endScale, float duration)
     {
         if (!isActiveAndEnabled) return;
+        CaptureBaseScale();
+        StopAllCoroutines();
+
+        restScale = baseScale * Mathf.Max(0f, endScale);
+        isGrowing = true;
+
+        if (duration <= 0f)
+        {
+            transform.localScale = restScale;
+            isGrowing = false;
+            return;
+        }
+
+        StartCoroutine(GrowRoutine(Mathf.Max(0f, startScale), Mathf.Max(0f, endScale), duration));
+    }
+
+    private IEnumerator GrowRoutine(float startScale, float endScale, float duration)
+    {
+        transform.localScale = baseScale * startScale;
+
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            // Ease-out: shoots up quickly as a sprout, then settles into full size.
+            float eased = 1f - (1f - t) * (1f - t);
+            transform.localScale = baseScale * Mathf.LerpUnclamped(startScale, endScale, eased);
+            yield return null;
+        }
+
+        transform.localScale = restScale;
+        isGrowing = false;
+    }
+
+    /// <summary>Small pop when the song loops. Skipped while the plant is still growing in.</summary>
+    public void Pulse()
+    {
+        if (!isActiveAndEnabled || isGrowing) return;
         CaptureBaseScale();
         StopAllCoroutines();
         StartCoroutine(PulseRoutine());
@@ -86,10 +131,10 @@ public class MusicGardenPod : MonoBehaviour
             elapsed += Time.deltaTime;
             float t = Mathf.Clamp01(elapsed / duration);
             float bump = Mathf.Sin(t * Mathf.PI);
-            transform.localScale = baseScale * (1f + 0.12f * bump);
+            transform.localScale = restScale * (1f + 0.12f * bump);
             yield return null;
         }
 
-        transform.localScale = baseScale;
+        transform.localScale = restScale;
     }
 }

@@ -18,12 +18,30 @@ public class MusicGardenPart
     [Tooltip("Palette/pod tint for this part.")]
     public Color color = Color.white;
 
+    [Tooltip("Flower model/prefab spawned for this part. Falls back to the garden's Bloom Template when empty.")]
+    public GameObject bloomPrefab;
+
+    [Tooltip("Vertical offset for this part's flower when spawned. Positive lifts it up, negative lowers it.")]
+    public float spawnHeightOffset = 0f;
+
     [Tooltip("Song stem/layer for this part. Leave empty until the audio is added.")]
     public AudioClip clip;
 
-    [Range(0f, 1f)]
-    [Tooltip("Layer volume used once audio is wired up.")]
+    [Range(0f, 2f)]
+    [Tooltip("Layer volume. Values above 1 boost the stem; 2 is roughly twice as loud.")]
     public float volume = 1f;
+
+    [Tooltip("Scale multiplier the plant starts at when placed (its sprout size). 0.33 = one third size.")]
+    [Min(0f)]
+    public float growStartScale = 0.33f;
+
+    [Tooltip("Scale multiplier the plant grows to. 1 = the template's original full size.")]
+    [Min(0f)]
+    public float growEndScale = 1f;
+
+    [Tooltip("Seconds for the plant to grow from the start scale to the end scale.")]
+    [Min(0f)]
+    public float growDuration = 1.5f;
 
     public string Label => string.IsNullOrEmpty(displayName) ? shortName : displayName;
 
