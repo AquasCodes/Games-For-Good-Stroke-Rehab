@@ -25,6 +25,18 @@ public class MusicGardenPart
     [Tooltip("Layer volume used once audio is wired up.")]
     public float volume = 1f;
 
+    [Tooltip("Scale multiplier the plant starts at when placed (its sprout size). 0.33 = one third size.")]
+    [Min(0f)]
+    public float growStartScale = 0.33f;
+
+    [Tooltip("Scale multiplier the plant grows to. 1 = the template's original full size.")]
+    [Min(0f)]
+    public float growEndScale = 1f;
+
+    [Tooltip("Seconds for the plant to grow from the start scale to the end scale.")]
+    [Min(0f)]
+    public float growDuration = 1.5f;
+
     public string Label => string.IsNullOrEmpty(displayName) ? shortName : displayName;
 
     public string ShortLabel => string.IsNullOrEmpty(shortName) ? "?" : shortName;

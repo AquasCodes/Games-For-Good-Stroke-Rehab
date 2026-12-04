@@ -626,7 +626,11 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
         // Not started here on purpose: the layer begins at the next loop boundary.
 
         MusicGardenPod pod = instance.GetComponent<MusicGardenPod>();
-        if (pod != null) pod.Pulse();
+        if (pod != null)
+        {
+            MusicGardenPart part = parts[partIndex];
+            pod.Grow(part.growStartScale, part.growEndScale, part.growDuration);
+        }
 
         if (instructionText != null)
         {
@@ -807,6 +811,14 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
             GameObject instance = SpawnBloom(partIndex, i);
             if (instance == null) continue;
 
+            // Blooms remembered from a previous visit appear already full grown.
+            MusicGardenPod pod = instance.GetComponent<MusicGardenPod>();
+            if (pod != null)
+            {
+                MusicGardenPart part = parts[partIndex];
+                pod.Grow(part.growEndScale, part.growEndScale, 0f);
+            }
+
             slotParts[i] = partIndex;
             slotInstances[i] = instance;
             toggledParts[partIndex] = true;
@@ -870,6 +882,8 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
 
     private void EnsureStateArrays()
     {
+        SanitizePartGrowth();
+
         int partCount = PartCount;
         int slotCount = spawnSlots != null ? spawnSlots.Length : 0;
 
@@ -887,6 +901,28 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
         if (slotInstances == null || slotInstances.Length != slotCount)
         {
             slotInstances = new GameObject[slotCount];
+        }
+    }
+
+    /// <summary>
+    /// Scenes saved before the growth fields existed deserialize them as 0. Restore
+    /// sensible defaults so old gardens still grow in instead of shrinking to nothing.
+    /// </summary>
+    private void SanitizePartGrowth()
+    {
+        if (parts == null) return;
+
+        for (int i = 0; i < parts.Length; i++)
+        {
+            MusicGardenPart part = parts[i];
+            if (part == null) continue;
+
+            if (part.growStartScale <= 0f && part.growEndScale <= 0f)
+            {
+                part.growStartScale = 0.33f;
+                part.growEndScale = 1f;
+                part.growDuration = 1.5f;
+            }
         }
     }
 
