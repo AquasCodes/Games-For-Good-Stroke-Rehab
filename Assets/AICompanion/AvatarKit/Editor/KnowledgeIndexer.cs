@@ -30,10 +30,12 @@ public static class KnowledgeIndexer
     [MenuItem("Tools/AI Avatar/Build Knowledge Index")]
     static void Build()
     {
-        if (!AvatarVoiceAPI.HasKey)
+        // AvatarKit 2: the index is built through the same connection as the
+        // app (your Worker, or the key file).
+        string problem = AvatarConnection.Problem();
+        if (problem != null)
         {
-            EditorUtility.DisplayDialog("Build Knowledge Index",
-                "No API key. Create your key file first:\n" + AvatarVoiceAPI.KeyPath, "OK");
+            EditorUtility.DisplayDialog("Build Knowledge Index", problem, "OK");
             return;
         }
         if (!Directory.Exists(Folder))
@@ -80,11 +82,16 @@ public static class KnowledgeIndexer
 
         var index = new KnowledgeIndex
         { embedModel = AvatarKnowledge.EmbedModel, chunks = chunks.ToArray() };
-        File.WriteAllText(AvatarKnowledge.IndexPath, JsonUtility.ToJson(index));
+        // AvatarKit 2: written into Assets/Resources so the index is packed
+        // inside phone and web builds. The AvatarKit 1 copy is removed so
+        // there is only one.
+        Directory.CreateDirectory(Path.GetDirectoryName(AvatarKnowledge.ResourcesIndexPath));
+        File.WriteAllText(AvatarKnowledge.ResourcesIndexPath, JsonUtility.ToJson(index));
+        if (File.Exists(AvatarKnowledge.IndexPath)) AssetDatabase.DeleteAsset(AvatarKnowledge.IndexPath);
         AssetDatabase.Refresh();
 
         Debug.Log("[AvatarKit] Indexed " + chunks.Count + " chunks from " +
-                  files.Length + " file(s) -> " + AvatarKnowledge.IndexPath);
+                  files.Length + " file(s) -> " + AvatarKnowledge.ResourcesIndexPath);
         EditorUtility.DisplayDialog("Build Knowledge Index",
             "Indexed " + chunks.Count + " chunks from " + files.Length + " file(s).\n\n" +
             "Re-run this whenever a knowledge file changes. Press Play and ask " +
@@ -125,12 +132,12 @@ public static class KnowledgeIndexer
     {
         var body = "{\"model\":\"" + AvatarKnowledge.EmbedModel + "\",\"input\":\"" +
                    AvatarVoiceAPI.Escape(text) + "\"}";
-        using (var req = new UnityWebRequest("https://api.openai.com/v1/embeddings", "POST"))
+        using (var req = new UnityWebRequest(AvatarConnection.OpenAIUrl(AvatarConnection.Link.Embeddings), "POST"))
         {
             req.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(body));
             req.downloadHandler = new DownloadHandlerBuffer();
             req.SetRequestHeader("Content-Type", "application/json");
-            req.SetRequestHeader("Authorization", "Bearer " + AvatarVoiceAPI.ApiKey);
+            AvatarConnection.SignOpenAI(req);
             req.timeout = 30;
             var op = req.SendWebRequest();
             while (!op.isDone) System.Threading.Thread.Sleep(15);

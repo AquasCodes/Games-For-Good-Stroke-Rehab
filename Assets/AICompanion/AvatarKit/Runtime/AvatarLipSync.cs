@@ -66,7 +66,7 @@ public class AvatarLipSync : MonoBehaviour
     /// <summary>False when the mesh has no usable mouth shape -- AvatarBody then nods the head instead.</summary>
     public bool HasMouthShape { get { return _jaw >= 0; } }
     public float PeakOpen { get { return peakOpen; } }
-    public bool IsSpeaking { get { return source != null && source.isPlaying; } }
+    public bool IsSpeaking { get { return externalLevel > 0.001f || (source != null && source.isPlaying); } }
 
     void Awake()
     {
@@ -154,11 +154,26 @@ public class AvatarLipSync : MonoBehaviour
         return s;
     }
 
+    /// <summary>AvatarKit 2, web live talk: there the BROWSER plays her voice,
+    /// not the AudioSource, so there is nothing here to listen to. AvatarLive
+    /// writes the loudness into this instead. -1 = not in use.</summary>
+    [HideInInspector] public float externalLevel = -1f;
+
     void LateUpdate()
     {
         float tA = 0f, tO = 0f, tE = 0f;
 
-        if (source != null && source.isPlaying && source.clip != null)
+        if (externalLevel >= 0f)
+        {
+            if (externalLevel > noiseFloor)
+            {
+                tA = Mathf.Clamp(externalLevel * gain, 0f, maxJaw);
+                float shaped = Mathf.Clamp01(tA / Mathf.Max(maxJaw, 1f));
+                tO = 0.5f * 55f * shaped;       // no tone information on the web: a middle mouth shape
+                tE = 0.5f * 45f * shaped;
+            }
+        }
+        else if (source != null && source.isPlaying && source.clip != null)
         {
             source.GetOutputData(_samples, 0);
             float sum = 0f;

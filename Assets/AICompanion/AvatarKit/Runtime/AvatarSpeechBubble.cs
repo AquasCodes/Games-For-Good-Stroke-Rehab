@@ -226,13 +226,17 @@ public class AvatarSpeechBubble : MonoBehaviour
     void Update()
     {
         // Voice hook: a new clip started playing -> new bubble timed to its length.
-        if (voice != null && voice.isPlaying && voice.clip != null && voice.clip != _lastClip)
+        // AvatarKit 2: in live talk and in Text mode there is no "one clip per
+        // line" to hang the timing on, so AvatarBrain calls Show() itself.
+        bool driven = brain != null && brain.DrivesBubble;
+        if (driven) _lastClip = null;
+        else if (voice != null && voice.isPlaying && voice.clip != null && voice.clip != _lastClip)
         {
             _lastClip = voice.clip;
             string line = brain != null ? brain.LastReply : "";
             if (!string.IsNullOrEmpty(line)) Show(line, voice.clip.length);
         }
-        if (voice != null && !voice.isPlaying) _lastClip = null;
+        if (!driven && voice != null && !voice.isPlaying) _lastClip = null;
 
         if (_start < 0f) { VisibleText = ""; return; }
 
@@ -245,46 +249,28 @@ public class AvatarSpeechBubble : MonoBehaviour
         int visible = t >= _duration ? n : Mathf.Clamp(Mathf.CeilToInt(n * (t / _duration)), 1, n);
         VisibleText = string.Join(" ", _words, 0, Mathf.Max(visible, 0));
 
-        bool audioDone = voice == null || !voice.isPlaying;
-        if (t >= _duration + lingerSeconds && audioDone) { _start = -1f; _words = new string[0]; VisibleText = ""; }
+        bool audioDone = driven ? !brain.IsSpeaking : (voice == null || !voice.isPlaying);
+        // Silent Text mode: there is no voice to wait for, and the words are
+        // the whole reply -- keep them up until the next one replaces them.
+        bool keep = driven && brain.KeepBubbleUp;
+        if (t >= _duration + lingerSeconds && audioDone && !keep) { _start = -1f; _words = new string[0]; VisibleText = ""; }
     }
 
     // ---------- Drawing ----------
 
-    /// <summary>
-    /// Portrait Mode: when true the bubble hangs beside an on-screen rectangle (set by
-    /// CompanionDisplayController) instead of from the 3D head, and it has no tail. The rectangle is in
-    /// GUI pixels (origin top-left).
-    /// </summary>
-    [System.NonSerialized] public bool useScreenAnchor;
-    [System.NonSerialized] public Rect screenAnchorRect;
-
     void OnGUI()
     {
         if (_start < 0f || string.IsNullOrEmpty(VisibleText)) return;
-
-        Camera cam = null;
-        Vector3 sp = Vector3.zero;
-        if (!useScreenAnchor)
-        {
-            cam = Camera.main;
-            if (cam == null) return;
-        }
+        var cam = Camera.main;
+        if (cam == null) return;
 
         if (_dirty || _style == null) { BuildStyles(); FreeTextures(); _dirty = false; }
 
-        if (!useScreenAnchor)
-        {
-            // Anchor: head + offset, in the CAMERA's right/up so the offset reads the same from any angle.
-            Vector3 world = anchor.position + Vector3.up * _noHeadLift
-                          + cam.transform.right * worldOffset.x + cam.transform.up * worldOffset.y + cam.transform.forward * worldOffset.z;
-            sp = cam.WorldToScreenPoint(world);
-            if (sp.z < 0f) return;   // behind the camera
-        }
-
-        // Portrait Mode has no tail: the bubble sits right next to the portrait.
-        TailStyle savedTail = tail;
-        if (useScreenAnchor) tail = TailStyle.None;
+        // Anchor: head + offset, in the CAMERA's right/up so the offset reads the same from any angle.
+        Vector3 world = anchor.position + Vector3.up * _noHeadLift
+                      + cam.transform.right * worldOffset.x + cam.transform.up * worldOffset.y + cam.transform.forward * worldOffset.z;
+        Vector3 sp = cam.WorldToScreenPoint(world);
+        if (sp.z < 0f) return;   // behind the camera
 
         string text = VisibleText;
 
@@ -302,19 +288,9 @@ public class AvatarSpeechBubble : MonoBehaviour
         float nameH = showName ? _nameStyle.lineHeight + 2f : 0f;
 
         // Position: tail tip on the anchor point. No room on the right? Hang it to the left.
-        bool flip = false;
-        float x, y;
-        if (useScreenAnchor)
-        {
-            x = screenAnchorRect.xMax + 14f;                 // right of the portrait, top aligned
-            y = screenAnchorRect.y + nameH;
-        }
-        else
-        {
-            flip = sp.x - inset + w > Screen.width - 16f;
-            x = flip ? sp.x - w + inset : sp.x - inset;
-            y = Screen.height - sp.y - h - tailH;            // GUI y runs top-down
-        }
+        bool flip = sp.x - inset + w > Screen.width - 16f;
+        float x = flip ? sp.x - w + inset : sp.x - inset;
+        float y = Screen.height - sp.y - h - tailH;          // GUI y runs top-down
         x = Mathf.Clamp(x, 16f, Screen.width - w - 16f);
         y = Mathf.Clamp(y, 16f + nameH, Screen.height - h - tailH - 16f);
         var body = new Rect(x, y, w, h);
@@ -368,8 +344,6 @@ public class AvatarSpeechBubble : MonoBehaviour
         if (showName && brain != null && brain.persona != null)
             GUI.Label(new Rect(x + 4f, y - nameH, w, nameH), brain.persona.characterName, _nameStyle);
         GUI.Label(new Rect(x + (w - innerW) * 0.5f, y + (h - textH) * 0.5f, innerW, textH), text, _style);
-
-        tail = savedTail;
     }
 
     void BuildStyles()
