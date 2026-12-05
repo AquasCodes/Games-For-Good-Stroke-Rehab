@@ -212,7 +212,7 @@ MonoBehaviour:
   microphoneIndex: 0
   recordSeconds: 15
   sampleRate: 16000
-  greetOnStart: 1
+  greetOnStart: 0
   showUI: 1
   showKnowledgePanel: 1
   showReplyBox: 1
