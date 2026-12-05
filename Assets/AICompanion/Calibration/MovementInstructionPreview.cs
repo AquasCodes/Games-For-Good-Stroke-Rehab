@@ -2,8 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// DEVELOPER PREVIEW PANEL for tuning the movement instructions without walking through calibration.
-/// Shows only in the Editor and development builds. Lets you jump to any movement, replay it, stop it,
-/// and switch the voice off (subtitles and bubble still show, so tuning costs nothing).
+/// Shows only in the Editor and development builds. Lets you jump to any movement, replay it and stop it.
 ///
 /// It plays the instructions only; it does not change the calibration step or the recorded poses.
 /// </summary>
@@ -43,7 +42,6 @@ public class MovementInstructionPreview : MonoBehaviour
         if (GUILayout.Button("Play / Replay")) director.PlayMovement(_movement);
         if (GUILayout.Button("Next >", GUILayout.Width(60f))) { _movement = Mathf.Min(director.movements.Length - 1, _movement + 1); director.PlayMovement(_movement); }
         if (GUILayout.Button("Stop", GUILayout.Width(50f))) player.Stop();
-        player.speakWithVoice = GUILayout.Toggle(player.speakWithVoice, "Voice", GUILayout.Width(55f));
         GUILayout.EndHorizontal();
 
         GUILayout.EndArea();

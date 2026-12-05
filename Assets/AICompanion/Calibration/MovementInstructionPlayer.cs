@@ -5,18 +5,14 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// PLAYS ONE MOVEMENT'S INSTRUCTIONS: shows its drawn animation and runs its cues, each one spoken by Buddy
-/// (voice and speech bubble) and shown in the subtitle bar. Starting a new one cuts off the old one cleanly.
+/// PLAYS ONE MOVEMENT'S INSTRUCTIONS: shows its drawn animation and runs its cues in the subtitle bar.
+/// Starting a new one cuts off the old one cleanly.
 ///
-/// Voice can be turned off ("Speak with voice" below, or the preview panel) to tune wording and timing for
-/// free: the subtitle and bubble still show, timed by an estimate of reading time (or the audio clip's length).
-/// If Buddy is unavailable (no API key, no microphone) it falls back to the same text-only behaviour.
+/// Text only for now: the companion's voice was removed while the dialogue system is rebuilt on Avatar Kit 2.
+/// Cue timing uses the audio clip's length when a cue has one, otherwise an estimate of reading time.
 /// </summary>
 public class MovementInstructionPlayer : MonoBehaviour
 {
-    [Header("Buddy (leave empty to find the AvatarBrain in the scene)")]
-    public AvatarBrain brain;
-
     [Header("Screen")]
     public TextMeshProUGUI subtitleText;
     [Tooltip("Where the drawn frames appear.")]
@@ -26,27 +22,17 @@ public class MovementInstructionPlayer : MonoBehaviour
     public TextMeshProUGUI placeholderText;
 
     [Header("Behaviour")]
-    [Tooltip("Untick to skip text-to-speech while tuning (subtitles and bubble still show). Clips on cues still do not play.")]
-    public bool speakWithVoice = true;
-    [Tooltip("How long to wait for Buddy to finish starting up before showing text only.")]
-    public float brainWaitSeconds = 10f;
+    [Tooltip("Replaces {name} in cue text.")]
+    public string companionName = "Buddy";
     [Tooltip("Reading speed used for timing when there is no audio: characters per second.")]
     public float readingCharsPerSecond = 14f;
 
     public MovementInstruction Current { get; private set; }
     public bool IsPlaying { get; private set; }
 
-    Coroutine _routine, _flip, _speech;
+    Coroutine _routine, _flip;
     int _frameIndex;
     float _nextFrameAt;
-    bool _locked;
-    AvatarSpeechBubble _bubble;
-
-    void Awake()
-    {
-        if (brain == null) brain = FindAnyObjectByType<AvatarBrain>(FindObjectsInactive.Include);
-        if (brain != null) _bubble = brain.GetComponentInChildren<AvatarSpeechBubble>(true);
-    }
 
     void OnDisable() { Stop(); }
 
@@ -68,26 +54,7 @@ public class MovementInstructionPlayer : MonoBehaviour
         if (_flip != null) StopCoroutine(_flip);
         _routine = null;
         _flip = null;
-        StopSpeech();
-        ReleaseLock();
         IsPlaying = false;
-    }
-
-    void StopSpeech()
-    {
-        if (_speech == null || brain == null) { _speech = null; return; }
-        var src = brain.GetComponent<AudioSource>();
-        // Audio already playing: stopping it lets the brain's own line routine finish and reset itself.
-        // Still fetching speech: cancel that routine so the old line can never play late.
-        if (src != null && src.isPlaying) src.Stop();
-        else brain.StopCoroutine(_speech);
-        _speech = null;
-    }
-
-    void ReleaseLock()
-    {
-        if (_locked && brain != null) brain.ScriptedLock = false;
-        _locked = false;
     }
 
     IEnumerator Run(MovementInstruction ins)
@@ -100,15 +67,6 @@ public class MovementInstructionPlayer : MonoBehaviour
             if (c != null && c.enabled && (!string.IsNullOrWhiteSpace(c.text) || c.audioClip != null)) cues.Add(c);
         cues.Sort((a, b) => a.atSeconds.CompareTo(b.atSeconds));
 
-        // Wait for Buddy to finish starting, so the first line is not lost.
-        bool useVoice = speakWithVoice && brain != null;
-        if (useVoice && !(brain.IsReady || brain.IsError))
-        {
-            float until = Time.time + brainWaitSeconds;
-            while (!(brain.IsReady || brain.IsError) && Time.time < until) yield return null;
-        }
-        useVoice = useVoice && brain.IsReady && !brain.IsError;
-
         float t0 = Time.time;
         foreach (var cue in cues)
         {
@@ -118,25 +76,9 @@ public class MovementInstructionPlayer : MonoBehaviour
             string text = Resolve(cue.text);
             if (subtitleText != null) subtitleText.text = text;
 
-            if (useVoice && !brain.IsError)
-            {
-                // Don't start in the middle of a normal conversation turn.
-                float until = Time.time + 15f;
-                while (brain.CurrentState != AvatarBrain.State.Idle && !brain.IsError && Time.time < until) yield return null;
-                brain.ScriptedLock = true;
-                _locked = true;
-                _speech = brain.StartCoroutine(brain.SayScripted(text, cue.audioClip));
-                yield return _speech;
-                _speech = null;
-                ReleaseLock();
-            }
-            else
-            {
-                float secs = cue.audioClip != null ? cue.audioClip.length
-                           : Mathf.Clamp(text.Length / Mathf.Max(1f, readingCharsPerSecond), 2f, 15f);
-                if (_bubble != null && text.Length > 0) _bubble.Show(text, secs);
-                yield return new WaitForSeconds(secs);
-            }
+            float secs = cue.audioClip != null ? cue.audioClip.length
+                       : Mathf.Clamp(text.Length / Mathf.Max(1f, readingCharsPerSecond), 2f, 15f);
+            yield return new WaitForSeconds(secs);
         }
 
         // The last subtitle stays up while the player does the movement.
@@ -147,8 +89,7 @@ public class MovementInstructionPlayer : MonoBehaviour
     string Resolve(string text)
     {
         if (string.IsNullOrEmpty(text)) return "";
-        string n = (brain != null && brain.persona != null && !string.IsNullOrEmpty(brain.persona.characterName))
-                   ? brain.persona.characterName : "your guide";
+        string n = string.IsNullOrEmpty(companionName) ? "your guide" : companionName;
         return text.Replace("{name}", n).Replace("{NAME}", n);
     }
 

@@ -15,7 +15,7 @@ using UnityEngine.UI;
 ///   - A small badge shows the key and the current mode. A status line says Speaking / Listening / Thinking
 ///     in words, so nothing depends on colour alone.
 ///
-/// Hiding only turns off the model's renderers (like CompanionVisibilityToggle); the brain, voice, dialogue
+/// Hiding only turns off the model's renderers; the brain, voice
 /// and audio keep running, so Buddy can still talk while only the portrait is shown.
 /// </summary>
 public class CompanionDisplayController : MonoBehaviour
