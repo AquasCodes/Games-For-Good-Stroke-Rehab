@@ -6,12 +6,13 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Piano-tiles style rock-climbing minigame. When started, spawns a vertical
-/// column of "ledges" above the climbing trigger zone, distributed across four
-/// lanes with randomized placement. The player presses 1/2/3/4 to grab the
-/// ledge in that lane; the lowest remaining ledge is always the current target.
-/// Reaching the top of the route (grabbing every ledge) ends the session.
+/// column of "ledges" above the climbing trigger zone, distributed across a
+/// configurable number of lanes (default two) with randomized placement. The
+/// player presses the lane keys (1..N) to grab the ledge in that lane; the
+/// lowest remaining ledge is always the current target. Reaching the top of
+/// the route (grabbing every ledge) ends the session.
 /// </summary>
-public class ClimbingMinigame : MonoBehaviour
+public class ClimbingMinigame : MonoBehaviour, IMinigameSession
 {
     private enum State
     {
@@ -20,6 +21,12 @@ public class ClimbingMinigame : MonoBehaviour
         Playing,
         Result
     }
+
+    [Header("Lanes")]
+    // Number of lanes each route section uses; keys 1..N grab the corresponding lane
+    [Tooltip("Number of lanes each route section uses (2 = two lanes, keys [1][2]). " +
+             "Applies to both route sections.")]
+    [SerializeField, Min(2)] private int lanesPerSection = 2;
 
     [Header("Route Section 1")]
     // Transform marking where the route starts; ledges stack along its LOCAL Y
@@ -33,7 +40,7 @@ public class ClimbingMinigame : MonoBehaviour
     [SerializeField] private int ledgeCount = 10;
 
     // Horizontal (lane) gap between ledges: min/max spacing, randomized per section
-    [Tooltip("Min/max spacing between the 4 lane columns (world units, along the origin's right axis). " +
+    [Tooltip("Min/max spacing between the lane columns (world units, along the origin's right axis). " +
              "Set the pair to -1 to spread lanes evenly across Lanes Width instead.")]
     [SerializeField] private Vector2 ledgeGapX = new Vector2(-1f, -1f);
 
@@ -56,7 +63,7 @@ public class ClimbingMinigame : MonoBehaviour
     [SerializeField] private int ledgeCount2 = 0;
 
     // Horizontal (lane) gap between ledges in section 2
-    [Tooltip("Min/max spacing between the 4 lane columns in the SECOND section. Set the pair to -1 to reuse the first section's lane gap.")]
+    [Tooltip("Min/max spacing between the lane columns in the SECOND section. Set the pair to -1 to reuse the first section's lane gap.")]
     [SerializeField] private Vector2 ledge2GapX = new Vector2(-1f, -1f);
 
     // Vertical gap between ledges in section 2
@@ -68,7 +75,7 @@ public class ClimbingMinigame : MonoBehaviour
     [SerializeField] private Vector3 ledge2ScaleMultiplier = Vector3.zero;
 
     // Width of the lane strip used when Gap X is (-1, -1); lanes spread evenly inside it
-    [Tooltip("Total width covered by the four lanes, centered on the origin. Used when the section's Gap X is set to (-1, -1).")]
+    [Tooltip("Total width covered by the lanes, centered on the origin. Used when the section's Gap X is set to (-1, -1).")]
     [SerializeField] private float laneWidth = 4f;
 
     // Size of the placeholder ledge cube (replace with a prefab for visuals)
@@ -167,13 +174,18 @@ public class ClimbingMinigame : MonoBehaviour
     [Tooltip("Seconds the player stays on the final ledge before gliding up to the preview look target (the top position).")]
     [SerializeField] private float summitHoldDelay = 1f;
 
-    [Header("Next Ledge Camera Aim")]
-    [Tooltip("While climbing, turn the player's view toward the next ledge after each grab so the route ahead stays in view.")]
-    [SerializeField] private bool aimCameraAtNextLedge = true;
+    // Seconds to hold at the summit after finishing before fading out and returning to the trigger zone
+    [Tooltip("Seconds to wait at the summit after reaching the top before fading out and returning the player to the trigger zone.")]
+    [SerializeField, Min(0f)] private float summitReturnDelay = 1f;
 
-    [Tooltip("Only auto-aim in Captury mode, where the camera's vertical look is locked. " +
-             "Mouse & Keyboard keeps manual look control.")]
-    [SerializeField] private bool aimOnlyInCapturyMode = true;
+    // Duration of the fade out and fade in used by the summit return
+    [Tooltip("Duration of the fade out and fade in when returning the player to the trigger zone.")]
+    [SerializeField, Min(0f)] private float summitReturnFadeTime = 0.5f;
+
+    [Header("Next Ledge Camera Aim")]
+    [Tooltip("While climbing, turn the player's view toward the next ledge after each grab so the route ahead stays in view. " +
+             "Works in both mouse/keyboard and Captury modes.")]
+    [SerializeField] private bool aimCameraAtNextLedge = true;
 
     [Tooltip("How quickly the view turns toward the next ledge (higher = snappier).")]
     [SerializeField, Min(0.01f)] private float aimTurnSpeed = 4f;
@@ -186,8 +198,6 @@ public class ClimbingMinigame : MonoBehaviour
     private Coroutine previewRoutine;               // running RoutePreview coroutine, if any
     private Quaternion previewRestoreRotation;      // camera rotation to restore after the preview
     private Transform previewCamera;                // the first-person camera used by the preview
-    private readonly List<MouseLook> lockedLooks = new List<MouseLook>();        // MouseLooks disabled during cinematics/session
-    private readonly List<bool> lockedWasEnabled = new List<bool>();             // what to restore each to
     private Vector3 previewRollReference = Vector3.forward; // frozen roll reference for vertical aims
     private Coroutine summitRoutine;                // running SummitSequence coroutine, if any
     private bool summitActive;                      // blocks lane input during the summit ending
@@ -197,6 +207,7 @@ public class ClimbingMinigame : MonoBehaviour
     private Vector3 climbAimRollRef = Vector3.forward; // frozen horizon reference for vertical aims
     private Quaternion climbAimRotation;            // persisted aim pose (MouseLook resets the camera each Update)
     private bool climbAimRotationValid;             // the persisted aim pose has been initialized
+    private bool summitAimForced;                   // summit prompt owns the camera aim regardless of input mode
 
     [Header("UI")]
     // Canvas showing the status text (auto-built if empty)
@@ -207,8 +218,8 @@ public class ClimbingMinigame : MonoBehaviour
     private State state = State.Idle;               // current minigame phase
     private ClimbingTrigger trigger;                // trigger zone providing the start area collider
     private List<GameObject> spawnedLedges;         // ledges spawned this route (bottom to top)
-    private List<int> laneOrder;                    // lane index (0-3) of each spawned ledge
-    private int currentLedge;                       // index of the ledge the player must grab next
+    public List<int> laneOrder;                     // lane index (0..lanesPerSection-1) of each spawned ledge
+    public int currentLedge;                        // index of the ledge the player must grab next
     private int misses;                             // wrong-key count for this route
     private GameObject currentHoldLedge;            // ledge the player is currently hanging on
     private bool inTransit;                         // player is gliding toward the hold ledge
@@ -220,42 +231,40 @@ public class ClimbingMinigame : MonoBehaviour
     private bool handsGripping;                     // hands are snapped to the current hold ledge
     private MinigameStatusUI statusUI;              // shared status canvas/text behavior
     private float routeStartTime;                   // unscaled time this route began
-
-    // Recorded climb results; static so the pause-menu scoreboard survives scene reloads within a play session
-    private static readonly List<ResultData> recordedResults = new List<ResultData>();
+    private Vector3 returnPosition;                 // where the player stood when the route started
+    private bool returnPositionValid;               // returnPosition has been captured for this route
 
     public bool IsPlaying => state == State.Playing;
 
+    /// <summary>True during any active session phase (preview, playing, or the summit result).</summary>
+    public bool IsActiveSession => state != State.Idle;
+
+    /// <summary>Whether the most recently ended session reached the summit.</summary>
+    public bool LastSessionSucceeded { get; private set; }
+
+    /// <summary>Number of lanes each route section uses (at least 2).</summary>
+    public int LaneCount => Mathf.Max(2, lanesPerSection);
+
     public event Action Started;
-    public event Action<bool> Ended;   // bool: true if the player reached the top
-    public event Action<int> LedgeGrabbed;   // lane 0-3
+    public event Action Ended;
+    public event Action<int> LedgeGrabbed;   // lane 0..lanesPerSection-1
 
     private void Awake()
     {
-        statusUI = new MinigameStatusUI(uiCanvas, uiText, "ClimbingMinigameUI", "ClimbingStatusText");
-        statusUI.Hide();
-    }
-
-    private void Start()
-    {
-        if (uiCanvas == null || uiText == null)
-        {
-            statusUI.BuildDefaultUI();
-            uiCanvas = statusUI.CanvasRoot;
-            uiText = statusUI.TextLabel;
-        }
-        statusUI.Hide();
+        statusUI = MinigameStatusUI.Create(uiCanvas, uiText, "ClimbingMinigameUI", "ClimbingStatusText");
+        uiCanvas = statusUI.CanvasRoot;
+        uiText = statusUI.TextLabel;
     }
 
     #region Input wiring (call these from ClimbingInputReader, UI buttons, or tests)
 
     /// <summary>
     /// Starts a route: resolves the trigger, spawns a fresh randomized row of
-    /// ledges above the trigger collider's top face, and prompts for lane 1/2/3/4.
+    /// ledges above the trigger collider's top face, and prompts for the lane keys.
     /// </summary>
     public void StartMinigame()
     {
-        if (IsPlaying) return;
+        if (IsActiveSession) return;
 
         if (trigger == null) trigger = FindAnyObjectByType<ClimbingTrigger>();
         if (trigger == null || trigger.ZoneCollider == null)
@@ -264,17 +273,19 @@ public class ClimbingMinigame : MonoBehaviour
             return;
         }
 
+        CaptureReturnPosition();
         SpawnRoute();
         ReleasePlayer();
 
         EnsureHands();
         SetHandsVisible(true);
 
-        state = State.Preview;
+        SetState(State.Preview);
         currentLedge = 0;
         misses = 0;
         SetPlayerMovement(false);
-        LockPreviewLook(null); // session owns the camera: no mouse reads until gameplay begins
+        // RoutePreview locks the look (with the camera) on its first frame, so the
+        // lock and the roll reference are captured exactly once.
         if (uiCanvas != null) uiCanvas.SetActive(false);
         Started?.Invoke();
 
@@ -289,18 +300,8 @@ public class ClimbingMinigame : MonoBehaviour
     /// </summary>
     private void LockPreviewLook(Transform cam)
     {
-        lockedLooks.Clear();
-        lockedWasEnabled.Clear();
-
-        PlayerController player = PlayerController.Instance;
-        MouseLook[] all = player != null ? player.GetComponentsInChildren<MouseLook>(true) : new MouseLook[0];
-        for (int i = 0; i < all.Length; i++)
-        {
-            if (all[i] == null) continue;
-            lockedLooks.Add(all[i]);
-            lockedWasEnabled.Add(all[i].enabled);
-            all[i].enabled = false;
-        }
+        // The shared controller disables every MouseLook while this hold is active.
+        PlayerSessionControl.HoldControl(this, PlayerSessionControl.Control.Look);
 
         // Roll reference for vertical aims: frozen at lock time (before the camera
         // moves) so pan frames can't feed back onto the aim direction
@@ -309,35 +310,18 @@ public class ClimbingMinigame : MonoBehaviour
         previewRollReference = rollRef.sqrMagnitude > 0.0001f ? rollRef.normalized : Vector3.forward;
     }
 
-    /// <summary>Restores the MouseLook(s) to their pre-lock state (syncing pitch to whatever pose the scripted camera ended in).</summary>
+    /// <summary>Hands the camera back to the player (syncing to whatever pose the scripted camera ended in).</summary>
     private void UnlockPreviewLook()
     {
-        for (int i = 0; i < lockedLooks.Count; i++)
-        {
-            if (lockedLooks[i] == null) continue;
-            if (lockedWasEnabled[i])
-            {
-                lockedLooks[i].SyncLookFromTransform();
-                lockedLooks[i].enabled = true;
-            }
-        }
-        lockedLooks.Clear();
-        lockedWasEnabled.Clear();
+        PlayerSessionControl.ReleaseControl(this, PlayerSessionControl.Control.Look);
+        PlayerSessionControl.SyncLook();
     }
 
-    /// <summary>Hands the camera fully back to the player: unlocks everything and enables all MouseLooks (synced).</summary>
+    /// <summary>Hands the camera fully back to the player: enables all MouseLooks (synced).</summary>
     private void EnablePlayerLook()
     {
-        PlayerController player = PlayerController.Instance;
-        MouseLook[] all = player != null ? player.GetComponentsInChildren<MouseLook>(true) : new MouseLook[0];
-        for (int i = 0; i < all.Length; i++)
-        {
-            if (all[i] == null) continue;
-            all[i].SyncLookFromTransform();
-            all[i].enabled = true;
-        }
-        lockedLooks.Clear();
-        lockedWasEnabled.Clear();
+        PlayerSessionControl.ReleaseControl(this, PlayerSessionControl.Control.Look);
+        PlayerSessionControl.SyncLook();
     }
 
     /// <summary>
@@ -404,13 +388,13 @@ public class ClimbingMinigame : MonoBehaviour
         {
             // Gameplay begins: hand the camera back to the player (look re-enabled, synced)
             EnablePlayerLook();
-            state = State.Playing;
+            SetState(State.Playing);
             routeStartTime = Time.unscaledTime;
             // Show the first ledge ahead so the climb has a readable starting point
             BeginClimbAim(spawnedLedges != null && spawnedLedges.Count > 0 && spawnedLedges[0] != null
                 ? spawnedLedges[0].transform
                 : null);
-            statusUI.Show($"Climb! Press lane key [1][2][3][4] to grab the ledge. (Next: lane {laneOrder[0] + 1})");
+            statusUI.Show($"Climb! Press lane key {LaneKeysPrompt()} to grab the ledge. (Next: lane {laneOrder[0] + 1})");
         }
     }
 
@@ -464,8 +448,7 @@ public class ClimbingMinigame : MonoBehaviour
         }
 
         PlayerController player = PlayerController.Instance;
-        if (player == null
-            || (aimOnlyInCapturyMode && player.inputMode != PlayerController.InputModes.Captury))
+        if (player == null)
         {
             climbAimActive = false;
             climbAimRotationValid = false;
@@ -491,13 +474,50 @@ public class ClimbingMinigame : MonoBehaviour
     }
 
     /// <summary>
+    /// Aims the camera at the summit point while the player is prompted to pull
+    /// themselves up. Unlike BeginClimbAim this ignores the next-ledge settings
+    /// and the Captury-only restriction, so the view always turns to the top.
+    /// When an aim is already running, it is retargeted WITHOUT re-seeding, so
+    /// the turn continues smoothly from the last ledge instead of snapping.
+    /// </summary>
+    private void BeginSummitAim(Transform target)
+    {
+        if (target == null)
+        {
+            climbAimActive = false;
+            climbAimTarget = null;
+            climbAimRotationValid = false;
+            summitAimForced = false;
+            return;
+        }
+
+        climbAimTarget = target;
+        climbAimActive = true;
+        summitAimForced = true;
+
+        // Only seed when starting fresh. Re-seeding mid-aim would read whatever
+        // MouseLook left on the transform (often the pre-minigame pose) instead
+        // of the aim we are currently applying, causing a visible snap.
+        if (!climbAimRotationValid)
+        {
+            Transform cam = ResolveClimbCamera();
+            Vector3 forward = cam != null ? cam.forward : Vector3.forward;
+            forward.y = 0f;
+            climbAimRollRef = forward.sqrMagnitude > 0.0001f ? forward.normalized : Vector3.forward;
+            climbAimRotation = cam != null ? cam.rotation : Quaternion.identity;
+            climbAimRotationValid = cam != null;
+        }
+    }
+
+    /// <summary>
     /// Applies the current climb view aim. Runs from LateUpdate so it wins over
     /// MouseLook.Update, which would otherwise reset the camera each frame.
     /// </summary>
-    private void UpdateClimbAim(PlayerController player)
+    private void UpdateClimbAim()
     {
-        if (!climbAimActive || climbAimTarget == null || summitActive) return;
-        if (aimOnlyInCapturyMode && player.inputMode != PlayerController.InputModes.Captury) return;
+        if (!climbAimActive || climbAimTarget == null) return;
+
+        if (!summitAimForced && summitActive) return;
 
         Transform cam = ResolveClimbCamera();
         if (cam == null) return;
@@ -535,8 +555,9 @@ public class ClimbingMinigame : MonoBehaviour
     }
 
     /// <summary>
-    /// Lane grab input (0 = key 1, ... 3 = key 4). Counts a correct grab when it
-    /// matches the current target ledge's lane; a wrong press counts a miss.
+    /// Lane grab input (0 = key 1, ... lanesPerSection-1 = last lane key). Counts
+    /// a correct grab when it matches the current target ledge's lane; a wrong
+    /// press counts a miss.
     /// </summary>
     public void OnLaneInput(int lane)
     {
@@ -551,7 +572,7 @@ public class ClimbingMinigame : MonoBehaviour
             }
             return;
         }
-        if (lane < 0 || lane > 3) return;
+        if (lane < 0 || lane >= LaneCount) return;
         if (Time.unscaledTime - lastCountedInputTime < inputMinInterval) return;
 
         lastCountedInputTime = Time.unscaledTime;
@@ -561,20 +582,24 @@ public class ClimbingMinigame : MonoBehaviour
             GrabLedge(currentLedge);
             currentLedge++;
 
-            // Look ahead to the ledge the player must take next (the summit point
-            // after the final grab) so the route stays readable while climbing.
-            Transform nextLookTarget = null;
-            if (currentLedge < spawnedLedges.Count && spawnedLedges[currentLedge] != null)
-            {
-                nextLookTarget = spawnedLedges[currentLedge].transform;
-            }
-            else if (previewLookTarget != null)
-            {
-                nextLookTarget = previewLookTarget;
-            }
-            BeginClimbAim(nextLookTarget);
+            bool reachedTop = currentLedge >= spawnedLedges.Count;
 
-            if (currentLedge >= spawnedLedges.Count)
+            // Look ahead to the ledge the player must take next so the route
+            // stays readable while climbing. On the final grab, aim at the
+            // summit right away (same feel as aiming at the next ledge).
+            if (reachedTop)
+            {
+                BeginSummitAim(previewLookTarget);
+            }
+            else
+            {
+                Transform nextLookTarget = spawnedLedges[currentLedge] != null
+                    ? spawnedLedges[currentLedge].transform
+                    : null;
+                BeginClimbAim(nextLookTarget);
+            }
+
+            if (reachedTop)
             {
                 // Summit ending: finish the glide to the last ledge, hold there,
                 // pan the camera up to the mountain top, THEN complete the session.
@@ -599,8 +624,9 @@ public class ClimbingMinigame : MonoBehaviour
     /// Summit ending: waits for the player's glide to the final ledge to finish,
     /// hangs there for summitHoldDelay seconds, then prompts for ONE final lane
     /// input; that input glides the player up to the top position (preview look
-    /// target) - arriving there completes the session.
-    /// The camera is not scripted at all; the player keeps their view.
+    /// target). After summitReturnDelay, the screen fades out, the player is
+    /// returned to their starting spot in the trigger zone, and the screen fades
+    /// back in. The camera is not scripted at all; the player keeps their view.
     /// </summary>
     private IEnumerator SummitSequence()
     {
@@ -616,6 +642,7 @@ public class ClimbingMinigame : MonoBehaviour
 
         // Wait for the ONE final input that pulls the player up to the top
         summitAwaitingInput = true;
+        BeginSummitAim(previewLookTarget);
         statusUI.Show("Pull yourself up! Press any lane key to reach the top");
         while (summitAwaitingInput) yield return null;
 
@@ -648,82 +675,97 @@ public class ClimbingMinigame : MonoBehaviour
         // Complete the session
         summitActive = false;
         summitAwaitingInput = false;
-        summitRoutine = null;
 
-        ResultData routeResult = new ResultData
+        MinigameResult routeResult = new MinigameResult
         {
-            reachedTop = true,
+            succeeded = true,
             misses = misses,
-            ledgesGrabbed = spawnedLedges.Count,
+            objectsGrabbed = spawnedLedges.Count,
             durationSeconds = duration
         };
         CurrentResult = routeResult;
-        recordedResults.Add(routeResult);
+        MinigameResultsStore.Add(routeResult);
 
         SetState(State.Result);
         statusUI.ShowFading($"You made it to the top!\nTime: {duration:0.0}s  ({misses} misses)", 0.8f);
-        Ended?.Invoke(true);
-        SetPlayerMovement(true);
-        ReleasePlayer();
+
+        // Hold at the summit, then fade out, return the player to the trigger
+        // zone, and fade back in. The CharacterController stays disabled until
+        // the teleport, so the player doesn't fall while the screen is black.
+        // summitRoutine stays assigned through the fade so CancelMinigame can stop
+        // it; it is cleared just before the single teardown below.
+        yield return new WaitForSecondsRealtime(summitReturnDelay);
+
+        statusUI.Hide();
+        yield return FastTravelManager.FadeOutThenIn(
+            () =>
+            {
+                ReturnPlayerToTriggerZone();
+                ReleasePlayer();
+                SetPlayerMovement(true);
+            },
+            summitReturnFadeTime,
+            summitReturnFadeTime);
+
+        summitRoutine = null;
+        EndMinigame(true);
     }
 
     /// <summary>
-    /// Force-ends the minigame from any active state (e.g. the player walked out of
-    /// the trigger area). Fires Ended so external systems reset.
+    /// Force-ends the minigame from any active phase (preview, playing, or the
+    /// summit result). Stops every session coroutine first so none can fire Ended
+    /// after teardown, restores the camera/overlay, then runs the single teardown.
     /// </summary>
     public void CancelMinigame()
     {
-        if (state == State.Preview)
+        if (state == State.Idle) return;
+
+        bool wasPreview = state == State.Preview;
+        bool wasResult = state == State.Result;
+
+        // No session coroutine may outlive this cancel.
+        if (previewRoutine != null)
         {
-            // Restore the camera mid-preview and end the session
-            if (previewRoutine != null)
-            {
-                StopCoroutine(previewRoutine);
-                previewRoutine = null;
-            }
-            if (previewCamera != null)
-            {
-                previewCamera.rotation = previewRestoreRotation;
-            }
-            UnlockPreviewLook();
-            EndMinigame(false);
-            return;
+            StopCoroutine(previewRoutine);
+            previewRoutine = null;
+        }
+        if (moveRoutine != null)
+        {
+            StopCoroutine(moveRoutine);
+            moveRoutine = null;
+        }
+        if (summitRoutine != null)
+        {
+            StopCoroutine(summitRoutine);
+            summitRoutine = null;
         }
 
-        if (!IsPlaying && state != State.Result) return;
+        inTransit = false;
+        summitActive = false;
+        summitAwaitingInput = false;
 
-        if (IsPlaying)
+        // Restore the camera we scripted during the preview.
+        if (wasPreview && previewCamera != null)
         {
-            // Abort the summit ending mid-cinematic and restore the camera
-            if (summitRoutine != null)
-            {
-                StopCoroutine(summitRoutine);
-                summitRoutine = null;
-            }
-            summitActive = false;
-            summitAwaitingInput = false;
-            if (previewCamera != null && previewRestoreRotation != Quaternion.identity)
-            {
-                previewCamera.rotation = previewRestoreRotation;
-            }
-            UnlockPreviewLook();
-
-            EndMinigame(false);
+            previewCamera.rotation = previewRestoreRotation;
         }
+        UnlockPreviewLook();
+
+        // Cancelling the summit ending stops its fade; clear the overlay so the
+        // screen cannot stay black, and return the player from the summit.
+        if (wasResult)
+        {
+            FastTravelManager.ClearTransientFade();
+            ReturnPlayerToTriggerZone();
+        }
+
+        EndMinigame(false);
     }
 
     #endregion
 
     /// <summary>Result data for UI/reader consumption; null while idle.</summary>
-    public ResultData CurrentResult { get; private set; }
-
-    public class ResultData
-    {
-        public bool reachedTop;
-        public int ledgesGrabbed;
-        public int misses;
-        public float durationSeconds;
-    }
+    public MinigameResult CurrentResult { get; private set; }
 
     /// <summary>
     /// Spawns ledges for each route SECTION above its section's spawn base,
@@ -785,10 +827,12 @@ public class ClimbingMinigame : MonoBehaviour
 
             // Lane spacing: randomized once per section over Gap X
             // (sentinel (-1,-1) = even spread across Lanes Width)
+            int laneCount = LaneCount;
+            int laneGaps = laneCount - 1;
             float laneSpacing;
             if (gapX.x < 0f || gapX.y < 0f)
             {
-                laneSpacing = laneWidth / 3f;
+                laneSpacing = laneWidth / laneGaps;
             }
             else
             {
@@ -796,7 +840,7 @@ public class ClimbingMinigame : MonoBehaviour
                     Mathf.Min(gapX.x, gapX.y),
                     Mathf.Max(gapX.x, gapX.y));
             }
-            float startX = -laneSpacing * 1.5f;
+            float startX = -laneSpacing * (laneGaps * 0.5f);
 
             // Per-section ledge scale
             Vector3 sectionScale = section > 0 && ledge2ScaleMultiplier != Vector3.zero
@@ -806,7 +850,7 @@ public class ClimbingMinigame : MonoBehaviour
             float y = 0f;
             for (int i = 0; i < sectionCount; i++)
             {
-                int lane = UnityEngine.Random.Range(0, 4);
+                int lane = UnityEngine.Random.Range(0, laneCount);
                 laneOrder.Add(lane);
 
                 Vector3 pos = basePosition
@@ -960,7 +1004,7 @@ public class ClimbingMinigame : MonoBehaviour
 
         // Runs after MouseLook.Update, so the scripted view still wins in Captury
         // mode where the vertical look is locked.
-        UpdateClimbAim(player);
+        UpdateClimbAim();
     }
 
     /// <summary>Route-space rotation of a ledge: its own rotation minus the ledge rotation offset.</summary>
@@ -1085,6 +1129,7 @@ public class ClimbingMinigame : MonoBehaviour
         climbAimActive = false;
         climbAimTarget = null;
         climbAimRotationValid = false;
+        summitAimForced = false;
 
         // Hands are only visible while the player is hanging on a route
         SetHandsVisible(false);
@@ -1103,6 +1148,51 @@ public class ClimbingMinigame : MonoBehaviour
         prevHoldLedge = null;
     }
 
+    /// <summary>Remembers where the player stood when the route started, so the summit return can put them back.</summary>
+    private void CaptureReturnPosition()
+    {
+        PlayerController player = PlayerController.Instance;
+        if (player != null)
+        {
+            returnPosition = player.transform.position;
+            returnPositionValid = true;
+            return;
+        }
+
+        if (trigger != null && trigger.ZoneCollider != null)
+        {
+            returnPosition = trigger.ZoneCollider.bounds.center;
+            returnPositionValid = true;
+        }
+    }
+
+    /// <summary>
+    /// Moves the player back to the trigger zone (their starting spot) with the
+    /// CharacterController safely disabled, then refreshes the trigger prompt.
+    /// </summary>
+    private void ReturnPlayerToTriggerZone()
+    {
+        PlayerController player = PlayerController.Instance;
+        if (player == null) return;
+
+        Vector3 target = returnPositionValid ? returnPosition : player.transform.position;
+
+        CharacterController controller = player.GetComponent<CharacterController>();
+        bool wasEnabled = controller != null && controller.enabled;
+        if (wasEnabled) controller.enabled = false;   // allow placing the transform
+
+        player.transform.position = target;
+        player.ResetVerticalVelocity();
+
+        // Enable briefly so the collider bounds update for the containment test
+        // (no OnTriggerEnter/Exit fires for a scripted teleport), then restore the
+        // prior state; ReleasePlayer re-enables it afterwards if needed.
+        if (controller != null) controller.enabled = true;
+        Physics.SyncTransforms();
+        if (trigger != null) trigger.RefreshInsideState();
+        if (controller != null) controller.enabled = wasEnabled;
+    }
+
     /// <summary>Destroys all ledges from the previous route.</summary>
     private void ClearLedges()
     {
@@ -1115,16 +1205,17 @@ public class ClimbingMinigame : MonoBehaviour
         laneOrder = null;
     }
 
-    /// <summary>Enables/disables movement input while the session runs; used by StartMinigame and EndMinigame.</summary>
+    /// <summary>Holds/releases movement input while the session runs; used by StartMinigame and EndMinigame.</summary>
     private void SetPlayerMovement(bool enabled)
     {
-        PlayerController player = PlayerController.Instance;
-        if (player != null) player.InputEnabled = enabled;
+        if (enabled) PlayerSessionControl.ReleaseControl(this, PlayerSessionControl.Control.Movement);
+        else PlayerSessionControl.HoldControl(this, PlayerSessionControl.Control.Movement);
     }
 
     /// <summary>Tears down the session: clears ledges, resets state to Idle, re-enables movement, hides the UI.</summary>
     private void EndMinigame(bool reachedTop)
     {
+        LastSessionSucceeded = reachedTop;
         ClearLedges();
         SetState(State.Idle);
         CurrentResult = null;
@@ -1132,7 +1223,7 @@ public class ClimbingMinigame : MonoBehaviour
         EnablePlayerLook(); // hand look input back after the session
         ReleasePlayer();
         statusUI.Hide();
-        Ended?.Invoke(reachedTop);
+        Ended?.Invoke();
     }
 
     /// <summary>Sets the current state machine state; single place to change it for future side-effects/debugging.</summary>
@@ -1143,25 +1234,15 @@ public class ClimbingMinigame : MonoBehaviour
 
     #region UI
 
-    public static string GetRecordedResultsText(int maxEntries = 10)
+    /// <summary>The lane key prompt for the configured lane count, e.g. "[1][2]".</summary>
+    private string LaneKeysPrompt()
     {
         var sb = new System.Text.StringBuilder();
-        sb.AppendLine("<b>CLIMB RECORDS</b>");
-
-        if (recordedResults.Count == 0)
+        int laneCount = LaneCount;
+        for (int i = 0; i < laneCount; i++)
         {
-            sb.AppendLine("No completed climbs yet!");
+            sb.Append('[').Append(i + 1).Append(']');
         }
-        else
-        {
-            int start = Mathf.Max(0, recordedResults.Count - Mathf.Max(1, maxEntries));
-            for (int i = recordedResults.Count - 1; i >= start; i--)
-            {
-                ResultData r = recordedResults[i];
-                sb.AppendLine($"#{recordedResults.Count - i} — {r.durationSeconds:0.0}s  ({r.misses} miss{(r.misses == 1 ? "" : "es")})");
-            }
-        }
-
         return sb.ToString();
     }
 

@@ -116,7 +116,7 @@ public class CoachBirdPrompt : MonoBehaviour
         GameObject textGo = new GameObject(name);
         textGo.transform.SetParent(parent, false);
         Text text = textGo.AddComponent<Text>();
-        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        text.font = UIFactory.DefaultFont;
         text.fontSize = size;
         text.alignment = anchor;
         text.color = Color.white;

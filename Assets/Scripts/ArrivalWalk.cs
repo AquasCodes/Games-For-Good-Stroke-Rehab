@@ -19,6 +19,10 @@ public class ArrivalWalk : MonoBehaviour
     [Tooltip("Where the player should walk to. Drag a scene marker here.")]
     [SerializeField] private Transform endPoint;
 
+    [Tooltip("Optional intermediate nodes walked through, in order, before the final End Point. " +
+             "Leave empty for the original single-destination walk (scenes that do not use routes).")]
+    [SerializeField] private Transform[] waypoints;
+
     [Header("Walk")]
     [Tooltip("Walking speed during the intro (m/s).")]
     [SerializeField, Min(0.1f)] private float walkSpeed = 2.2f;
@@ -65,7 +69,6 @@ public class ArrivalWalk : MonoBehaviour
 
     private CharacterController controller;
     private PlayerController playerController;
-    private MouseLook mouseLook;
     private Transform cameraTransform;
     private Vector3 standingCameraLocalPosition;
     private bool standingCameraPoseCaptured;
@@ -142,7 +145,6 @@ public class ArrivalWalk : MonoBehaviour
 
         if (playerController == null) playerController = player.GetComponent<PlayerController>();
         if (controller == null) controller = player.GetComponent<CharacterController>();
-        if (mouseLook == null) PlayerCamera.TryGetMouseLook(out mouseLook);
         if (cameraTransform == null)
         {
             PlayerCamera.TryGetTransform(out cameraTransform);
@@ -257,7 +259,7 @@ public class ArrivalWalk : MonoBehaviour
         // Freeze physics and ignore input, but keep PlayerController running so
         // its gravity/grounding still applies while SpawnPoint positions the player.
         FreezeBody();
-        if (playerController != null) playerController.InputEnabled = false;
+        PlayerSessionControl.HoldControl(this, PlayerSessionControl.Control.Movement);
 
         // Wait one frame so SpawnPoint.Start has positioned the player.
         yield return null;
@@ -300,7 +302,7 @@ public class ArrivalWalk : MonoBehaviour
         }
         getUpRequested = false;
 
-        if (mouseLook != null) mouseLook.enabled = false;
+        PlayerSessionControl.HoldControl(this, PlayerSessionControl.Control.Look);
 
         if (startDelay > 0f) yield return new WaitForSecondsRealtime(startDelay);
 
@@ -308,12 +310,34 @@ public class ArrivalWalk : MonoBehaviour
         if (playerController != null) playerController.enabled = false;
         verticalVelocity = 0f;
 
+        // Walk through any intermediate route nodes first, then finish at the end point.
+        if (waypoints != null)
+        {
+            for (int i = 0; i < waypoints.Length; i++)
+            {
+                if (waypoints[i] == null) continue;
+                yield return WalkTo(waypoints[i]);
+                yield return PlayWaypointDialogue(i);
+            }
+        }
+
+        yield return WalkTo(endPoint);
+
+        RestoreAfterIntro();
+        walkRoutine = null;
+    }
+
+    /// <summary>Walks the player toward a single target and returns once arriveDistance is reached.</summary>
+    private IEnumerator WalkTo(Transform target)
+    {
+        if (target == null) yield break;
+
         while (true)
         {
-            Vector3 toTarget = endPoint.position - player.position;
+            Vector3 toTarget = target.position - player.position;
             toTarget.y = 0f;
             float distance = toTarget.magnitude;
-            if (distance <= arriveDistance) break;
+            if (distance <= arriveDistance) yield break;
 
             Vector3 direction = toTarget / distance;
             if (direction.sqrMagnitude > 0.0001f)
@@ -338,9 +362,21 @@ public class ArrivalWalk : MonoBehaviour
 
             yield return null;
         }
+    }
 
-        RestoreAfterIntro();
-        walkRoutine = null;
+    /// <summary>
+    /// Holds the walk at a route node while any DialogueTrigger set to After Arrival
+    /// Waypoint for this index plays its sequence, then resumes.
+    /// </summary>
+    private IEnumerator PlayWaypointDialogue(int waypointIndex)
+    {
+        DialogueTrigger[] triggers = FindObjectsByType<DialogueTrigger>(FindObjectsSortMode.None);
+        for (int i = 0; i < triggers.Length; i++)
+        {
+            DialogueTrigger trigger = triggers[i];
+            if (trigger == null || !trigger.WantsWaypoint(waypointIndex)) continue;
+            yield return trigger.PlayForWaypoint();
+        }
     }
 
     private void RestoreAfterIntro(bool force = false)
@@ -350,18 +386,19 @@ public class ArrivalWalk : MonoBehaviour
         RestoreCameraInstant();
         RestoreBody();
 
-        if (playerController != null)
-        {
-            playerController.enabled = true;
-            playerController.InputEnabled = true;
-            playerController.ResetVerticalVelocity();
-        }
-        if (mouseLook != null) mouseLook.enabled = true;
+        if (playerController != null) playerController.enabled = true;
+
+        // Release movement/look (resets vertical velocity when movement comes back).
+        PlayerSessionControl.ReleaseAll(this);
     }
 
     /// <summary>Shows the assigned prompt panel, or builds a simple runtime one when none is assigned.</summary>
     private void ShowGetUpPrompt()
     {
+        // Captury gets up by gesture; hide the keyboard prompt until a gesture hint
+        // replaces it (the space-key fallback in the coroutine still works).
+        if (PlayerController.IsCapturyMode) return;
+
         GameObject prompt = getUpPrompt;
         if (prompt == null)
         {
@@ -383,7 +420,7 @@ public class ArrivalWalk : MonoBehaviour
     {
         if (autoGetUpPrompt != null) return;
 
-        autoGetUpPrompt = RuntimePromptUI.Build(
+        autoGetUpPrompt = UIFactory.CreatePrompt(
             "ArrivalGetUpPromptUI",
             getUpPromptMessage,
             30,
@@ -401,11 +438,27 @@ public class ArrivalWalk : MonoBehaviour
             Gizmos.DrawWireSphere(player.position, 0.35f);
         }
 
+        Vector3 previous = player != null ? player.position : transform.position;
+
+        if (waypoints != null)
+        {
+            for (int i = 0; i < waypoints.Length; i++)
+            {
+                Transform waypoint = waypoints[i];
+                if (waypoint == null) continue;
+
+                Gizmos.color = Color.cyan;
+                Gizmos.DrawWireSphere(waypoint.position, 0.25f);
+                Gizmos.DrawLine(previous, waypoint.position);
+                previous = waypoint.position;
+            }
+        }
+
         if (endPoint != null)
         {
             Gizmos.color = Color.yellow;
             Gizmos.DrawWireSphere(endPoint.position, 0.35f);
-            if (player != null) Gizmos.DrawLine(player.position, endPoint.position);
+            Gizmos.DrawLine(previous, endPoint.position);
         }
     }
 }
