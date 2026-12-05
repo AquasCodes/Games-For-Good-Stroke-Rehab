@@ -15,16 +15,23 @@ using UnityEngine.Networking;
 ///   voice -> POST /audio/speech
 ///            (or ElevenLabs /text-to-speech, if AvatarVoice says so)
 ///
+/// AvatarKit 2: WHERE each call goes, and WHO signs it, is decided by the
+/// AvatarConnection component (your Worker for phones and web, or the key
+/// file in the Editor). The calls themselves are unchanged.
+///
 /// Written as raw web requests rather than using a wrapper package, because
 /// the wrapper would hide the one idea worth learning here. When something
 /// breaks you can read every line of what was sent.
 /// </summary>
 public static class AvatarVoiceAPI
 {
-    const string ChatUrl = "https://api.openai.com/v1/chat/completions";
-    const string SttUrl = "https://api.openai.com/v1/audio/transcriptions";
-    const string TtsUrl = "https://api.openai.com/v1/audio/speech";
-    const string EmbedUrl = "https://api.openai.com/v1/embeddings";
+    // AvatarKit 2: the links are no longer fixed in code. They come from the
+    // AvatarConnection component, so they can point at your Worker (phones,
+    // web) or at another service -- by changing a box in the Inspector.
+    static string ChatUrl { get { return AvatarConnection.OpenAIUrl(AvatarConnection.Link.Chat); } }
+    static string SttUrl { get { return AvatarConnection.OpenAIUrl(AvatarConnection.Link.SpeechToText); } }
+    static string TtsUrl { get { return AvatarConnection.OpenAIUrl(AvatarConnection.Link.TextToSpeech); } }
+    static string EmbedUrl { get { return AvatarConnection.OpenAIUrl(AvatarConnection.Link.Embeddings); } }
 
     [Serializable] public class Msg { public string role; public string content; }
 
@@ -147,10 +154,11 @@ public static class AvatarVoiceAPI
         if (!string.IsNullOrEmpty(hint))
             form.Add(new MultipartFormDataSection("prompt", hint));
 
+        AvatarTicker.Note(AvatarTicker.Via("OpenAI"), "ears (" + model + ")");
         using (var req = UnityWebRequest.Post(SttUrl, form))
         {
-            req.SetRequestHeader("Authorization", "Bearer " + ApiKey);
-            req.timeout = 60;
+            AvatarConnection.SignOpenAI(req);
+            req.timeout = AvatarConnection.ChatTimeout;
             yield return req.SendWebRequest();
             if (req.result != UnityWebRequest.Result.Success)
             {
@@ -166,36 +174,67 @@ public static class AvatarVoiceAPI
     /// <summary>The conversation call. `extraSystem` is appended to the
     /// persona's system prompt -- this is how long-term memory rides along:
     /// not a database, just more text in the context window.</summary>
+    /// AvatarKit 2 -- ACTIONS: `toolsJson` is the list of things she may ask
+    /// the game to do (see AvatarActions). If she asks for one, `onAction`
+    /// gets (call id, action name, its text as JSON) INSTEAD of a reply. The
+    /// game does it, and the brain is called again with `extraMessagesJson`
+    /// holding her request and the result, so she can say something about it.
     public static IEnumerator Chat(CharacterPersona persona, List<Msg> history,
                                    Action<string> onDone, Action<string> onError,
-                                   string extraSystem = null)
+                                   string extraSystem = null, string toolsJson = null,
+                                   string extraMessagesJson = null,
+                                   Action<string, string, string> onAction = null)
     {
         var sb = new StringBuilder();
         sb.Append("{\"model\":\"").Append(persona.chatModel).Append("\",");
-        sb.Append("\"temperature\":").Append(persona.temperature.ToString("0.00",
-            System.Globalization.CultureInfo.InvariantCulture)).Append(',');
-        sb.Append("\"max_tokens\":").Append(persona.maxTokens).Append(',');
+        // Some newer models refuse "temperature" and want the length cap under
+        // a new name. Two switches on the Persona cover both, no code needed.
+        if (persona.sendTemperature)
+            sb.Append("\"temperature\":").Append(persona.temperature.ToString("0.00",
+                System.Globalization.CultureInfo.InvariantCulture)).Append(',');
+        sb.Append(persona.newTokenLimitName ? "\"max_completion_tokens\":" : "\"max_tokens\":")
+          .Append(persona.maxTokens).Append(',');
         sb.Append("\"messages\":[{\"role\":\"system\",\"content\":\"")
           .Append(Escape(persona.ResolvedPrompt + (extraSystem ?? ""))).Append("\"}");
         foreach (var m in history)
             sb.Append(",{\"role\":\"").Append(m.role).Append("\",\"content\":\"")
               .Append(Escape(m.content)).Append("\"}");
-        sb.Append("]}");
+        if (!string.IsNullOrEmpty(extraMessagesJson)) sb.Append(',').Append(extraMessagesJson);
+        sb.Append(']');
+        if (!string.IsNullOrEmpty(toolsJson))
+            sb.Append(",\"tools\":[").Append(toolsJson).Append("],\"tool_choice\":\"")
+              .Append(onAction != null ? "auto" : "none").Append('"');
+        sb.Append('}');
+        AvatarTicker.Note(AvatarTicker.Via("OpenAI"), "brain (" + persona.chatModel + ")");
 
         using (var req = new UnityWebRequest(ChatUrl, "POST"))
         {
             req.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(sb.ToString()));
             req.downloadHandler = new DownloadHandlerBuffer();
             req.SetRequestHeader("Content-Type", "application/json");
-            req.SetRequestHeader("Authorization", "Bearer " + ApiKey);
-            req.timeout = 60;
+            AvatarConnection.SignOpenAI(req);
+            req.timeout = AvatarConnection.ChatTimeout;
             yield return req.SendWebRequest();
             if (req.result != UnityWebRequest.Result.Success)
             {
                 onError("Chat failed (" + req.responseCode + "): " + Peek(req));
                 yield break;
             }
-            onDone(ReadField(req.downloadHandler.text, "content"));
+            string body = req.downloadHandler.text;
+            // Did she ask for an action instead of answering?
+            int call = body.IndexOf("\"tool_calls\"", StringComparison.Ordinal);
+            if (call >= 0 && onAction != null)
+            {
+                int k = body.IndexOf(':', call) + 1;
+                while (k < body.Length && char.IsWhiteSpace(body[k])) k++;
+                if (k < body.Length && body[k] == '[')
+                {
+                    string part = body.Substring(call);
+                    onAction(ReadField(part, "id"), ReadField(part, "name"), ReadField(part, "arguments"));
+                    yield break;
+                }
+            }
+            onDone(ReadField(body, "content"));
         }
     }
 
@@ -218,8 +257,8 @@ public static class AvatarVoiceAPI
             req.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(sb.ToString()));
             req.downloadHandler = new DownloadHandlerBuffer();
             req.SetRequestHeader("Content-Type", "application/json");
-            req.SetRequestHeader("Authorization", "Bearer " + ApiKey);
-            req.timeout = 60;
+            AvatarConnection.SignOpenAI(req);
+            req.timeout = AvatarConnection.ChatTimeout;
             yield return req.SendWebRequest();
             if (req.result != UnityWebRequest.Result.Success)
             {
@@ -243,12 +282,13 @@ public static class AvatarVoiceAPI
         sb.Append("{\"model\":\"").Append(model).Append("\",");
         sb.Append("\"input\":\"").Append(Escape(text)).Append("\"}");
 
+        AvatarTicker.Note(AvatarTicker.Via("OpenAI"), "librarian (" + model + ")");
         using (var req = new UnityWebRequest(EmbedUrl, "POST"))
         {
             req.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(sb.ToString()));
             req.downloadHandler = new DownloadHandlerBuffer();
             req.SetRequestHeader("Content-Type", "application/json");
-            req.SetRequestHeader("Authorization", "Bearer " + ApiKey);
+            AvatarConnection.SignOpenAI(req);
             req.timeout = 30;
             yield return req.SendWebRequest();
             if (req.result != UnityWebRequest.Result.Success)
@@ -298,13 +338,14 @@ public static class AvatarVoiceAPI
             sb.Append("\"instructions\":\"").Append(Escape(direction)).Append("\",");
         sb.Append("\"input\":\"").Append(Escape(text)).Append("\"}");
 
+        AvatarTicker.Note(AvatarTicker.Via("OpenAI"), "voice (" + model + ", " + voice + ")");
         using (var req = new UnityWebRequest(TtsUrl, "POST"))
         {
             req.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(sb.ToString()));
             req.downloadHandler = new DownloadHandlerBuffer();
             req.SetRequestHeader("Content-Type", "application/json");
-            req.SetRequestHeader("Authorization", "Bearer " + ApiKey);
-            req.timeout = 90;
+            AvatarConnection.SignOpenAI(req);
+            req.timeout = AvatarConnection.SpeechTimeout;
             yield return req.SendWebRequest();
             if (req.result != UnityWebRequest.Result.Success)
             {
@@ -338,15 +379,16 @@ public static class AvatarVoiceAPI
             onError("No ElevenLabs Voice ID. Paste one into the AvatarVoice component.");
             yield break;
         }
-        if (!HasElevenLabsKey)
+        if (!AvatarConnection.OnWorker && !HasElevenLabsKey)
         {
             onError("No ElevenLabs key. Create a text file containing only your key at:\n" +
                     ElevenLabsKeyPath);
             yield break;
         }
 
-        string url = "https://api.elevenlabs.io/v1/text-to-speech/" +
-                     UnityWebRequest.EscapeURL(voiceId) + "?output_format=wav_22050";
+        string url = AvatarConnection.ElevenUrl(AvatarConnection.ElevenTtsPath +
+                     UnityWebRequest.EscapeURL(voiceId)) + "?output_format=wav_22050";
+        AvatarTicker.Note(AvatarTicker.Via("ElevenLabs"), "voice (" + model + ")");
 
         var inv = System.Globalization.CultureInfo.InvariantCulture;
         var sb = new StringBuilder();
@@ -364,8 +406,8 @@ public static class AvatarVoiceAPI
             req.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(sb.ToString()));
             req.downloadHandler = new DownloadHandlerBuffer();
             req.SetRequestHeader("Content-Type", "application/json");
-            req.SetRequestHeader("xi-api-key", ElevenLabsApiKey);
-            req.timeout = 90;
+            AvatarConnection.SignElevenLabs(req);
+            req.timeout = AvatarConnection.SpeechTimeout;
             yield return req.SendWebRequest();
             if (req.result != UnityWebRequest.Result.Success)
             {

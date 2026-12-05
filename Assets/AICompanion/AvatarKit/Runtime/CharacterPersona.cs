@@ -67,6 +67,12 @@ public class CharacterPersona : ScriptableObject
     [Tooltip("Higher = more surprising and varied. 0.8-0.9 suits most characters.")]
     public float temperature = 0.85f;
 
+    [Tooltip("Turn OFF if the model answers with an error about 'temperature'. Some newer models do not allow it.")]
+    public bool sendTemperature = true;
+
+    [Tooltip("Turn ON if the model answers with an error about 'max_tokens'. Newer models call it 'max_completion_tokens'.")]
+    public bool newTokenLimitName = false;
+
     [Range(40, 400)]
     [Tooltip("Hard cap on reply length. Low numbers keep her from monologuing.")]
     public int maxTokens = 160;
@@ -75,6 +81,17 @@ public class CharacterPersona : ScriptableObject
     [Tooltip("How many past turns to remember. Longer costs more per message and " +
              "eventually drags the character off-persona.")]
     public int memoryTurns = 16;
+
+    [Header("Live talk and Text mode (AvatarKit 2)")]
+    [Tooltip("Added to the system prompt ONLY in live talk. Live talk is fast speech, so keep her short.")]
+    [TextArea(2, 5)]
+    public string liveTalkRule =
+        "This is a live voice call. Answer in 1 or 2 short spoken sentences. Never use lists, markdown or emoji.";
+
+    [Tooltip("Added to the system prompt ONLY in Text mode, where the reply is READ, not heard.")]
+    [TextArea(2, 5)]
+    public string textModeRule =
+        "The person is typing to you and will READ your reply in a speech bubble. Keep it to 1 to 3 short sentences.";
 
     /// <summary>Substitutes [NAME] so the prompt template stays readable.</summary>
     public string ResolvedPrompt

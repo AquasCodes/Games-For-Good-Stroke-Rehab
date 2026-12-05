@@ -78,14 +78,9 @@ public class AvatarVoice : MonoBehaviour
                 if (string.IsNullOrEmpty(VoiceId))
                     return "AvatarVoice is set to ElevenLabs, but the Voice ID box is empty.\n" +
                            "Fix: elevenlabs.io -> Voices -> click the voice -> copy its ID -> paste it into AvatarVoice.";
-                // Real voice IDs are about 20 letters and numbers. A 64-character
-                // code is the Voice Library's sharing ID, which the API rejects.
-                if (VoiceId.Length > 30)
-                    return "That Voice ID is too long (" + VoiceId.Length + " characters). It is a Voice Library " +
-                           "sharing ID, not a voice ID.\n" +
-                           "Fix: in the Voice Library, click \"Add to My Voices\". Then go to Voices -> My Voices -> " +
-                           "click the voice -> copy its ID (about 20 characters).";
-                if (AvatarVoiceAPI.FindKeyFile(AvatarVoiceAPI.ElevenLabsKeyFileName) == null)
+                // AvatarKit 2: with a Worker the ElevenLabs key is on the server, not in a file.
+                if (!AvatarConnection.OnWorker &&
+                    AvatarVoiceAPI.FindKeyFile(AvatarVoiceAPI.ElevenLabsKeyFileName) == null)
                     return "No ElevenLabs key file.\n" +
                            "Fix: create a text file containing only your ElevenLabs key at:\n" +
                            AvatarVoiceAPI.ElevenLabsKeyPath;

@@ -60,10 +60,6 @@ public class AvatarBody : MonoBehaviour
           "Eye_Blink_L", "Blink_L", "vrc.blink_left", "EyeBlink", "eyeBlinkL", "eyes_closed", "Eyes_Blink" };
 
     Mood _mood = Mood.Idle;
-    
-    // Added by Han for procedural animators
-    public Mood CurrentMood { get {return _mood; } }
-
     int _blinkIdx = -1;
     // THE NO-CLIP RULE: if the Animator has no controller (a glTF character
     // has no idle clip), nothing rewrites the pose each frame, so "*=" on a

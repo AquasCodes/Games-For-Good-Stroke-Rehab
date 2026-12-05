@@ -134,5 +134,8 @@ elevenlabs_key.txt
 /Assets/Plugins/NuGet/
 /Assets/Plugins/NuGet.meta
 
+# AI Avatar development record
+AI_Companion_Development_Log.md
+
 # Final build output
 /.[Bb]uilds

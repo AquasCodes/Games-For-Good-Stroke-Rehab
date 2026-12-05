@@ -30,63 +30,8 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 5459770967573408033}
-  - {fileID: 3819396166798259340}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &6739107198192776414
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 3819396166798259340}
-  - component: {fileID: 1109735743261159409}
-  m_Layer: 0
-  m_Name: HubWelcomeDialogue
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &3819396166798259340
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6739107198192776414}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 2434320643735695204}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1109735743261159409
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6739107198192776414}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 431881febacc76a418df6b61410fda4b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DialogueTrigger
-  sequence: {fileID: 11400000, guid: 37d62880d9d77d44da0e7fa26be36c70, type: 2}
-  trigger: 4
-  startDelay: 0.5
-  delayOnPlay: 0.5
-  arrivalWaypointIndex: 0
-  playAfter: {fileID: 0}
-  playAfterTimeout: 180
-  playerTag: Player
-  director: {fileID: 0}
-  ignorePlayPolicy: 0
 --- !u!1001 &6871304142554382853
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -154,10 +99,6 @@ PrefabInstance:
     - target: {fileID: 3214783738970739236, guid: d16fadf03d307374c90550ee1cdbad7c, type: 3}
       propertyPath: m_Name
       value: AICompanion
-      objectReference: {fileID: 0}
-    - target: {fileID: 7040930045498625183, guid: d16fadf03d307374c90550ee1cdbad7c, type: 3}
-      propertyPath: ifBusy
-      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
