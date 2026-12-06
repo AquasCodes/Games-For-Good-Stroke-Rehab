@@ -46,12 +46,6 @@ public class AvatarVoiceEditor : Editor
                     "elevenlabs.io -> Voices -> click the voice -> copy its ID.\n" +
                     "A shared voice must be added to \"My Voices\" first, or you get a 404 error.",
                     MessageType.Warning);
-            else if (_voiceId.stringValue.Trim().Length > 30)
-                EditorGUILayout.HelpBox(
-                    "This ID is too long. It is a Voice Library sharing ID, not a voice ID.\n" +
-                    "In the Voice Library, click \"Add to My Voices\". Then go to Voices -> My Voices -> " +
-                    "click the voice -> copy its ID (about 20 characters).",
-                    MessageType.Error);
 
             EditorGUILayout.PropertyField(_elevenModel, new GUIContent("Model"));
             EditorGUILayout.PropertyField(_custom, new GUIContent("Custom Voice Settings"));
@@ -79,6 +73,18 @@ public class AvatarVoiceEditor : Editor
     /// <summary>Where the key goes, whether it is there, and two buttons.</summary>
     static void KeyBox(string who, string fileName, string whereToGetIt)
     {
+        // AvatarKit 2: with a Worker there is no key file to look for.
+        if (AvatarConnection.OnWorker)
+        {
+            EditorGUILayout.HelpBox(
+                who + " API key -- on your Worker.\n\n" +
+                "This project calls your Worker (see the AvatarConnection component), and the Worker " +
+                "holds the " + who + " key as a secret. No key file is needed on this computer.",
+                MessageType.Info);
+            EditorGUILayout.Space(6);
+            return;
+        }
+
         string found = AvatarVoiceAPI.FindKeyFile(fileName);
         string[] homes = AvatarVoiceAPI.KeyPathsFor(fileName);
         bool empty = found != null && SafeRead(found).Trim().Length < 12;

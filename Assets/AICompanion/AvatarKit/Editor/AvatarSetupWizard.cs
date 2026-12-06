@@ -91,6 +91,32 @@ public static class AvatarSetupWizard
         }
         brain.avatarVoice = av;
 
+        // AvatarKit 2: where the keys live (a Worker, for phones and web),
+        // and the live line. Both start in the safe setting: nothing changes
+        // until you fill them in.
+        var conn = go.GetComponent<AvatarConnection>();
+        if (conn == null) conn = Object.FindAnyObjectByType<AvatarConnection>();
+        if (conn == null)
+        {
+            conn = Undo.AddComponent<AvatarConnection>(go);
+            // an old project with a key file keeps working exactly as before
+            if (AvatarVoiceAPI.FindKeyFile(AvatarVoiceAPI.KeyFileName) != null)
+                conn.keyHome = AvatarConnection.KeyHome.KeyFile;
+        }
+        var liveLine = go.GetComponent<AvatarLive>();
+        if (liveLine == null) liveLine = Undo.AddComponent<AvatarLive>(go);
+        brain.live = liveLine;
+        brain.bubble = go.GetComponent<AvatarSpeechBubble>();
+        // Tasks: an empty list does nothing until you add an action or a fact.
+        var acts = go.GetComponent<AvatarActions>();
+        if (acts == null) acts = Undo.AddComponent<AvatarActions>(go);
+        brain.actions = acts;
+
+        // An iPhone refuses to open the microphone without a reason to show
+        // the person. AvatarKit 1 left this empty, so iPhone builds crashed.
+        if (string.IsNullOrEmpty(PlayerSettings.iOS.microphoneUsageDescription))
+            PlayerSettings.iOS.microphoneUsageDescription = "So you can talk with the character.";
+
         // blendshapes arrive from FBX at 100, not 0 -- fix it in the scene too
         var mesh = smr.sharedMesh;
         if (mesh != null)
@@ -102,7 +128,8 @@ public static class AvatarSetupWizard
 
         EditorUtility.SetDirty(go);
         Debug.Log("[AvatarKit] Set up '" + go.name + "'. Now assign a Persona asset " +
-                  "to the AvatarBrain, and create your key file at:\n" + AvatarVoiceAPI.KeyPath +
+                  "to the AvatarBrain, and fill in the AvatarConnection component " +
+                  "(your Worker address and app password; or Key Home = Key File and a key file at:\n" + AvatarVoiceAPI.KeyPath + ")" +
                   "\nTo change her voice (OpenAI or ElevenLabs), use the AvatarVoice component.");
         HealthCheck();
     }
@@ -192,16 +219,27 @@ public static class AvatarSetupWizard
         }
         else sb.AppendLine("OK Persona: " + brain.persona.characterName);
 
-        if (!AvatarVoiceAPI.HasKey)
+        // AvatarKit 2: the keys are checked through AvatarConnection.
+        string connProblem = AvatarConnection.Problem();
+        if (connProblem != null)
         {
-            sb.AppendLine("X  No API key.");
-            sb.AppendLine("   Fix: create a text file containing only your key at:");
-            sb.AppendLine("        " + AvatarVoiceAPI.KeyPaths[0]);
-            sb.AppendLine("   (or one folder above the project, outside the repo:");
-            sb.AppendLine("        " + AvatarVoiceAPI.KeyPaths[1] + ")");
+            sb.AppendLine("X  " + connProblem.Replace("\n", "\n   "));
             ok = false;
         }
-        else sb.AppendLine("OK API key found: " + AvatarVoiceAPI.KeyPath);
+        else sb.AppendLine("OK Keys: " + (AvatarConnection.Current != null
+                 ? AvatarConnection.Current.Summary : "key file " + AvatarVoiceAPI.KeyPath));
+        if (AvatarConnection.Current == null || !AvatarConnection.Current.UseWorker)
+            sb.AppendLine("!  A key file works in the Editor only. For a phone or web build, " +
+                          "set AvatarConnection > Key Home to Worker.");
+
+        sb.AppendLine("OK Chat: starts in '" + brain.startMode + "' mode; Talk Engine = " + brain.talkEngine + ".");
+        if (brain.talkEngine == AvatarBrain.TalkEngine.Live)
+        {
+            var lv = go.GetComponent<AvatarLive>();
+            if (lv == null) { sb.AppendLine("X  Talk Engine is Live but there is no AvatarLive component. Run Set Up again."); ok = false; }
+            else if (lv.Problem() != null) { sb.AppendLine("X  " + lv.Problem().Replace("\n", "\n   ")); ok = false; }
+            else sb.AppendLine("OK Live talk: " + lv.Summary);
+        }
 
         var av = go.GetComponent<AvatarVoice>();
         if (av == null || !av.enabled)

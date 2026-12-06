@@ -104,7 +104,7 @@ public class MouseLook : MonoBehaviour
         xRotation = Mathf.Clamp(xRotation, -80f, 80f);
 
         // Lock vertical rotation to just look straight forward in captury mode
-        if (playerController.inputMode == PlayerController.InputModes.Captury) xRotation = 0f;
+        if (UserBodyInterface.GetInstance().inputMode == UserBodyInterface.InputModes.Captury) xRotation = 0f;
         
         // Apply vertical rotation to camera
         transform.localRotation = Quaternion.Euler(Mathf.Clamp(xRotation + pitchOffset, -80f, 80f), 0f, 0f);
@@ -123,7 +123,7 @@ public class MouseLook : MonoBehaviour
     
     private Vector2 GetMouseMovement()
     {
-        if (playerController.inputMode == PlayerController.InputModes.MouseAndKeyboard)
+        if (UserBodyInterface.GetInstance().inputMode == UserBodyInterface.InputModes.MouseAndKeyboard)
         {
             Vector2 mouseDelta = Vector2.zero;
             if (lookAction != null && lookAction.enabled)

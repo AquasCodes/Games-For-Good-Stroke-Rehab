@@ -1411,10 +1411,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
-    - target: {fileID: 140696815139737031, guid: 2229ba758073ba3418aac4f6c9a4bc47, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
     - target: {fileID: 2218800380155197675, guid: 2229ba758073ba3418aac4f6c9a4bc47, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -1458,10 +1454,6 @@ PrefabInstance:
     - target: {fileID: 6784754722220343285, guid: 2229ba758073ba3418aac4f6c9a4bc47, type: 3}
       propertyPath: m_Name
       value: UserBodyInterface
-      objectReference: {fileID: 0}
-    - target: {fileID: 7666036754270911872, guid: 2229ba758073ba3418aac4f6c9a4bc47, type: 3}
-      propertyPath: m_Enabled
-      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

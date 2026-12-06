@@ -1,6 +1,12 @@
 using System.Collections;
 using UnityEngine;
 
+/// <summary>
+/// Optional proximity map for the cable car's navigation panel (opens when the player
+/// walks up, if Open On Approach is enabled). Distinct from the pause-menu TravelPanel
+/// map: this one is world-anchored to the cable car. Cursor changes go through
+/// PlayerSessionControl so they compose with menus/minigames.
+/// </summary>
 public class CableCarInteraction : MonoBehaviour
 {
     [Header("UI References")]
@@ -34,6 +40,11 @@ public class CableCarInteraction : MonoBehaviour
     private Vector3 openScaleVec;
     private bool mapOpen;           // the map is currently shown/opening
 
+    // Cached so the per-frame anchoring doesn't call Camera.main / GetComponent each frame.
+    private Camera cachedCamera;
+    private RectTransform mapRect;
+    private Canvas mapCanvas;
+
     private void Start()
     {
         if (mapUIPanel != null)
@@ -41,6 +52,11 @@ public class CableCarInteraction : MonoBehaviour
             panelGroup = mapUIPanel.GetComponent<CanvasGroup>();
             if (panelGroup == null) panelGroup = mapUIPanel.AddComponent<CanvasGroup>();
             openScaleVec = new Vector3(openScale.x, openScale.y, 1f);
+
+            mapRect = mapUIPanel.GetComponent<RectTransform>();
+            mapCanvas = mapUIPanel.GetComponentInParent<Canvas>();
+            cachedCamera = Camera.main;
+
             mapUIPanel.SetActive(false);
         }
     }
@@ -62,10 +78,12 @@ public class CableCarInteraction : MonoBehaviour
     /// </summary>
     private void PositionMapOverNavigation()
     {
-        Camera cam = Camera.main;
+        if (cachedCamera == null) cachedCamera = Camera.main;
+        Camera cam = cachedCamera;
         if (cam == null) return;
 
-        RectTransform rt = mapUIPanel.GetComponent<RectTransform>();
+        if (mapRect == null && mapUIPanel != null) mapRect = mapUIPanel.GetComponent<RectTransform>();
+        RectTransform rt = mapRect;
         if (rt == null) return;
 
         Vector3 screenPos = cam.WorldToScreenPoint(navigationPanel.position);
@@ -77,8 +95,8 @@ public class CableCarInteraction : MonoBehaviour
         float halfH = rt.rect.height * rt.lossyScale.y * 0.5f;
 
         // Canvas overlay coordinates match Screen.width/height in overlay mode; other modes handled approximately
-        Canvas canvas = rt.GetComponentInParent<Canvas>();
-        Vector2 canvasSize = canvas != null ? canvas.pixelRect.size : new Vector2(Screen.width, Screen.height);
+        if (mapCanvas == null && rt != null) mapCanvas = rt.GetComponentInParent<Canvas>();
+        Vector2 canvasSize = mapCanvas != null ? mapCanvas.pixelRect.size : new Vector2(Screen.width, Screen.height);
         float scaleX = canvasSize.x / Screen.width;
         float scaleY = canvasSize.y / Screen.height;
 
@@ -96,8 +114,7 @@ public class CableCarInteraction : MonoBehaviour
 
         if (other.CompareTag("Player") && mapUIPanel != null)
         {
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
+            PlayerSessionControl.HoldControl(this, PlayerSessionControl.Control.Cursor);
 
             mapOpen = true;
             mapUIPanel.SetActive(true);
@@ -114,8 +131,7 @@ public class CableCarInteraction : MonoBehaviour
 
         if (other.CompareTag("Player") && mapUIPanel != null)
         {
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
+            PlayerSessionControl.ReleaseControl(this, PlayerSessionControl.Control.Cursor);
 
             mapOpen = false;
 

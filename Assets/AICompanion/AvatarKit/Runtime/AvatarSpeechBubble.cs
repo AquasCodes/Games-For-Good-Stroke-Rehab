@@ -226,13 +226,17 @@ public class AvatarSpeechBubble : MonoBehaviour
     void Update()
     {
         // Voice hook: a new clip started playing -> new bubble timed to its length.
-        if (voice != null && voice.isPlaying && voice.clip != null && voice.clip != _lastClip)
+        // AvatarKit 2: in live talk and in Text mode there is no "one clip per
+        // line" to hang the timing on, so AvatarBrain calls Show() itself.
+        bool driven = brain != null && brain.DrivesBubble;
+        if (driven) _lastClip = null;
+        else if (voice != null && voice.isPlaying && voice.clip != null && voice.clip != _lastClip)
         {
             _lastClip = voice.clip;
             string line = brain != null ? brain.LastReply : "";
             if (!string.IsNullOrEmpty(line)) Show(line, voice.clip.length);
         }
-        if (voice != null && !voice.isPlaying) _lastClip = null;
+        if (!driven && voice != null && !voice.isPlaying) _lastClip = null;
 
         if (_start < 0f) { VisibleText = ""; return; }
 
@@ -245,8 +249,11 @@ public class AvatarSpeechBubble : MonoBehaviour
         int visible = t >= _duration ? n : Mathf.Clamp(Mathf.CeilToInt(n * (t / _duration)), 1, n);
         VisibleText = string.Join(" ", _words, 0, Mathf.Max(visible, 0));
 
-        bool audioDone = voice == null || !voice.isPlaying;
-        if (t >= _duration + lingerSeconds && audioDone) { _start = -1f; _words = new string[0]; VisibleText = ""; }
+        bool audioDone = driven ? !brain.IsSpeaking : (voice == null || !voice.isPlaying);
+        // Silent Text mode: there is no voice to wait for, and the words are
+        // the whole reply -- keep them up until the next one replaces them.
+        bool keep = driven && brain.KeepBubbleUp;
+        if (t >= _duration + lingerSeconds && audioDone && !keep) { _start = -1f; _words = new string[0]; VisibleText = ""; }
     }
 
     // ---------- Drawing ----------

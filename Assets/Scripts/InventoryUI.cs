@@ -282,7 +282,7 @@ public class InventoryUI : MonoBehaviour
             GameObject labelGo = new GameObject("NameText");
             labelGo.transform.SetParent(cell.transform, false);
             Text t = labelGo.AddComponent<Text>();
-            t.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            t.font = UIFactory.DefaultFont;
             t.fontSize = 16;
             t.alignment = TextAnchor.MiddleCenter;
             t.color = Color.white;
@@ -355,22 +355,15 @@ public class InventoryUI : MonoBehaviour
         Vector2 from = shown ? panelHiddenPos : panelShownPos;
         Vector2 to = shown ? panelShownPos : panelHiddenPos;
 
-        float t = 0f;
-        while (t < 1f)
+        yield return UIPanelTransition.SlideAnchoredPosition(panelRt, from, to, slideDuration, slideCurve, null, () =>
         {
-            t = Mathf.MoveTowards(t, 1f, Time.unscaledDeltaTime / Mathf.Max(0.01f, slideDuration));
-            float eased = slideCurve.Evaluate(t);
-            panelRt.anchoredPosition = Vector2.Lerp(from, to, eased);
-            yield return null;
-        }
-
-        panelRt.anchoredPosition = to;
-        if (!shown)
-        {
-            if (detailPreview != null) detailPreview.Clear();
-            panel.SetActive(false);
-        }
-        slideRoutine = null;
+            if (!shown)
+            {
+                if (detailPreview != null) detailPreview.Clear();
+                panel.SetActive(false);
+            }
+            slideRoutine = null;
+        });
     }
 
     private void CapturePanelPositions()

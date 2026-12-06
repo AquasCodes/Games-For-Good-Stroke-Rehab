@@ -16,9 +16,6 @@ GameObject:
   - component: {fileID: 7289502287550491003}
   - component: {fileID: 8370262437771681099}
   - component: {fileID: 1183401408279006135}
-  - component: {fileID: 1868960133709802487}
-  - component: {fileID: 7040930045498625183}
-  - component: {fileID: 1399569023569658447}
   m_Layer: 0
   m_Name: AICompanion
   m_TagString: Untagged
@@ -149,7 +146,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 3214783738970739236}
   m_Enabled: 0
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 140f0d39d3648f844b535bb6e59d87fa, type: 3}
+  m_Script: {fileID: 11500000, guid: 0adb86acafbc1ae48997b815ec77c86a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AvatarLipSync
   faceRenderer: {fileID: 0}
@@ -171,7 +168,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 3214783738970739236}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 19a82d1bf21683941a459002f5d9b350, type: 3}
+  m_Script: {fileID: 11500000, guid: 4ee47764027bc1147adc3aec1915c3ef, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AvatarBody
   animator: {fileID: 0}
@@ -203,7 +200,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 3214783738970739236}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2654dbbccaefe2b44b584f7898237f10, type: 3}
+  m_Script: {fileID: 11500000, guid: 4fc5c1e353649604e8908f55eddc6ab1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AvatarBrain
   persona: {fileID: 11400000, guid: 86b74563d46badf46a235c423793d29e, type: 2}
@@ -215,7 +212,7 @@ MonoBehaviour:
   microphoneIndex: 0
   recordSeconds: 15
   sampleRate: 16000
-  greetOnStart: 1
+  greetOnStart: 0
   showUI: 1
   showKnowledgePanel: 1
   showReplyBox: 1
@@ -228,7 +225,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 3214783738970739236}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ea5b274973b00ab4a9278037b9b374cd, type: 3}
+  m_Script: {fileID: 11500000, guid: 5d5d11e44cf634b4588f472beec85ac7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AvatarMemory
   updateEveryExchanges: 3
@@ -242,7 +239,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 3214783738970739236}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b8ec2fa5083a1ef46baf576b96cdf696, type: 3}
+  m_Script: {fileID: 11500000, guid: 606801929b6af2a4aaec8ef2c31e3035, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AvatarVoice
   provider: 1
@@ -263,7 +260,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 3214783738970739236}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 067da1fc5aed8f943820682d7b548c1e, type: 3}
+  m_Script: {fileID: 11500000, guid: 45da9428822047244a18eb94c9269655, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AvatarSpeechBubble
   brain: {fileID: 0}
@@ -297,76 +294,6 @@ MonoBehaviour:
   shadowOffset: {x: 4, y: 4}
   hideBottomReplyBox: 1
   lingerSeconds: 2.5
---- !u!114 &1868960133709802487
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3214783738970739236}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 299dca0dd5725034eaf996385a7f92d2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PigeonProceduralAnimator
-  body: {fileID: 0}
-  lipSync: {fileID: 0}
-  head: {fileID: 0}
-  beakUpper: {fileID: 0}
-  beakLower: {fileID: 0}
-  headParts: []
-  staticParts: []
-  breathSpeed: 0.35
-  breathScale: 0.012
-  swayDegrees: 1
-  idlePitchDegrees: 1
-  tiltDegrees: 10
-  tiltEvery: {x: 3, y: 7}
-  tiltDuration: 1.2
-  talkBobDegrees: 6
-  talkBobSpeed: 5
-  talkRockDegrees: 2.5
-  headPivotLow: 0.55
-  beakOpenDegrees: 18
-  beakAxis: {x: 1, y: 0, z: 0}
-  blendSpeed: 5
---- !u!114 &7040930045498625183
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3214783738970739236}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 08b988479206b404581c3971b8285310, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DialogueDirector
-  brain: {fileID: 0}
-  announcer: {fileID: 0}
-  suppressAutoGreeting: 1
-  ifBusy: 0
-  brainReadyTimeout: 30
-  logToConsole: 1
-  onSequenceStarted:
-    m_PersistentCalls:
-      m_Calls: []
-  onSequenceFinished:
-    m_PersistentCalls:
-      m_Calls: []
---- !u!114 &1399569023569658447
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3214783738970739236}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4928e4568add76f429dea07fbcbbfeef, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ArrivalInputLock
-  brain: {fileID: 0}
 --- !u!1 &6426668350602241404
 GameObject:
   m_ObjectHideFlags: 0
