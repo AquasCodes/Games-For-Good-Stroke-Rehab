@@ -15,6 +15,7 @@ public sealed class CompanionCustomization : MonoBehaviour
     public const string DefaultHometown = "the-backwoods";
     public const int DefaultTone = 2;
 
+    const string CustomizationPlaceholder = "[CUSTOMIZATION]";
     const string OptionHeading = "## ";
     const string CharacterNameLabel = "**Character Name:**";
     const string AgentIdLabel = "**Agent ID:**";
@@ -59,18 +60,21 @@ public sealed class CompanionCustomization : MonoBehaviour
             return;
         }
 
+        runtimePersona = Instantiate(brain.persona);
+        brain.persona = runtimePersona;
+
         if (!TryReadChoice(personalities, personalityId, DefaultPersonality, out var personality) ||
             !TryReadChoice(hometowns, hometownId, DefaultHometown, out var hometown) ||
             !TryReadChoice(tones, toneLevel.ToString(), DefaultTone.ToString(), out var tone))
         {
+            runtimePersona.systemPrompt = runtimePersona.systemPrompt.Replace(CustomizationPlaceholder, string.Empty);
             Debug.LogWarning("Companion customization could not find a default option in its Markdown files.", this);
             return;
         }
 
-        runtimePersona = Instantiate(brain.persona);
         if (!string.IsNullOrWhiteSpace(hometown.CharacterName))
             runtimePersona.characterName = hometown.CharacterName;
-        runtimePersona.systemPrompt += "\n\nYOUR VOICE (chosen by the player)\n" +
+        string customization = "YOUR VOICE (chosen by the player)\n" +
             "Personality: " + personality.Snippet + "\n" +
             "Where you're from: " + hometown.Snippet + "\n" +
             "Tone: " + tone.Snippet + "\n\n" +
@@ -79,7 +83,10 @@ public sealed class CompanionCustomization : MonoBehaviour
             "before tone, then personality, then hometown. Keep instructions clear. Drop jokes and hometown flavor " +
             "when safety or clarity needs it. Use at most one hometown expression per reply and often use none. " +
             "Use normal spelling and let the spoken voice carry the accent.";
-        brain.persona = runtimePersona;
+        string basePrompt = runtimePersona.systemPrompt;
+        runtimePersona.systemPrompt = basePrompt.IndexOf(CustomizationPlaceholder, StringComparison.Ordinal) >= 0
+            ? basePrompt.Replace(CustomizationPlaceholder, customization)
+            : basePrompt + "\n\n" + customization;
 
         var live = brain.live != null ? brain.live : GetComponent<AvatarLive>();
         if (brain.talkEngine == AvatarBrain.TalkEngine.Live && live != null &&
