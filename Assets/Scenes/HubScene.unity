@@ -271,8 +271,8 @@ MonoBehaviour:
   - displayName: Part 10
     shortName: 10
     color: {r: 0.7, g: 0.85, b: 0.35, a: 1}
-    bloomPrefab: {fileID: 0}
-    spawnHeightOffset: 0
+    bloomPrefab: {fileID: 919132149155446097, guid: f9e834ce5edb7394a945f2d7c8bbf663, type: 3}
+    spawnHeightOffset: -0.15
     clip: {fileID: 8300000, guid: 8ff0037c224dedd4285d9e42384a3899, type: 3}
     volume: 1
     growStartScale: 0.33
