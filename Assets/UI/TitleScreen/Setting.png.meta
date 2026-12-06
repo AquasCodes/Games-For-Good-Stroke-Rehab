@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: eac118767b5dfa54a8ec28aab7655e72
+guid: effcf32a03af0164ba16cec21e1425b1
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -7142314098698664836
-    second: icon_plus_0
+      213: 4613271704817450062
+    second: exec-fccf476f-956d-4277-a497-04a6c217c3ea_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -98,30 +98,17 @@ TextureImporter:
     ignorePlatformSupport: 0
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
-  - serializedVersion: 4
-    buildTarget: Android
-    maxTextureSize: 2048
-    resizeAlgorithm: 0
-    textureFormat: -1
-    textureCompression: 1
-    compressionQuality: 50
-    crunchedCompression: 0
-    allowsAlphaSplitting: 0
-    overridden: 0
-    ignorePlatformSupport: 0
-    androidETC2FallbackOverride: 0
-    forceMaximumCompressionQuality_BC6H_BC7: 0
   spriteSheet:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: icon_plus_0
+      name: exec-fccf476f-956d-4277-a497-04a6c217c3ea_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 134
-        height: 136
+        width: 2172
+        height: 724
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +117,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: c744dc83b2761ec90800000000000000
-      internalID: -7142314098698664836
+      spriteID: e4c31026c22a50040800000000000000
+      internalID: 4613271704817450062
       vertices: []
       indices: 
       edges: []
@@ -150,7 +137,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      icon_plus_0: -7142314098698664836
+      exec-fccf476f-956d-4277-a497-04a6c217c3ea_0: 4613271704817450062
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
