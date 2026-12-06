@@ -15,7 +15,7 @@ public class kyBoxRandomizatoon : MonoBehaviour
         int randomINT = Random.Range(0, skyboxes.Length);
         RenderSettings.skybox = skyboxes[randomINT];
 
-        DynamicGI.UpdateEnvironment();
+        // DynamicGI.UpdateEnvironment();
     }
 
     // Update is called once per frame
