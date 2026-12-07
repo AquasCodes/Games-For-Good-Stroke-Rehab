@@ -12196,7 +12196,7 @@ PrefabInstance:
     - target: {fileID: 2761677276309711654, guid: 9fd6b3c5058dfb8488f2d9bd5f78b71a, type: 3}
       propertyPath: clip
       value: 
-      objectReference: {fileID: 8300000, guid: 746b5e093695bdc4fa2c93af8b75558f, type: 3}
+      objectReference: {fileID: 8300000, guid: 3cb130d11fe4e2c4591ca7db684725da, type: 3}
     - target: {fileID: 2847672079032019454, guid: 9fd6b3c5058dfb8488f2d9bd5f78b71a, type: 3}
       propertyPath: m_LocalPosition.x
       value: 239.40436
