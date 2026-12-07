@@ -48,11 +48,14 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
     [SerializeField] Button hear;
     [SerializeField] Button back;
     [SerializeField] Button confirm;
-    [SerializeField] Button reopen;
-    [SerializeField] Button skip;
     [SerializeField] string nextScene = "CalibrationScene";
     [SerializeField] RectTransform sheet;
     [SerializeField] RectTransform bird;
+    [SerializeField] RawImage portrait;
+    [SerializeField] TMP_Text portraitCaption;
+    [SerializeField] Texture2D[] portraits;
+    [SerializeField] Button previousPortrait;
+    [SerializeField] Button nextPortrait;
     [SerializeField] RectTransform bubble;
     [SerializeField] RectTransform previewFlow;
     [SerializeField] RawImage bubblePaper;
@@ -78,17 +81,15 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
     int personalityIndex;
     int hometownIndex;
     int toneIndex;
-    (int personality, int hometown, int tone) confirmedSelection;
+    int portraitIndex;
     AudioClip selectedGreeting;
-    Coroutine sheetTransition;
     Vector2 sheetRest;
     Vector2 birdRest;
     Vector2 previewRest;
     string measuredSample;
     float changedAt = -10f;
     int hopDirection = 1;
-    bool stamping;
-    bool loadingNextScene;
+    bool loadingScene;
 
     CompanionCustomization.Option Personality => personalityOptions[personalityIndex];
     CompanionCustomization.Option Hometown => hometownOptions[hometownIndex];
@@ -104,19 +105,19 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
         previewRest = previewFlow.anchoredPosition;
         personalityWheel.centerRest = personalityWheel.centerContent.anchoredPosition;
         hometownWheel.centerRest = hometownWheel.centerContent.anchoredPosition;
-        reopen.onClick.AddListener(Open);
         back.onClick.AddListener(Back);
         confirm.onClick.AddListener(Confirm);
         hear.onClick.AddListener(Hear);
-        skip.onClick.AddListener(Skip);
+        previousPortrait.onClick.AddListener(() => StepPortrait(-1));
+        nextPortrait.onClick.AddListener(() => StepPortrait(1));
+        previousPortrait.interactable = nextPortrait.interactable = portraits.Length > 1;
+        if (portraits.Length > 0) RenderPortrait();
         if (personalityOptions.Count != PersonalityDetails.Length || hometownOptions.Count == 0 ||
             toneOptions.Count != tonePips.Length)
         {
             status.text = "Companion options could not be loaded.";
             confirm.interactable = false;
             hear.interactable = false;
-            back.interactable = false;
-            skip.interactable = false;
             return;
         }
         personalityWheel.previous.onClick.AddListener(() => Step(personalityWheel, ref personalityIndex, -1, personalityOptions.Count));
@@ -128,12 +129,12 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
             int chosen = i;
             tonePips[i].onClick.AddListener(() => SetTone(chosen));
         }
-        confirmedSelection = (
-            FindDefault(personalityOptions, CompanionCustomization.DefaultPersonality),
-            FindDefault(hometownOptions, CompanionCustomization.DefaultHometown),
-            FindDefault(toneOptions, CompanionCustomization.DefaultTone.ToString()));
-        sheet.gameObject.SetActive(false);
-        Open();
+        personalityIndex = FindDefault(personalityOptions, CompanionCustomization.DefaultPersonality);
+        hometownIndex = FindDefault(hometownOptions, CompanionCustomization.DefaultHometown);
+        toneIndex = FindDefault(toneOptions, CompanionCustomization.DefaultTone.ToString());
+        status.text = "";
+        Render();
+        StartCoroutine(OpenSheet());
     }
 
     void Update()
@@ -163,12 +164,6 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
         MoveWheel(hometownWheel);
     }
 
-    void RestoreConfirmedSelection()
-    {
-        (personalityIndex, hometownIndex, toneIndex) = confirmedSelection;
-        Render();
-    }
-
     static int FindDefault(List<CompanionCustomization.Option> list, string id)
     {
         return Mathf.Max(0, list.FindIndex(option => option.Id == id));
@@ -176,7 +171,7 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
 
     void Step(Wheel wheel, ref int selected, int direction, int count)
     {
-        if (stamping || loadingNextScene) return;
+        if (loadingScene) return;
         selected = (selected + direction + count) % count;
         wheel.changedAt = Time.unscaledTime;
         wheel.direction = direction;
@@ -187,7 +182,7 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
 
     void SetTone(int index)
     {
-        if (stamping || loadingNextScene || toneIndex == index) return;
+        if (loadingScene || toneIndex == index) return;
         toneIndex = index;
         SelectionChanged();
     }
@@ -199,6 +194,23 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
         hopDirection = -hopDirection;
         status.text = "";
         Render();
+    }
+
+    void StepPortrait(int direction)
+    {
+        if (loadingScene || portraits.Length < 2) return;
+        portraitIndex = (portraitIndex + direction + portraits.Length) % portraits.Length;
+        RenderPortrait();
+        (direction < 0 ? previousPortrait : nextPortrait).GetComponent<CompanionScribble>().PlayPress();
+        changedAt = Time.unscaledTime;
+        hopDirection = direction;
+    }
+
+    void RenderPortrait()
+    {
+        Texture2D selected = portraits[portraitIndex];
+        portrait.texture = selected;
+        portraitCaption.text = selected.name.Replace('_', ' ');
     }
 
     void Render()
@@ -258,123 +270,61 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
         text.color = color;
     }
 
-    void Open()
-    {
-        if (loadingNextScene) return;
-        status.text = "";
-        RestoreConfirmedSelection();
-        MoveSheet(true);
-    }
+    void Back() => LoadScene("TitleScene", saveSelection: false);
 
-    void Back()
-    {
-        if (stamping || loadingNextScene) return;
-        StopPreview();
-        status.text = "";
-        RestoreConfirmedSelection();
-        MoveSheet(false);
-    }
+    void Confirm() => LoadScene(nextScene, saveSelection: true);
 
-    void Confirm()
+    void LoadScene(string sceneName, bool saveSelection)
     {
-        if (stamping || loadingNextScene) return;
-        StopPreview();
-        SaveCurrentSelection();
-        StartCoroutine(Stamp());
-    }
-
-    void Skip()
-    {
-        if (loadingNextScene) return;
-        if (!Application.CanStreamedLevelBeLoaded(nextScene))
+        if (loadingScene) return;
+        if (!Application.CanStreamedLevelBeLoaded(sceneName))
         {
-            status.text = "The next scene is unavailable.";
+            status.text = saveSelection ? "The next scene is unavailable." : "The title screen is unavailable.";
             return;
         }
 
-        loadingNextScene = true;
-        skip.interactable = false;
+        loadingScene = true;
+        back.interactable = false;
+        confirm.interactable = false;
+        hear.interactable = false;
+        previousPortrait.interactable = nextPortrait.interactable = false;
         StopPreview();
-        SaveCurrentSelection();
-        SceneManager.LoadSceneAsync(nextScene);
+        if (saveSelection)
+            CompanionCustomization.SaveChoices(Personality.Id, Hometown.Id, int.Parse(Tone.Id));
+        SceneManager.LoadSceneAsync(sceneName);
     }
 
-    void SaveCurrentSelection()
+    IEnumerator OpenSheet()
     {
-        confirmedSelection = (personalityIndex, hometownIndex, toneIndex);
-        CompanionCustomization.SaveChoices(Personality.Id, Hometown.Id, int.Parse(Tone.Id));
-    }
-
-    IEnumerator Stamp()
-    {
-        stamping = true;
-        confirm.GetComponent<CompanionScribble>().PlayPress();
-        yield return new WaitForSecondsRealtime(.52f);
-        MoveSheet(false);
-        stamping = false;
-    }
-
-    void MoveSheet(bool open)
-    {
-        if (sheetTransition != null)
-            StopCoroutine(sheetTransition);
-        bool wasVisible = sheet.gameObject.activeSelf;
-        reopen.gameObject.SetActive(!open);
         sheet.gameObject.SetActive(true);
-        if (open && !wasVisible)
-        {
-            sheet.anchoredPosition = sheetRest + Vector2.up * sheet.rect.height * 1.12f;
-            sheet.localRotation = Quaternion.Euler(0, 0, 3);
-        }
-        sheetTransition = StartCoroutine(AnimateSheet(open));
-    }
-
-    IEnumerator AnimateSheet(bool open)
-    {
-        Vector2 start = sheet.anchoredPosition;
-        Vector2 hidden = sheetRest + Vector2.up * sheet.rect.height * 1.12f;
-        Vector2 target = open ? sheetRest : hidden;
-        float initialHeight = (start.y - sheetRest.y) / sheet.rect.height;
-        float initialAngle = Mathf.DeltaAngle(0, sheet.localEulerAngles.z);
-        float duration = open ? 1f : .55f;
-        float total = open ? 1.57f : duration;
         float started = Time.unscaledTime;
-        for (float elapsed = 0; elapsed < total; elapsed = Time.unscaledTime - started)
+        for (float elapsed = 0; elapsed < 1.57f; elapsed = Time.unscaledTime - started)
         {
-            float t = Mathf.Clamp01(elapsed / duration);
-            float rise = Mathf.InverseLerp(.25f, 1f, t);
-            float y = open ? DropPosition.Evaluate(t) + (initialHeight - 1.12f) * (1 - t)
-                : Mathf.Lerp(initialHeight, 1.12f, rise * rise) - .015f * Mathf.Sin(t * Mathf.PI);
-            float angle = open ? DropAngle.Evaluate(t) + (initialAngle - 3f) * (1 - t)
-                : Mathf.Lerp(initialAngle, 2f, rise * rise) - .6f * Mathf.Sin(t * Mathf.PI);
-            sheet.anchoredPosition = sheetRest + Vector2.up * (y * sheet.rect.height);
-            sheet.localRotation = Quaternion.Euler(0, 0, angle);
-            if (open)
-                for (int i = 0; i < sheetContents.Length; i++)
-                {
-                    float progress = Mathf.Clamp01((elapsed - .55f - i * .13f) / .5f);
-                    sheetContents[i].alpha = progress;
-                    sheetContents[i].interactable = progress > .8f;
-                    sheetContents[i].blocksRaycasts = progress > .8f;
-                }
+            float t = Mathf.Clamp01(elapsed);
+            sheet.anchoredPosition = sheetRest + Vector2.up * (DropPosition.Evaluate(t) * sheet.rect.height);
+            sheet.localRotation = Quaternion.Euler(0, 0, DropAngle.Evaluate(t));
+            for (int i = 0; i < sheetContents.Length; i++)
+            {
+                float progress = Mathf.Clamp01((elapsed - .55f - i * .13f) / .5f);
+                sheetContents[i].alpha = progress;
+                sheetContents[i].interactable = progress > .8f;
+                sheetContents[i].blocksRaycasts = progress > .8f;
+            }
             yield return null;
         }
-        sheet.anchoredPosition = target;
-        sheet.localRotation = Quaternion.Euler(0, 0, open ? 0 : 2);
-        if (open)
-            foreach (var content in sheetContents)
-            {
-                content.alpha = 1;
-                content.interactable = true;
-                content.blocksRaycasts = true;
-            }
-        sheet.gameObject.SetActive(open);
-        sheetTransition = null;
+        sheet.anchoredPosition = sheetRest;
+        sheet.localRotation = Quaternion.identity;
+        foreach (var content in sheetContents)
+        {
+            content.alpha = 1;
+            content.interactable = true;
+            content.blocksRaycasts = true;
+        }
     }
 
     void Hear()
     {
-        if (loadingNextScene) return;
+        if (loadingScene) return;
         hear.GetComponent<CompanionScribble>().PlayPress();
         if (previewAudio.isPlaying)
         {
