@@ -483,6 +483,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: e1eef75ec4887094e8f546216112a933, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1585247516}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: e1eef75ec4887094e8f546216112a933, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1585247517}
   m_SourcePrefab: {fileID: 100100000, guid: e1eef75ec4887094e8f546216112a933, type: 3}
 --- !u!4 &1585247515 stripped
 Transform:
@@ -511,6 +514,24 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &1585247517
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1395472468}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ae0f75c12bbf9c44188b9bd24d3168c1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AICompanion.BirdIdleActionTrigger
+  animator: {fileID: 1585247516}
+  idleThreshold: 10
+  idleStateName: Idle
+  talkingParam: Talking
+  listeningParam: Listening
+  triggerParam: IdleAction
 --- !u!1 &1627296026
 GameObject:
   m_ObjectHideFlags: 0
@@ -593,6 +614,7 @@ MonoBehaviour:
   sendPersonaToAgent: 1
   agentBrainLabel: the agent's brain
   cutInByVoice: 1
+  playbackOnly: 0
   cutInLoudness: 1.6
   cutInAfter: 0.15
   quietestVoice: 0.036
