@@ -51,6 +51,11 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
     [SerializeField] string nextScene = "CalibrationScene";
     [SerializeField] RectTransform sheet;
     [SerializeField] RectTransform bird;
+    [SerializeField] RawImage portrait;
+    [SerializeField] TMP_Text portraitCaption;
+    [SerializeField] Texture2D[] portraits;
+    [SerializeField] Button previousPortrait;
+    [SerializeField] Button nextPortrait;
     [SerializeField] RectTransform bubble;
     [SerializeField] RectTransform previewFlow;
     [SerializeField] RawImage bubblePaper;
@@ -76,6 +81,7 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
     int personalityIndex;
     int hometownIndex;
     int toneIndex;
+    int portraitIndex;
     AudioClip selectedGreeting;
     Vector2 sheetRest;
     Vector2 birdRest;
@@ -102,6 +108,10 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
         back.onClick.AddListener(Back);
         confirm.onClick.AddListener(Confirm);
         hear.onClick.AddListener(Hear);
+        previousPortrait.onClick.AddListener(() => StepPortrait(-1));
+        nextPortrait.onClick.AddListener(() => StepPortrait(1));
+        previousPortrait.interactable = nextPortrait.interactable = portraits.Length > 1;
+        if (portraits.Length > 0) RenderPortrait();
         if (personalityOptions.Count != PersonalityDetails.Length || hometownOptions.Count == 0 ||
             toneOptions.Count != tonePips.Length)
         {
@@ -186,6 +196,23 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
         Render();
     }
 
+    void StepPortrait(int direction)
+    {
+        if (loadingScene || portraits.Length < 2) return;
+        portraitIndex = (portraitIndex + direction + portraits.Length) % portraits.Length;
+        RenderPortrait();
+        (direction < 0 ? previousPortrait : nextPortrait).GetComponent<CompanionScribble>().PlayPress();
+        changedAt = Time.unscaledTime;
+        hopDirection = direction;
+    }
+
+    void RenderPortrait()
+    {
+        Texture2D selected = portraits[portraitIndex];
+        portrait.texture = selected;
+        portraitCaption.text = selected.name.Replace('_', ' ');
+    }
+
     void Render()
     {
         DrawWheel(personalityWheel, personalityOptions, personalityIndex, PersonalityDetails[personalityIndex]);
@@ -260,6 +287,7 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
         back.interactable = false;
         confirm.interactable = false;
         hear.interactable = false;
+        previousPortrait.interactable = nextPortrait.interactable = false;
         StopPreview();
         if (saveSelection)
             CompanionCustomization.SaveChoices(Personality.Id, Hometown.Id, int.Parse(Tone.Id));
