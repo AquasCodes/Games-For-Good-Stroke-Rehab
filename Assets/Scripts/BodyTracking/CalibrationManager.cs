@@ -16,6 +16,7 @@ public class CalibrationManager : MonoBehaviour
     
     [SerializeField] private InputActionAsset inputActions;
     [SerializeField] private bool useExerciseListWording;
+    [SerializeField] private bool useHubFade;
     private InputActionMap inputMap;
     private InputAction confirmAction;
     private InputAction confirmLeftAction;
@@ -422,6 +423,20 @@ public class CalibrationManager : MonoBehaviour
     {
         if (state == CalibrationState.PoseSelection)
         {
+            if (poseCalibrationIndex == 4)
+            {
+                if (!useHubFade)
+                {
+                    poseCalibrationIndex = 999;
+                    SceneManager.LoadScene("HubScene");
+                }
+                else if (!FastTravelManager.IsTransitioning && FastTravelManager.TravelToScene("HubScene"))
+                {
+                    inputMap.Disable();
+                }
+                return;
+            }
+
             switch (poseCalibrationIndex)
             {
                 case 0:
@@ -440,15 +455,7 @@ public class CalibrationManager : MonoBehaviour
             
             poseCalibrationIndex++;
             selectedExcersiseIndex = 0;
-            if (poseCalibrationIndex == 5)
-            {
-                poseCalibrationIndex = 999;
-                SceneManager.LoadScene("HubScene");
-            }
-            else
-            {
-                UpdateText();
-            }
+            UpdateText();
         }
     }
 

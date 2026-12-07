@@ -15,4 +15,9 @@ public class FastTravelButton : MonoBehaviour
     {
         FastTravelManager.TravelToScene(sceneName, fadeDurationOverride);
     }
+
+    public void TravelWithLoadingScreen(string sceneName)
+    {
+        FastTravelManager.TravelWithLoadingScreen(sceneName);
+    }
 }

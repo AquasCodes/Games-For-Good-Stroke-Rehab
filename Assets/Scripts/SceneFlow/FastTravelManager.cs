@@ -4,8 +4,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Handles quick travel from the cable car map and the title screen: fades the
-/// screen to black, loads the requested scene, then fades back in. The manager
+/// Handles scene transitions through the game fade or the onboarding loading screen. The manager
 /// is created once by a runtime bootstrap and survives scene loads, so no scene
 /// or prefab needs to own an instance. The fade overlay is created in code and
 /// also persists.
@@ -14,6 +13,7 @@ public class FastTravelManager : MonoBehaviour
 {
     // The bootstrap-created instance; survives scene loads
     private static FastTravelManager instance;
+    private const string LoadingScene = "LoadingScene";
 
     [Header("Transition Settings")]
     // Duration of the fade-out and fade-in effects, in seconds
@@ -25,6 +25,7 @@ public class FastTravelManager : MonoBehaviour
 
     // True from the moment a travel is accepted until its transition ends
     private bool isTransitioning;
+    public static bool IsTransitioning => instance != null && instance.isTransitioning;
 
     /// <summary>
     /// Creates the persistent manager once per play session, after the first
@@ -75,6 +76,74 @@ public class FastTravelManager : MonoBehaviour
         if (manager.fadeImage != null) manager.fadeImage.raycastTarget = true;
         manager.StartCoroutine(manager.LoadSceneRoutine(sceneName, fadeDurationOverride));
         return true;
+    }
+
+    public static bool TravelWithLoadingScreen(string sceneName)
+    {
+        if (string.IsNullOrEmpty(sceneName) || sceneName == LoadingScene ||
+            !Application.CanStreamedLevelBeLoaded(sceneName) || !Application.CanStreamedLevelBeLoaded(LoadingScene))
+        {
+            Debug.LogError($"[FastTravelManager] The loading screen or destination '{sceneName}' is missing from Build Settings.");
+            return false;
+        }
+
+        FastTravelManager manager = EnsureInstance();
+        if (manager.isTransitioning) return false;
+
+        manager.isTransitioning = true;
+        manager.fadeImage.raycastTarget = true;
+        manager.StartCoroutine(manager.LoadWithProgress(sceneName));
+        return true;
+    }
+
+    private IEnumerator LoadWithProgress(string sceneName)
+    {
+        string sourceScene = SceneManager.GetActiveScene().name;
+        AsyncOperation destination = null;
+        try
+        {
+            AsyncOperation showScreen = SceneManager.LoadSceneAsync(LoadingScene);
+            if (showScreen == null) yield break;
+            yield return showScreen;
+
+            var screen = FindAnyObjectByType<LoadingScreen>();
+            if (screen != null) screen.SetProgress(0);
+            yield return null;
+
+            destination = SceneManager.LoadSceneAsync(sceneName);
+            if (destination == null)
+            {
+                Debug.LogError($"[FastTravelManager] Failed to start loading '{sceneName}'. Returning to '{sourceScene}'.");
+                yield return SceneManager.LoadSceneAsync(sourceScene);
+                yield break;
+            }
+
+            if (screen == null)
+            {
+                Debug.LogError("[FastTravelManager] The loading scene has no progress display.");
+                yield return destination;
+                yield break;
+            }
+
+            destination.allowSceneActivation = false;
+            // Unity stops at 0.9 when all scene data is loaded and ready for activation.
+            while (destination.progress < .9f && !destination.isDone)
+            {
+                screen.SetProgress(destination.progress);
+                yield return null;
+            }
+
+            screen.SetProgress(1);
+            yield return null;
+            destination.allowSceneActivation = true;
+            yield return destination;
+        }
+        finally
+        {
+            if (destination != null) destination.allowSceneActivation = true;
+            isTransitioning = false;
+            if (fadeImage != null) fadeImage.raycastTarget = false;
+        }
     }
 
     /// <summary>Creates the persistent manager on first use and returns it.</summary>
@@ -216,10 +285,11 @@ public class FastTravelManager : MonoBehaviour
         float elapsed = 0f;
         while (elapsed < duration)
         {
-            elapsed += Time.unscaledDeltaTime;
             float alpha = Mathf.Lerp(from, to, Mathf.Clamp01(elapsed / duration));
             fadeImage.color = new Color(0f, 0f, 0f, alpha);
             yield return null;
+            // A long frame during scene activation should not consume the whole fade-in.
+            elapsed += Mathf.Min(Time.unscaledDeltaTime, .1f);
         }
         fadeImage.color = new Color(0f, 0f, 0f, to);
     }

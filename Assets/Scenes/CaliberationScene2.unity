@@ -6808,6 +6808,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CalibrationManager
   inputActions: {fileID: -944628639613478452, guid: 90a746f281d22b04da2345ccf8283ac5, type: 3}
   useExerciseListWording: 1
+  useHubFade: 1
   actionText: {fileID: 1044618718}
   confirmText: {fileID: 200938058}
   descriptionText: {fileID: 42461078}

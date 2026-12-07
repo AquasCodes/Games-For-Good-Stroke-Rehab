@@ -1,6 +1,5 @@
 using TMPro;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using UnityEngine.Video;
 
@@ -112,9 +111,8 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
 
     void SkipCalibration()
     {
-        if (skipping) return;
-        const string hub = "HubScene";
-        if (!Application.CanStreamedLevelBeLoaded(hub))
+        if (skipping || FastTravelManager.IsTransitioning) return;
+        if (!FastTravelManager.TravelToScene("HubScene"))
         {
             status.text = "The hub is unavailable.";
             return;
@@ -126,7 +124,6 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
         if (UserBodyInterface.GetInstance() is { } body)
             body.inputMode = UserBodyInterface.InputModes.MouseAndKeyboard;
         status.text = "Opening the hub…";
-        SceneManager.LoadSceneAsync(hub);
     }
 
     void RefreshTracking()
