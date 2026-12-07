@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: fbdc41896524343569342676b29d3b59
+guid: 7176a0260cc71b648b748d283c79a0be
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
@@ -112,7 +112,7 @@ ModelImporter:
     armStretch: 0.05
     legStretch: 0.05
     feetSpacing: 0
-    globalScale: 0.002
+    globalScale: 0.2
     rootMotionBoneName: 
     hasTranslationDoF: 0
     hasExtraRoot: 0
