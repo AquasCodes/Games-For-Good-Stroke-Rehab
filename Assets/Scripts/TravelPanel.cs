@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
@@ -27,12 +28,24 @@ public class TravelPanel : MonoBehaviour
 
     [HideInInspector] public PauseMenu pauseMenu;
 
+    [Header("Map Highlight")]
+    [Tooltip("Outline color drawn around the map locator that matches the highlighted travel button.")]
+    [SerializeField] private Color locatorHighlightColor = new Color(1f, 0.85f, 0.15f, 1f);
+
+    [Tooltip("Thickness of the locator outline in pixels.")]
+    [SerializeField, Min(0f)] private float locatorHighlightThickness = 3f;
+
     private bool built;
     private bool wired;
+
+    private Outline hubOutline;
+    private Outline fishingOutline;
+    private Outline rockClimbingOutline;
 
     private void Awake()
     {
         BuildDefaults();
+        EnsureHighlights();
         if (mapPanel != null) mapPanel.SetActive(false);
     }
 
@@ -64,14 +77,67 @@ public class TravelPanel : MonoBehaviour
     public void ShowTravel()
     {
         BuildDefaults();
+        EnsureHighlights();
         gameObject.SetActive(true);
         if (mapPanel != null) mapPanel.SetActive(true);
+        ClearHighlights();
     }
 
     public void HideTravel()
     {
+        ClearHighlights();
         gameObject.SetActive(false);
         if (mapPanel != null) mapPanel.SetActive(false);
+    }
+
+    private void Update()
+    {
+        if (EventSystem.current == null) return;
+
+        GameObject selected = EventSystem.current.currentSelectedGameObject;
+        SetOutline(hubOutline, Matches(selected, hubButton));
+        SetOutline(fishingOutline, Matches(selected, fishingButton));
+        SetOutline(rockClimbingOutline, Matches(selected, rockClimbingButton));
+    }
+
+    private void EnsureHighlights()
+    {
+        hubOutline = GetOrAddOutline(hubLocator);
+        fishingOutline = GetOrAddOutline(fishingLocator);
+        rockClimbingOutline = GetOrAddOutline(rockClimbingLocator);
+    }
+
+    private Outline GetOrAddOutline(Image locator)
+    {
+        if (locator == null) return null;
+
+        Outline outline = locator.GetComponent<Outline>();
+        if (outline == null) outline = locator.gameObject.AddComponent<Outline>();
+
+        outline.effectColor = locatorHighlightColor;
+        outline.effectDistance = new Vector2(locatorHighlightThickness, -locatorHighlightThickness);
+        outline.useGraphicAlpha = true;
+        outline.enabled = false;
+        return outline;
+    }
+
+    private void ClearHighlights()
+    {
+        if (hubOutline != null) hubOutline.enabled = false;
+        if (fishingOutline != null) fishingOutline.enabled = false;
+        if (rockClimbingOutline != null) rockClimbingOutline.enabled = false;
+    }
+
+    private static void SetOutline(Outline outline, bool on)
+    {
+        if (outline != null) outline.enabled = on;
+    }
+
+    private static bool Matches(GameObject selected, Button button)
+    {
+        if (selected == null || button == null) return false;
+        if (selected == button.gameObject) return true;
+        return selected.GetComponentInParent<Button>() == button;
     }
 
     /// <summary>
