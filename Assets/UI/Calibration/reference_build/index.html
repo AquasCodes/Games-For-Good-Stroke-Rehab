@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calibration Walkthrough</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Love+Ya+Like+A+Sister&family=Goudy+Bookletter+1911&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, warm coaching; the screen never rushes the player
+   IDEA: a ranger's field notebook pinned up beside a tracking camera
+   PICTURE: vertical demo sketch next to the player's live silhouette, same size
+   COLOUR and TYPE: Highland Coasts palette (bark, moss, parchment, sky, gold); Love Ya Like A Sister + Goudy Bookletter 1911
+   LAYOUT: 1920x1080 game screen: guide left, demo + you centre, stages and next-cue right */
+:root{--bark:#2F1F0F;--wood:#56371B;--moss:#4E5419;--leaf:#7C952E;--parch:#E0CAA0;--sky:#598DB9;--clay:#D36715;--gold:#DBB81F;--page:light-dark(#efe6d3,#17110a);--ink:light-dark(#2F1F0F,#E0CAA0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}:root{color-scheme:light dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--ink);font:17px/1.5 "Goudy Bookletter 1911",Georgia,serif;overflow-x:clip}
+.hand{font-family:"Love Ya Like A Sister","Comic Sans MS",cursive}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.wrap{max-width:1500px;margin:0 auto;padding:clamp(14px,3vw,36px) max(3vw,12px) 40px}
+.top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px;margin-bottom:14px}
+.top h1{font:400 clamp(26px,3.4vw,40px)/1.05 "Love Ya Like A Sister",cursive;margin:0;text-wrap:balance}
+.top p{margin:0;font-size:15px;opacity:.8;max-width:62ch}
+.screen{position:relative;width:100%;aspect-ratio:16/9;border-radius:10px;overflow:hidden;box-shadow:0 18px 50px rgba(47,31,15,.25);background:#e8eee6}
+.stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;
+  background:linear-gradient(180deg,#dbe8f1 0%,#e8eee6 48%,#f1e6cc 100%);overflow:hidden}
+.stage::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(900px 500px at 20% 15%,rgba(255,255,255,.55),transparent 70%),radial-gradient(700px 420px at 90% 90%,rgba(169,190,92,.22),transparent 70%)}
+.stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(closest-side,transparent 75%,rgba(86,55,27,.12))}
+</style>
+<div class="wrap">
+  <div class="top">
+    <h1>Calibration walkthrough</h1>
+    <p>You play the player and the facilitator: press Space (or click the clap cue) to clap, then press Enter to end the take when the movement is done. Buddy's demo loops with a quick beat at each key pose; the person in the room calls the pauses.</p>
+  </div>
+
+  <div class="screen" id="screen">
+  <div class="stage" id="stage">
+
+<style>
+.abs{position:absolute}
+.portrait{left:96px;top:56px;width:318px;height:428px;background:url(a/wood_board.webp) center/100% 100% no-repeat;filter:drop-shadow(0 10px 14px rgba(86,55,27,.3));transform:rotate(-1deg);text-align:center;color:var(--bark)}
+.portrait svg{position:absolute;left:54px;top:44px;width:212px;height:212px}
+.portrait .ph{position:absolute;left:0;right:0;top:132px;font-size:22px;opacity:.55}
+.portrait .nm{position:absolute;left:0;right:0;top:282px;font-size:50px;line-height:1}
+.portrait .role{position:absolute;left:0;right:0;top:342px;font-size:21px;opacity:.7}
+.talk{left:40px;top:520px;width:462px;height:312px;background:url(a/frame_pale.webp) center/100% 100% no-repeat;filter:drop-shadow(0 12px 16px rgba(86,55,27,.3))}
+.talk .in{position:absolute;left:48px;right:46px;top:40px;bottom:40px;color:var(--bark);display:flex;flex-direction:column;justify-content:center}
+.talk .who{font-size:22px;color:var(--wood);margin-bottom:6px}
+.talk .who small{font:15px/1 ui-monospace,Consolas,monospace;opacity:.55}
+.talk .say{font-size:30px;line-height:1.22;min-height:3.66em}
+.speaking .portrait svg{animation:bob .5s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-3px)}}
+</style>
+    <div class="abs portrait">
+      <svg viewBox="0 0 212 212" aria-hidden="true">
+        <path d="M106 10c52 0 92 40 94 94 2 56-40 98-96 98-54 0-94-42-94-96C10 52 52 8 106 10z" fill="rgba(255,255,255,.45)" stroke="#2F1F0F" stroke-width="4" stroke-linecap="round" stroke-dasharray="560 18"/>
+      </svg>
+      <div class="ph">bird portrait</div>
+      <div class="nm hand">Buddy</div>
+      <div class="role">your guide</div>
+    </div>
+    <div class="abs talk" id="talk">
+      <div class="in"><div class="who hand">Buddy <small id="hook"></small></div><div class="say" id="say">Let's get your moves set up.</div></div>
+    </div>
+
+<style>
+.lbl{font-size:30px;color:var(--bark);top:44px}
+.panel{top:96px;width:470px;height:896px;border-radius:6px;overflow:hidden}
+.demo{left:546px;background:linear-gradient(rgba(255,250,236,.38),rgba(255,250,236,.38)),url(a/paper_panel.webp) center/cover;box-shadow:0 14px 26px rgba(86,55,27,.3);transform:rotate(-.6deg)}
+.demo video,.you video{mix-blend-mode:multiply}
+.demo video,.you video{width:100%;height:100%;object-fit:cover;display:block}
+.pin{position:absolute;top:10px;left:50%;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#e98b45,#8a3e08);box-shadow:0 2px 3px rgba(0,0,0,.5);z-index:2}
+.you{left:1046px;background:linear-gradient(180deg,#eef4f8,#e3edf4);box-shadow:inset 0 0 0 3px rgba(89,141,185,.35),0 14px 26px rgba(86,55,27,.2)}
+.you video{opacity:.28;filter:blur(.4px);transition:opacity .6s,filter .6s;animation:sway 3.2s ease-in-out infinite alternate}
+.you.live video{opacity:1;filter:none;animation:none}
+@keyframes sway{to{transform:translateX(5px) rotate(.4deg)}}
+.tag{position:absolute;top:22px;left:22px;display:flex;align-items:center;gap:10px;font-size:22px;color:#3f6f9a;transition:opacity .3s}
+.tag i{width:14px;height:14px;border-radius:50%;background:var(--sky);animation:blink 2.4s infinite}
+.you.rec-on .tag{opacity:0}
+.count{position:absolute;inset:0;display:grid;place-items:center;font-size:260px;color:#3f6f9a;text-shadow:0 6px 0 rgba(255,255,255,.8);opacity:0;pointer-events:none}
+.count.pop{animation:pop .8s ease-out}
+@keyframes pop{0%{opacity:0;transform:scale(1.35)}20%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(.92)}}
+.rec{position:absolute;top:22px;left:22px;display:flex;align-items:center;gap:10px;font-size:24px;color:var(--bark);opacity:0;transition:opacity .3s}
+.rec i{width:16px;height:16px;border-radius:50%;background:var(--clay);animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.25}}
+.you.rec-on .rec{opacity:1}
+.meter{position:absolute;left:40px;right:40px;bottom:34px;height:16px;border-radius:9px;background:rgba(89,141,185,.18);overflow:hidden;opacity:0;transition:opacity .3s}
+.meter b{display:block;height:100%;width:30%;background:linear-gradient(90deg,var(--leaf),var(--gold));border-radius:9px;animation:sweep 1.8s ease-in-out infinite alternate}
+@keyframes sweep{from{transform:translateX(0)}to{transform:translateX(233%)}}
+.you.rec-on .meter{opacity:1}
+.got{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%) rotate(-4deg) scale(.8);padding:14px 34px;border:5px solid var(--leaf);border-radius:14px;color:#4E5419;font-size:54px;opacity:0;transition:all .35s cubic-bezier(.2,1.6,.4,1);background:rgba(255,255,255,.75)}
+.you.got-on .got{opacity:1;transform:translate(-50%,-50%) rotate(-4deg) scale(1)}
+.cue{position:absolute;left:50%;top:20%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--bark);font-size:28px;opacity:0;transition:opacity .4s}
+.cue svg{width:64px;height:64px;animation:nudge 1s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateY(-10px)}}
+.cue.on{opacity:1}
+</style>
+    <div class="abs lbl hand" style="left:556px">Watch Buddy</div>
+    <div class="abs lbl hand" style="left:1056px">You</div>
+    <div class="abs panel demo"><span class="pin"></span><video id="demo" muted playsinline preload="auto"></video></div>
+    <div class="abs panel you" id="you">
+      <video id="me" muted playsinline preload="auto"></video>
+      <div class="tag hand"><i></i>Live</div>
+      <div class="rec hand"><i></i>Recording</div>
+      <div class="cue hand" id="cue"><svg viewBox="0 0 64 64"><path d="M32 54V14M16 28l16-16 16 16" fill="none" stroke="#D36715" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="cuetxt">A little higher</span></div>
+      <div class="count hand" id="count">3</div>
+      <div class="got hand">Got it</div>
+      <div class="meter"><b id="fill"></b></div>
+    </div>
+
+<style>
+.side{left:1556px;top:56px;width:330px;color:var(--bark)}
+.side .mv{font-size:22px;opacity:.75}
+.side h2{font:400 50px/1.02 "Love Ya Like A Sister",cursive;margin:8px 0 6px;color:var(--bark)}
+.side .mode{display:inline-block;font-size:19px;padding:2px 12px;border:2px solid var(--leaf);border-radius:20px;color:#4E5419}
+.dots{display:flex;gap:8px;margin:18px 0 26px}
+.dots i{width:30px;height:6px;border-radius:3px;background:rgba(47,31,15,.15);transition:background .4s}
+.dots i.done{background:var(--leaf)}.dots i.now{background:var(--gold)}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.steps li{display:grid;grid-template-columns:46px 1fr;gap:14px;align-items:center;font-size:25px;line-height:1.15;padding:10px 12px;border-radius:10px;opacity:.5;transition:all .4s}
+.steps li .n{width:46px;height:46px;border-radius:50%;border:3px solid rgba(47,31,15,.45);display:grid;place-items:center;font-size:22px}
+.steps li.now{opacity:1;background:rgba(255,255,255,.55)}
+.steps li.now .n{border-color:var(--clay);color:var(--clay)}
+.steps li.done{opacity:.85}
+.steps li.done .n{background:var(--leaf);border-color:var(--leaf);color:#fff;font-size:0}
+.steps li.done .n::after{content:"";width:16px;height:9px;border:solid #fff;border-width:0 0 4px 4px;transform:rotate(-45deg) translate(2px,-2px)}
+.steps li.next{animation:shimmer 1.8s ease-in-out infinite}
+@keyframes shimmer{50%{opacity:.95;background:rgba(219,184,31,.16)}}
+.next-cue{left:1530px;top:850px;width:370px;height:96px;display:flex;align-items:center;justify-content:center;gap:14px;font-size:30px;color:var(--bark);
+  position:absolute;opacity:0;transform:translateY(10px);transition:opacity .6s,transform .6s}
+.next-cue.on{opacity:1;transform:none;animation:breathe 2.4s ease-in-out .6s infinite;cursor:pointer}
+@keyframes breathe{50%{transform:scale(1.035)}}
+.next-cue::before{content:"";position:absolute;inset:0;background:url(a/ring.webp) center/100% 100% no-repeat}
+.next-cue svg{width:40px;height:40px;position:relative}.next-cue span{position:relative}
+
+.next-cue.clap svg{animation:clap .45s ease-in-out 2}
+@keyframes clap{50%{transform:scale(1.35) rotate(-8deg)}}
+.hint{left:1556px;top:960px;width:330px;font-size:19px;color:rgba(47,31,15,.55);text-align:center;opacity:0;transition:opacity .6s}
+.hint.on{opacity:1}
+</style>
+    <div class="abs side">
+      <div class="mv" id="mvcount">Movement 1 of 2</div>
+      <h2 id="mvname">Leg Sweep</h2>
+      <span class="mode hand">seated</span>
+      <div class="dots" id="dots"></div>
+      <ol class="steps" id="steps"></ol>
+    </div>
+    <div class="abs next-cue hand" id="next"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M13 22c-3-3-5-7-3-9s5 0 7 2l-4-6c-1-2 0-4 2-4s3 1 4 3l5 8 1-6c0-2 2-3 3-2s2 2 1 5l-2 9c-1 5-5 8-10 7-2 0-3-1-4-2z" fill="#2F1F0F"/><path d="M30 6l2-3M34 10l3-1M33 15l3 1" stroke="#2F1F0F" stroke-width="2" stroke-linecap="round"/></svg><span id="nexttxt">Clap when you're ready</span></div>
+    <div class="abs hint" id="hint">or take a breath first, there's no rush</div>
+
+<style>
+.saved{left:546px;top:96px;width:970px;height:896px;display:grid;place-items:center;pointer-events:none;opacity:0;transition:opacity .5s}
+.saved.on{opacity:1}
+.saved .card{width:560px;padding:50px 54px 46px;background:url(a/paper_big.webp) center/100% 100% no-repeat;color:var(--bark);text-align:center;filter:drop-shadow(0 18px 30px rgba(86,55,27,.35));transform:rotate(-1.5deg) scale(.9);transition:transform .5s cubic-bezier(.2,1.5,.4,1)}
+.saved.on .card{transform:rotate(-1.5deg) scale(1)}
+.saved h3{font:400 54px/1.05 "Love Ya Like A Sister",cursive;margin:0 0 12px}
+.saved p{font-size:27px;margin:0;line-height:1.3}
+.start{position:absolute;inset:0;display:grid;place-items:center;background:rgba(239,230,211,.7);z-index:5;cursor:pointer;border:0;width:100%;color:var(--bark)}
+.start span{font:400 64px "Love Ya Like A Sister",cursive;padding:24px 70px;background:url(a/ring.webp) center/100% 100% no-repeat}
+.start:focus-visible span{outline:4px solid var(--gold)}
+</style>
+    <div class="abs saved" id="saved"><div class="card"><h3 id="svh">Leg Sweep saved</h3><p id="svp">That's your version now. The game will match this range from here on.</p></div></div>
+    <button class="start" id="start" aria-label="Start walkthrough"><span>Start walkthrough</span></button>
+  </div>
+  </div>
+
+<style>
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.ctl button{font:inherit;font-size:16px;min-height:44px;padding:0 18px;border-radius:22px;border:2px solid currentColor;background:transparent;color:var(--ink);cursor:pointer}
+.ctl button:hover{background:color-mix(in srgb,var(--ink) 10%,transparent)}
+.ctl button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.ctl .now{margin-left:auto;font-size:15px;opacity:.75}
+.ctl button:disabled{opacity:.35;cursor:default}
+.ctl #clapBtn.ready{background:var(--clay);border-color:var(--clay);color:#fff;animation:ready 2.4s ease-in-out infinite}
+@keyframes ready{50%{transform:scale(1.04)}}
+.ctl #endBtn.ready{background:var(--sky);border-color:var(--sky);color:#fff}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px 34px;margin-top:28px;font-size:16px}
+.notes h4{font:400 22px "Love Ya Like A Sister",cursive;margin:0 0 4px}
+.notes p{margin:0;opacity:.85}
+.small{font-size:14px;opacity:.65;margin-top:22px}
+</style>
+  <div class="ctl">
+    <button id="pp">Pause</button>
+    <button id="skip">Skip ahead</button>
+    <button id="rs">Restart</button>
+    <button id="clapBtn" disabled>Clap (Space)</button>
+    <button id="endBtn" disabled>End take (Enter)</button>
+    <button id="autoBtn" aria-pressed="false">Auto-play: off</button>
+    <span class="now" id="phase">Ready</span>
+  </div>
+
+  <div class="notes">
+    <div><h4>Why vertical panels</h4><p>The sketch animations are 640×1220, so the demo and the player's silhouette stand side by side at full height instead of squeezing into a wide box. Same size, same height, so the player can compare pose to pose.</p></div>
+    <div><h4>One take per movement</h4><p>Movements aren't split into parts. The demo loops with a short beat at each key pose so the player sees where the shape lands. During the take, the person in the room calls the pauses and ends the take when the player is done, so there's no timer to beat.</p></div>
+    <div><h4>The nudge to move on</h4><p>No auto-advance and no flashing. A sketched clap button fades in and breathes slowly, and a quiet line says there's no rush. The clap starts the 3-2-1.</p></div>
+    <div><h4>Mid-attempt cues</h4><p>Small, pinned to the silhouette: one arrow plus a few words ("A little higher"). It shows up once in the leg sweep so you can see how it sits.</p></div>
+  </div>
+  <p class="small">Prototype. Buddy's lines are placeholders (the tag beside "Buddy" names the dialogue moment your own dialogue and voice fill in). The bird portrait is a placeholder, and the live skeleton here is the demo sketch recolored to stand in for the tracking feed. Seated Leg Sweep and Side Arm Raise are stand-ins until the calibration animations are picked.</p>
+</div>
+
+<script>
+{
+const MOVES=[
+  {name:"Leg Sweep",src:"a/LegSweep_Seated_ink.mp4",me:"a/LegSweep_Seated_sky.mp4",beats:[1.7,3.4,5.1],end:7.0,
+   how:"Straighten your knee, sweep the leg out, bring it back, and set it down.",cue:"Sweep a little wider"},
+  {name:"Side Arm Raise",src:"a/SideArmRaise_Seated_ink.mp4",me:"a/SideArmRaise_Seated_sky.mp4",beats:[1.8],end:4.2,
+   how:"Lift your arm out to the side, up toward shoulder height, then lower it slowly.",cue:null}
+];
+const BEAT=500; /* subtle pause at each key pose, in ms */
+const PRAISE=["Nice, got it.","That's the one.","Lovely. Saved."];
+const $=id=>document.getElementById(id);
+const stage=$("stage"),screen=$("screen"),demo=$("demo"),me=$("me"),you=$("you");
+const fit=new ResizeObserver(()=>{stage.style.transform=`scale(${screen.clientWidth/1920})`});fit.observe(screen);
+
+let run=0,paused=false,skip=false,demoTok=0;
+const live=()=>[demo,me].filter(v=>!v.paused);
+let wasPlaying=[];
+function wait(ms,ok){return new Promise(res=>{let t=0,last=performance.now();
+  const tick=now=>{if(!ok())return res(false);const dt=now-last;last=now;if(!paused)t+=dt;if(t>=ms)return res(true);requestAnimationFrame(tick)};requestAnimationFrame(tick)})}
+function sleep(ms,token){return new Promise(res=>{let t=0,last=performance.now();
+  const tick=now=>{if(token!==run)return;const dt=now-last;last=now;if(!paused)t+=dt;
+    if(skip){skip=false;return res()}if(t>=ms)return res();requestAnimationFrame(tick)};requestAnimationFrame(tick)})}
+function playTo(v,to,ok,rate=1){return new Promise(res=>{v.playbackRate=rate;if(!paused)v.play().catch(()=>{});
+  const tick=()=>{if(!ok()){v.pause();return res(false)}
+    if(v.currentTime>=to-0.02||v.ended){v.pause();return res(true)}requestAnimationFrame(tick)};requestAnimationFrame(tick)})}
+/* plays the whole movement once, with a short pause at each key pose */
+async function perform(v,m,ok,rate=1){v.currentTime=0;
+  for(const b of m.beats){if(!await playTo(v,b,ok,rate))return false;if(!await wait(BEAT,ok))return false}
+  return playTo(v,m.end,ok,rate)}
+async function loopDemo(m){const tok=++demoTok,ok=()=>tok===demoTok;
+  while(ok()){if(!await perform(demo,m,ok))return;if(!await wait(500,ok))return}}
+let typing=0;
+function say(txt,hook){const el=$("say"),id=++typing;el.textContent="";$("hook").textContent=hook?"· "+hook:"";
+  let i=0;const step=()=>{if(id!==typing)return;if(!paused){i+=2;el.textContent=txt.slice(0,i)}
+    if(i<txt.length)setTimeout(step,28);else stage.classList.remove("speaking")};stage.classList.add("speaking");step()}
+function phase(t){$("phase").textContent=t}
+function drawSide(mi,doneUpTo){const m=MOVES[mi];$("mvcount").textContent=`Movement ${mi+1} of ${MOVES.length}`;$("mvname").textContent=m.name;
+  $("dots").innerHTML="";
+  $("steps").innerHTML=MOVES.map((x,i)=>`<li class="${i<doneUpTo?"done":i===mi?"now":""}"><span class="n">${i+1}</span><span>${x.name}</span></li>`).join("")}
+function nextCue(on,txt){if(txt)$("nexttxt").textContent=txt;$("next").classList.toggle("on",on);$("hint").classList.toggle("on",on);$("next").classList.remove("clap")}
+function loadVid(v,src){return new Promise(r=>{if(v.getAttribute("src")===src&&v.readyState>=2)return r();v.src=src;v.load();
+  const ok=()=>{v.removeEventListener("loadeddata",ok);r()};v.addEventListener("loadeddata",ok);setTimeout(r,4000)})}
+let auto=false;
+function waitEnd(token){$("endBtn").disabled=false;$("endBtn").classList.add("ready");
+  return new Promise(res=>{let t0=performance.now();
+  const done=()=>{document.removeEventListener("keydown",key);$("endBtn").removeEventListener("click",done);clearInterval(iv);$("endBtn").disabled=true;$("endBtn").classList.remove("ready");res()};
+  const key=e=>{if(e.key==="Enter"&&!e.target.closest("button")){e.preventDefault();done()}};
+  const iv=setInterval(()=>{if(token!==run||skip){skip=false;done()}else if(auto&&me.paused&&performance.now()-t0>2500)done()},100);
+  document.addEventListener("keydown",key);$("endBtn").addEventListener("click",done)})}
+function waitClap(token){return new Promise(res=>{
+  const done=()=>{document.removeEventListener("keydown",key);$("next").removeEventListener("click",done);$("clapBtn").removeEventListener("click",done);clearInterval(iv);res()};
+  const key=e=>{if(e.code==="Space"&&!e.target.closest("button")){e.preventDefault();done()}};
+  const iv=setInterval(()=>{if(token!==run||skip||auto){skip=false;done()}},100);
+  document.addEventListener("keydown",key);$("next").addEventListener("click",done);$("clapBtn").addEventListener("click",done)})}
+async function clapToContinue(token,txt){nextCue(true,txt);$("clapBtn").disabled=false;$("clapBtn").classList.add("ready");
+  if(auto){await sleep(3200,token)}else{phase("Your turn: press Space or click the clap cue");await waitClap(token)}
+  $("clapBtn").disabled=true;$("clapBtn").classList.remove("ready");if(token!==run)return;
+  $("next").classList.add("clap");phase("Clap!");await sleep(800,token);nextCue(false)}
+function demoLen(m){return (m.end+m.beats.length*BEAT/1000)*1000}
+
+async function play(){
+  const token=++run;paused=false;skip=false;$("pp").textContent="Pause";demoTok++;
+  you.className="abs panel you";$("saved").classList.remove("on");nextCue(false);
+  for(let mi=0;mi<MOVES.length;mi++){
+    const m=MOVES[mi];drawSide(mi,mi);
+    await Promise.all([loadVid(demo,m.src),loadVid(me,m.me)]);if(token!==run)return;
+    demo.loop=false;me.currentTime=0;loopDemo(m);
+    phase(`${m.name}: demo looping`);
+    say(mi===0?`First up, ${m.name}. Watch me do it a couple of times.`:`Next, ${m.name}. Watch it through a couple of times.`,"calib_demo_intro");
+    await sleep(Math.max(6000,demoLen(m)*2+1000),token);if(token!==run)return;
+    phase(`${m.name}: waiting for clap`);
+    say(m.how+" Clap when you're ready and I'll count you in.","calib_ready");
+    await clapToContinue(token,"Clap when you're ready");if(token!==run)return;
+    phase(`${m.name}: countdown`);say("Here we go...","calib_countdown");
+    you.classList.add("live");me.currentTime=0;
+    for(const n of [3,2,1]){const c=$("count");c.textContent=n;c.classList.remove("pop");void c.offsetWidth;c.classList.add("pop");await sleep(820,token);if(token!==run)return}
+    phase(`${m.name}: recording the whole movement`);say("Go ahead, nice and easy. Take it at your own pace.","calib_recording");
+    you.classList.add("rec-on");
+    const rate=.85,dur=demoLen(m)/rate;
+    let cueT=null;if(m.cue){cueT=setTimeout(()=>{if(token!==run)return;$("cuetxt").textContent=m.cue;$("cue").classList.add("on");say("Almost! Reach a touch further for me.","calib_form_cue");setTimeout(()=>$("cue").classList.remove("on"),1600)},dur*.38)}
+    const endP=waitEnd(token);
+    await Promise.race([perform(me,m,()=>token===run,rate),endP]);if(token!==run)return;
+    if(!auto)phase("Facilitator: press Enter (or End take) when the player is done");
+    await endP;if(token!==run)return;
+    clearTimeout(cueT);$("cue").classList.remove("on");me.pause();
+    you.classList.remove("rec-on");you.classList.add("got-on");drawSide(mi,mi+1);
+    phase(`${m.name}: saved`);say(PRAISE[mi%PRAISE.length],"calib_take_saved");
+    await sleep(1500,token);if(token!==run)return;
+    you.classList.remove("got-on","live");
+    $("svh").textContent=`${m.name} saved`;$("saved").classList.add("on");
+    const last=mi===MOVES.length-1;
+    phase(`${m.name}: complete`);
+    say(last?"That's everything. Your moves are all set.":`Great work. That's ${m.name} done.`,last?"calib_all_done":"calib_movement_done");
+    await sleep(2400,token);if(token!==run)return;
+    await clapToContinue(token,last?"Clap to head to the gondola":"Clap for the next movement");if(token!==run)return;
+    $("saved").classList.remove("on");await sleep(500,token);
+  }
+  demoTok++;phase("Calibration complete. Fade to hub");say("Off we go. Next stop, the gondola!","calib_exit");
+}
+$("start").onclick=()=>{$("start").remove();play()};
+$("rs").onclick=()=>{const s=$("start");if(s)s.remove();demoTok++;demo.pause();me.pause();play()};
+$("skip").onclick=()=>{skip=true};
+document.querySelectorAll(".ctl button").forEach(b=>b.addEventListener("click",()=>b.blur()));
+$("autoBtn").onclick=()=>{auto=!auto;$("autoBtn").textContent=`Auto-play: ${auto?"on":"off"}`;$("autoBtn").setAttribute("aria-pressed",auto)};
+$("pp").onclick=()=>{paused=!paused;$("pp").textContent=paused?"Play":"Pause";
+  if(paused){wasPlaying=live();wasPlaying.forEach(v=>v.pause())}else{wasPlaying.forEach(v=>v.play().catch(()=>{}));wasPlaying=[]}};
+drawSide(0,0);demo.src=MOVES[0].src;me.src=MOVES[0].me;
+}
+</script>
+</body>
+</html>
