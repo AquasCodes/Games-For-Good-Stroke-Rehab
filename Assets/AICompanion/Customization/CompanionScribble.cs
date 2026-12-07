@@ -16,7 +16,6 @@ public sealed class CompanionScribble : MonoBehaviour, IPointerEnterHandler, IPo
     [SerializeField] Motion motion;
     [SerializeField] bool alwaysInk;
     [SerializeField] Image idleOutline;
-    [SerializeField] Image idleTint;
     [SerializeField] RectTransform icon;
     [SerializeField] Image[] effects;
     [SerializeField] Image[] soundWaves;
@@ -29,7 +28,6 @@ public sealed class CompanionScribble : MonoBehaviour, IPointerEnterHandler, IPo
     bool focused;
     bool pressed;
     bool picked;
-    bool below;
     float ink;
     float hoverStart;
     float pressStart = -10f;
@@ -64,11 +62,10 @@ public sealed class CompanionScribble : MonoBehaviour, IPointerEnterHandler, IPo
         }
     }
 
-    public void SetTone(bool selected, bool passed)
+    public void SetTone(bool selected)
     {
         if (selected && !picked) pressStart = Time.unscaledTime;
         picked = selected;
-        below = passed;
     }
 
     public void Redraw()
@@ -99,7 +96,6 @@ public sealed class CompanionScribble : MonoBehaviour, IPointerEnterHandler, IPo
         SetFrame(fill, compactFill, fillFrames, 12, pressFrame ? 11 : drawn);
         SetFrame(ring, compactRing, ringFrames, 13, ringFrame);
         if (idleOutline != null) idleOutline.enabled = drawn == 0 && !pressFrame;
-        if (idleTint != null) idleTint.enabled = below && drawn == 0 && !pressFrame;
     }
 
     static void SetFrame(RawImage image, Texture2D strip, Texture2D[] frames, int count, int frame)

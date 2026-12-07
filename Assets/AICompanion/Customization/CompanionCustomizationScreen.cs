@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -10,11 +11,11 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
     {
         public Button previous;
         public Button next;
-        public Text previousLabel;
-        public Text currentLabel;
-        public Text nextLabel;
-        public Text detailLabel;
-        public Text countLabel;
+        public TMP_Text previousLabel;
+        public TMP_Text currentLabel;
+        public TMP_Text nextLabel;
+        public TMP_Text detailLabel;
+        public TMP_Text countLabel;
         public RectTransform centerContent;
         public CompanionScribble selectedInk;
         public Image[] dots;
@@ -30,11 +31,11 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
     [SerializeField] Wheel personalityWheel;
     [SerializeField] Wheel hometownWheel;
     [SerializeField] Button[] tonePips;
-    [SerializeField] Text toneLabel;
-    [SerializeField] Text companionName;
-    [SerializeField] Text selectionSummary;
-    [SerializeField] Text sample;
-    [SerializeField] Text status;
+    [SerializeField] TMP_Text toneLabel;
+    [SerializeField] TMP_Text companionName;
+    [SerializeField] TMP_Text selectionSummary;
+    [SerializeField] TMP_Text sample;
+    [SerializeField] TMP_Text status;
     [SerializeField] Button hear;
     [SerializeField] Button back;
     [SerializeField] Button confirm;
@@ -195,7 +196,7 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
         DrawWheel(personalityWheel, personalityOptions, personalityIndex, PersonalityDetails[personalityIndex]);
         DrawWheel(hometownWheel, hometownOptions, hometownIndex, Hometown.Detail);
         for (int i = 0; i < tonePips.Length; i++)
-            tonePips[i].GetComponent<CompanionScribble>().SetTone(i == toneIndex, i < toneIndex);
+            tonePips[i].GetComponent<CompanionScribble>().SetTone(i == toneIndex);
         int separator = Tone.Label.IndexOf('·');
         toneLabel.text = separator < 0 ? Tone.Label : Tone.Label.Substring(separator + 1).Trim();
         companionName.text = Hometown.CharacterName;
@@ -232,11 +233,11 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
         wheel.centerContent.anchoredPosition = wheel.centerRest + Vector2.right * offset;
         wheel.centerContent.localRotation = Quaternion.Euler(0, 0, -offset * 6 / 70);
         wheel.centerContent.GetComponent<CanvasGroup>().alpha = t;
-        Fade(wheel.previousLabel, .45f * t);
-        Fade(wheel.nextLabel, .45f * t);
+        Fade(wheel.previousLabel, t);
+        Fade(wheel.nextLabel, t);
     }
 
-    static void Fade(Text text, float opacity)
+    static void Fade(TMP_Text text, float opacity)
     {
         Color color = text.color;
         color.a = opacity;
