@@ -3,6 +3,10 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
+
 /// <summary>
 /// Hub flower-bed music sandbox (Incredibox / My Singing Monsters style).
 /// The bottom palette is the only interaction: pressing a tone button toggles it
@@ -90,6 +94,8 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
     private RectTransform doneRect;
     private CanvasGroup doneCanvasGroup;
     private Outline doneOutline;
+    private Vector3 doneBaseScale = Vector3.one;
+    private bool doneBaseScaleCaptured;
     private int gardenOpenedFrame = -1;
 
     // Palette sounds plus the trailing Done stop.
@@ -206,15 +212,17 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
         focusTarget = focus;
     }
 
+#if UNITY_EDITOR
     /// <summary>
-    /// Editor-time helper that authors the carousel hierarchy into the open scene
-    /// (creates the Carousel, re-homes the palette tiles and moves Done into it).
+    /// Editor-time helper that authors the carousel hierarchy into the open scene:
+    /// creates the Carousel if needed, re-homes the palette tiles and Done stop, and
+    /// removes the legacy rows grid. At runtime the carousel is only ever read from
+    /// the hierarchy, never created.
     /// </summary>
     public void BuildCarouselInScene()
     {
         ResolveDoneButton();
-        carouselReady = false;
-        EnsureCarousel();
+        EnsureCarouselHierarchy();
 
         // Store the authored tiles at their base scale. The carousel applies the
         // centred/neighbour zoom at runtime; saving the zoomed scale would make it
@@ -228,8 +236,62 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
             }
         }
 
-        if (doneRect != null) doneRect.localScale = Vector3.one;
+        if (doneRect != null) doneRect.localScale = doneBaseScale;
     }
+
+    /// <summary>
+    /// Creates the Carousel container in the panel if it does not exist yet, then
+    /// arranges the tiles into it and deletes the old rows grid.
+    /// </summary>
+    private void EnsureCarouselHierarchy()
+    {
+        if (panelRoot == null) return;
+
+        Transform existing = panelRoot.transform.Find("Carousel");
+        if (existing == null)
+        {
+            GameObject carouselGo = new GameObject("Carousel", typeof(RectTransform));
+            Undo.RegisterCreatedObjectUndo(carouselGo, "Author Music Garden Carousel");
+            carouselGo.transform.SetParent(panelRoot.transform, false);
+
+            RectTransform rect = carouselGo.GetComponent<RectTransform>();
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(24f, 20f);
+            rect.offsetMax = new Vector2(-24f, -116f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+        }
+
+        carouselReady = false;
+        EnsureCarousel();
+        RemoveLegacyRows();
+        RemoveLegacyLayoutComponents();
+    }
+
+    /// <summary>Deletes the old three-row grid; its tiles were moved into the Carousel.</summary>
+    private void RemoveLegacyRows()
+    {
+        if (panelRoot == null) return;
+
+        Transform rows = panelRoot.transform.Find("Rows");
+        if (rows != null) Undo.DestroyObjectImmediate(rows.gameObject);
+    }
+
+    /// <summary>Removes the grid-era LayoutElement from tiles now positioned by the carousel.</summary>
+    private void RemoveLegacyLayoutComponents()
+    {
+        if (paletteIcons == null) return;
+
+        for (int i = 0; i < paletteIcons.Length; i++)
+        {
+            MusicGardenPaletteIcon icon = paletteIcons[i];
+            if (icon == null) continue;
+
+            LayoutElement layout = icon.GetComponent<LayoutElement>();
+            if (layout != null) Undo.DestroyObjectImmediate(layout);
+        }
+    }
+#endif
 
     /// <summary>Opens the garden and starts the loop clock.</summary>
     public void StartGarden()
@@ -421,21 +483,13 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
         if (carouselSnapSpeed < 0.01f) carouselSnapSpeed = 14f;
         if (carouselVisibleRadius < 1) carouselVisibleRadius = 2;
 
-        Transform existing = panelRoot.transform.Find("Carousel");
-        if (existing != null) carouselRoot = existing as RectTransform;
+        carouselRoot = panelRoot.transform.Find("Carousel") as RectTransform;
 
         if (carouselRoot == null)
         {
-            GameObject carouselGo = new GameObject("Carousel", typeof(RectTransform));
-            carouselGo.transform.SetParent(panelRoot.transform, false);
-            carouselRoot = carouselGo.GetComponent<RectTransform>();
-
-            // Occupy the same band the old rows used (below the header).
-            carouselRoot.anchorMin = Vector2.zero;
-            carouselRoot.anchorMax = Vector2.one;
-            carouselRoot.offsetMin = new Vector2(24f, 20f);
-            carouselRoot.offsetMax = new Vector2(-24f, -116f);
-            carouselRoot.pivot = new Vector2(0.5f, 0.5f);
+            Debug.LogError("[MusicGardenMinigame] The garden panel is missing the 'Carousel' hierarchy. " +
+                           "Run Tools > Highland Coasts > Refresh Music Garden (HubScene) to author it.");
+            return;
         }
 
         for (int i = 0; i < paletteIcons.Length; i++)
@@ -489,11 +543,19 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
         doneRect = doneButton.transform as RectTransform;
         if (doneRect == null) return;
 
+        // Preserve the authored shape/size (e.g. a circular Done button); the
+        // carousel only positions and scales the tile, it does not restyle it.
+        // Capture only once, since this runs again after the carousel has scaled it.
+        if (!doneBaseScaleCaptured)
+        {
+            doneBaseScale = doneRect.localScale;
+            doneBaseScaleCaptured = true;
+        }
+
         doneRect.SetParent(carouselRoot, false);
         doneRect.anchorMin = new Vector2(0.5f, 0.5f);
         doneRect.anchorMax = new Vector2(0.5f, 0.5f);
         doneRect.pivot = new Vector2(0.5f, 0.5f);
-        doneRect.sizeDelta = new Vector2(120f, 64f);
         doneRect.anchoredPosition = Vector2.zero;
 
         Image doneImage = doneButton.targetGraphic as Image;
@@ -593,7 +655,7 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
         if (doneRect == null) return;
 
         doneRect.anchoredPosition = new Vector2(x, 0f);
-        doneRect.localScale = Vector3.one * scale;
+        doneRect.localScale = doneBaseScale * scale;
 
         if (doneCanvasGroup != null)
         {

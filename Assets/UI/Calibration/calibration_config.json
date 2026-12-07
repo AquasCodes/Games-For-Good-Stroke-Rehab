@@ -1,0 +1,67 @@
+{
+  "_note": "Timings and layout values from the reference build. Times in seconds unless noted. Positions are top-left on a 1920x1080 canvas.",
+  "canvas": { "width": 1920, "height": 1080 },
+  "layout": {
+    "portraitBoard":   { "x": 96,   "y": 56,  "w": 318, "h": 428, "rotation": -1.0 },
+    "companionTextBox":{ "x": 40,   "y": 520, "w": 462, "h": 312, "innerPadding": 46 },
+    "demoLabel":       { "x": 556,  "y": 44 },
+    "demoPanel":       { "x": 546,  "y": 96,  "w": 470, "h": 896, "rotation": -0.6 },
+    "skeletonLabel":   { "x": 1056, "y": 44 },
+    "skeletonPanel":   { "x": 1046, "y": 96,  "w": 470, "h": 896 },
+    "movementInfo":    { "x": 1556, "y": 56,  "w": 330 },
+    "clapCue":         { "x": 1530, "y": 850, "w": 370, "h": 96 },
+    "reassurance":     { "x": 1556, "y": 960, "w": 330 },
+    "savedCard":       { "centeredOver": ["demoPanel", "skeletonPanel"], "w": 560, "rotation": -1.5 }
+  },
+  "demo": {
+    "keyPoseBeat": 0.5,
+    "gapBetweenLoops": 0.5,
+    "minLoopsBeforeReady": 2,
+    "minWatchTime": 6.0
+  },
+  "skeleton": {
+    "idleOpacity": 0.28,
+    "fadeTime": 0.6,
+    "idleSway": { "px": 5, "period": 3.2 }
+  },
+  "countdown": { "numbers": [3, 2, 1], "stepTime": 0.8, "popFromScale": 1.35 },
+  "recording": {
+    "fixedLength": false,
+    "endedBy": "facilitator",
+    "activityBarPeriod": 1.8,
+    "recDotBlink": 1.2
+  },
+  "formCue": { "showTime": 1.6, "arrowBob": 1.0, "maxPerTake": 1 },
+  "gotIt": { "showTime": 1.5, "rotation": -4 },
+  "savedCard": { "fadeIn": 0.5, "holdBeforeClapCue": 2.4 },
+  "clapCue": {
+    "fadeIn": 0.6,
+    "breathePeriod": 2.4,
+    "breatheScale": 1.035,
+    "text": {
+      "ready": "Clap when you're ready",
+      "nextMovement": "Clap for the next movement",
+      "exit": "Clap to head to the gondola"
+    },
+    "reassurance": "or take a breath first, there's no rush",
+    "showOnlyAfterDialogueFinishes": true
+  },
+  "inputs": {
+    "clap": "player: start attempt / next movement / exit",
+    "endTake": "facilitator: ends the current recording (device TBD)"
+  },
+  "dialogueMoments": [
+    "calib_demo_intro", "calib_ready", "calib_countdown", "calib_recording",
+    "calib_form_cue", "calib_take_saved", "calib_movement_done", "calib_all_done", "calib_exit"
+  ],
+  "colors": {
+    "bark": "#2F1F0F", "wood": "#56371B", "moss": "#4E5419", "leaf": "#7C952E",
+    "parchment": "#E0CAA0", "sky": "#598DB9", "clay": "#D36715", "gold": "#DBB81F",
+    "backgroundGradient": ["#dbe8f1", "#e8eee6", "#f1e6cc"]
+  },
+  "fonts": { "display": "Love Ya Like A Sister", "body": "Goudy Bookletter 1911" },
+  "movements_placeholder": [
+    { "name": "Leg Sweep", "mode": "seated", "animation": "LegSweep_Seated.mp4", "keyPoses": [1.7, 3.4, 5.1], "length": 7.0 },
+    { "name": "Side Arm Raise", "mode": "seated", "animation": "SideArmRaise_Seated.mp4", "keyPoses": [1.8], "length": 4.2 }
+  ]
+}

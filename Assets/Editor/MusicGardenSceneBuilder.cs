@@ -8,16 +8,15 @@ using UnityEngine.UI;
 /// <summary>
 /// Builds the hub music-garden hierarchy in the open scene: seven spawn slots on
 /// the FlowerBed, an inactive bloom template, a proximity trigger, and the bottom
-/// three-row palette panel. The hierarchy is authored into the scene (not built
-/// at runtime). Run Tools > Highland Coasts > Build Music Garden (HubScene),
+/// sliding-carousel palette panel. The hierarchy is authored into the scene (not
+/// built at runtime). Run Tools > Highland Coasts > Build Music Garden (HubScene),
 /// then save the scene.
 /// </summary>
 public static class MusicGardenSceneBuilder
 {
     private const string RootName = "MusicGarden";
     private const int PodCount = 7;
-    private const int RowCount = 3;
-    private const int IconsPerRow = 4;
+    private const string HubScenePath = "Assets/Scenes/MainScenes/HubScene.unity";
 
     [MenuItem("Tools/Highland Coasts/Build Music Garden (HubScene)")]
     public static void Build()
@@ -75,6 +74,7 @@ public static class MusicGardenSceneBuilder
             out Text loopLabel, out Image loopFill, out MusicGardenPaletteIcon[] icons, out GameObject prompt);
 
         Transform doneTransform = panel.transform.Find("DoneButton");
+        if (doneTransform == null) doneTransform = panel.transform.Find("Carousel/DoneButton");
         if (doneTransform != null) manager.ConfigureDoneButton(doneTransform.GetComponent<Button>());
 
         GameObject triggerGo = new GameObject("MusicGardenTrigger");
@@ -109,8 +109,8 @@ public static class MusicGardenSceneBuilder
         Selection.activeGameObject = root;
 
         Debug.Log("[MusicGardenSceneBuilder] Built '" + RootName +
-                  "': " + PodCount + " spawn slots, bloom template, proximity trigger, and a " + RowCount +
-                  "-row palette. Save the scene (Ctrl+S). Audio is intentionally unwired; " +
+                  "': " + PodCount + " spawn slots, bloom template, proximity trigger, and a " +
+                  "carousel palette. Save the scene (Ctrl+S). Audio is intentionally unwired; " +
                   "the loop uses a placeholder clock until stems are assigned.");
     }
 
@@ -161,6 +161,18 @@ public static class MusicGardenSceneBuilder
 
         Debug.Log("[MusicGardenSceneBuilder] Refreshed '" + RootName +
                   "': camera focus re-wired and carousel/Done UI re-authored in the scene. Parts were kept.");
+    }
+
+    /// <summary>
+    /// Batch-mode entry point: opens HubScene, refreshes the garden hierarchy on disk
+    /// (authors the Carousel, re-homes the tiles, removes the legacy rows grid), and saves.
+    /// </summary>
+    public static void RefreshHubSceneBatch()
+    {
+        EditorSceneManager.OpenScene(HubScenePath, OpenSceneMode.Single);
+        Refresh();
+        EditorSceneManager.SaveOpenScenes();
+        AssetDatabase.SaveAssets();
     }
 
     /// <summary>
@@ -347,42 +359,20 @@ public static class MusicGardenSceneBuilder
             new Vector2(1f, 1f), new Vector2(120f, 44f), new Vector2(-24f, -14f));
         UnityEventTools.AddPersistentListener(done.onClick, manager.StopGarden);
 
-        GameObject rows = NewUI("Rows", panel.transform);
-        RectTransform rowsRect = rows.GetComponent<RectTransform>();
-        rowsRect.anchorMin = Vector2.zero;
-        rowsRect.anchorMax = Vector2.one;
-        rowsRect.offsetMin = new Vector2(24f, 20f);
-        rowsRect.offsetMax = new Vector2(-24f, -116f);
-
-        VerticalLayoutGroup rowsLayout = rows.AddComponent<VerticalLayoutGroup>();
-        rowsLayout.spacing = 16f;
-        rowsLayout.childAlignment = TextAnchor.MiddleCenter;
-        rowsLayout.childControlWidth = true;
-        rowsLayout.childControlHeight = true;
-        rowsLayout.childForceExpandWidth = true;
-        rowsLayout.childForceExpandHeight = true;
+        GameObject carousel = NewUI("Carousel", panel.transform);
+        RectTransform carouselRect = carousel.GetComponent<RectTransform>();
+        carouselRect.anchorMin = Vector2.zero;
+        carouselRect.anchorMax = Vector2.one;
+        carouselRect.offsetMin = new Vector2(24f, 20f);
+        carouselRect.offsetMax = new Vector2(-24f, -116f);
+        carouselRect.pivot = new Vector2(0.5f, 0.5f);
 
         MusicGardenPart[] parts = MusicGardenMinigame.CreateDefaultParts();
         icons = new MusicGardenPaletteIcon[parts.Length];
 
-        for (int row = 0; row < RowCount; row++)
+        for (int i = 0; i < parts.Length; i++)
         {
-            GameObject rowGo = NewUI("Row" + (row + 1), rows.transform);
-            HorizontalLayoutGroup rowLayout = rowGo.AddComponent<HorizontalLayoutGroup>();
-            rowLayout.spacing = 30f;
-            rowLayout.childAlignment = TextAnchor.MiddleCenter;
-            rowLayout.childControlWidth = true;
-            rowLayout.childControlHeight = true;
-            rowLayout.childForceExpandWidth = false;
-            rowLayout.childForceExpandHeight = false;
-
-            for (int column = 0; column < IconsPerRow; column++)
-            {
-                int index = row * IconsPerRow + column;
-                if (index >= parts.Length) break;
-
-                icons[index] = CreatePaletteIcon(rowGo.transform, index, parts[index], knobSprite, manager);
-            }
+            icons[i] = CreatePaletteIcon(carousel.transform, i, parts[i], knobSprite, manager);
         }
 
         prompt = NewUI("PromptPanel", uiRoot.transform);
@@ -412,12 +402,6 @@ public static class MusicGardenSceneBuilder
 
         Button button = iconGo.AddComponent<Button>();
         button.targetGraphic = background;
-
-        LayoutElement layout = iconGo.AddComponent<LayoutElement>();
-        layout.minWidth = 64f;
-        layout.minHeight = 64f;
-        layout.preferredWidth = 90f;
-        layout.preferredHeight = 90f;
 
         GameObject mark = NewUI("AssignedMark", iconGo.transform);
         Image markImage = mark.AddComponent<Image>();
