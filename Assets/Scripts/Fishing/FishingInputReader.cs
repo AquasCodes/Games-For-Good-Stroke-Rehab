@@ -415,7 +415,7 @@ public class FishingInputReader : MonoBehaviour
                 Vector3 tgtLegSideDir = CalibrationManager.Step7IsRight
                     ? CalibrationManager.Step9RightLegSideExtDir
                     : CalibrationManager.Step9LeftLegSideExtDir;
-
+                
                 switch (seatedLegSweepStep)
                 {
                     case 0:
