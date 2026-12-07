@@ -143,12 +143,12 @@ public class PlayerController : MonoBehaviour
                 // Left Leg Forward
                 Vector3 toLFoot = (lFoot.transform.position - hips.transform.position).normalized;
                 float lDot = Vector3.Dot(toLFoot, Vector3.down);
-                if (lDot < 0.96 && lFoot.transform.position.z - hips.transform.position.z > 0.1f) return new Vector2(0f, 1f);
+                if (lDot < 0.96 && lFoot.transform.position.z - hips.transform.position.z > 0.1f) return new Vector2(0f, 0.75f);
                 
                 // Right Leg Forward
                 Vector3 toRFoot = (rFoot.transform.position - hips.transform.position).normalized;
                 float rDot = Vector3.Dot(toRFoot, Vector3.down);
-                if (rDot < 0.96 && rFoot.transform.position.z - hips.transform.position.z > 0.1f) return new Vector2(0f, 1f);
+                if (rDot < 0.96 && rFoot.transform.position.z - hips.transform.position.z > 0.1f) return new Vector2(0f, 0.75f);
             }
 
             return new Vector2(0f, 0f);

@@ -160,7 +160,7 @@ public class MouseLook : MonoBehaviour
                 if (uprightness < 0.975f)
                 {
                     float dir = upperBack.transform.position.x > hips.transform.position.x ? 1f : -1f;
-                    return new Vector2(dir, 0) * (Time.deltaTime * 17.5f);
+                    return new Vector2(dir, 0) * (Time.deltaTime * 22f);
                 }
             }
             
