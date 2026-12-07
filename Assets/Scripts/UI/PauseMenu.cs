@@ -173,6 +173,7 @@ public class PauseMenu : MonoBehaviour
 
     public void TogglePause()
     {
+        if (!IsPaused && CompanionProfileHud.IsEditing) return; // the companion editor is open
         if (IsPaused && inventoryPanel != null && inventoryPanel.IsOpen)
         {
             inventoryPanel.CloseInventory();

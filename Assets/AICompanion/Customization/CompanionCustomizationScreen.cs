@@ -62,6 +62,13 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
     [SerializeField] RawImage bubblePaper;
     [SerializeField] CanvasGroup[] sheetContents;
 
+    /// <summary>
+    /// Set by the gameplay HUD before it loads this scene additively on top of a running game. While set, the
+    /// screen runs as an overlay: Sounds good! saves and closes it, Back discards and closes it, and neither
+    /// leaves the current scene. The argument is true when the choices were saved.
+    /// </summary>
+    public static Action<bool> EditFinished;
+
     static readonly Color Ink = new Color32(47, 31, 15, 255);
 
     static readonly string[] PersonalityDetails =
@@ -91,6 +98,7 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
     float changedAt = -10f;
     int hopDirection = 1;
     bool loadingScene;
+    bool overlay;
 
     CompanionCustomization.Option Personality => personalityOptions[personalityIndex];
     CompanionCustomization.Option Hometown => hometownOptions[hometownIndex];
@@ -98,6 +106,8 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
 
     void Awake()
     {
+        overlay = EditFinished != null;
+        if (overlay) PrepareOverlay();
         personalityOptions = CompanionCustomization.ReadOptions(personalities);
         hometownOptions = CompanionCustomization.ReadOptions(hometowns);
         toneOptions = CompanionCustomization.ReadOptions(tones);
@@ -280,9 +290,58 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
         text.color = color;
     }
 
-    void Back() => LoadScene("TitleScene", saveSelection: false);
+    void Back()
+    {
+        if (overlay) CloseOverlay(saved: false);
+        else LoadScene("TitleScene", saveSelection: false);
+    }
 
-    void Confirm() => LoadScene(nextScene, saveSelection: true);
+    void Confirm()
+    {
+        if (overlay) CloseOverlay(saved: true);
+        else LoadScene(nextScene, saveSelection: true);
+    }
+
+    // Running on top of a game scene: draw above the game's UI and leave the game's camera, audio listener
+    // and event system in charge.
+    void PrepareOverlay()
+    {
+        Scene mine = gameObject.scene;
+        foreach (GameObject root in mine.GetRootGameObjects())
+        {
+            foreach (Canvas canvas in root.GetComponentsInChildren<Canvas>(true))
+                if (canvas.isRootCanvas) canvas.sortingOrder = 1000;
+            foreach (Camera camera in root.GetComponentsInChildren<Camera>(true)) camera.enabled = false;
+            foreach (AudioListener listener in root.GetComponentsInChildren<AudioListener>(true)) listener.enabled = false;
+        }
+        var systems = FindObjectsByType<UnityEngine.EventSystems.EventSystem>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        bool gameHasOne = Array.Exists(systems, system => system.gameObject.scene != mine);
+        if (!gameHasOne) return;
+        foreach (var system in systems)
+            if (system.gameObject.scene == mine) Destroy(system.gameObject);
+    }
+
+    void CloseOverlay(bool saved)
+    {
+        if (loadingScene) return;
+        loadingScene = true;
+        back.interactable = false;
+        confirm.interactable = false;
+        hear.interactable = false;
+        previousPortrait.interactable = nextPortrait.interactable = false;
+        StopPreview();
+        if (saved) SaveSelection();
+        Action<bool> finished = EditFinished;
+        EditFinished = null;
+        finished?.Invoke(saved);
+        SceneManager.UnloadSceneAsync(gameObject.scene);
+    }
+
+    void SaveSelection()
+    {
+        string portraitId = portraits.Length > 0 ? portraits[portraitIndex].name : null;
+        CompanionCustomization.SaveChoices(Personality.Id, Hometown.Id, int.Parse(Tone.Id), portraitId);
+    }
 
     void LoadScene(string sceneName, bool saveSelection)
     {
@@ -303,10 +362,7 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
         previousPortrait.interactable = nextPortrait.interactable = false;
         StopPreview();
         if (saveSelection)
-        {
-            string portraitId = portraits.Length > 0 ? portraits[portraitIndex].name : null;
-            CompanionCustomization.SaveChoices(Personality.Id, Hometown.Id, int.Parse(Tone.Id), portraitId);
-        }
+            SaveSelection();
         else
             SceneManager.LoadSceneAsync(sceneName);
     }

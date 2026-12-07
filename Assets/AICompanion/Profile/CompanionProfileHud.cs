@@ -35,6 +35,11 @@ public sealed class CompanionProfileHud : MonoBehaviour
 
     // The gameplay cursor is hidden, so the companion is toggled with a key instead of a click.
     const Key ToggleKey = Key.H;
+    // The pencil on the portrait; opens the customization screen over the paused game.
+    const Key EditKey = Key.P;
+    const string CustomizationScene = "CustomizationScene";
+    const PlayerSessionControl.Control EditHolds =
+        PlayerSessionControl.Control.Movement | PlayerSessionControl.Control.Look | PlayerSessionControl.Control.Cursor;
 
     const float MinDistance = 1f;
     const float DistanceStep = .25f;
@@ -48,6 +53,10 @@ public sealed class CompanionProfileHud : MonoBehaviour
     static readonly Collider[] overlapBuffer = new Collider[32];
 
     GameObject companion;
+    float timeScaleBeforeEdit = 1f;
+
+    /// <summary>True while the customization screen is open over the game.</summary>
+    public static bool IsEditing { get; private set; }
 
     public CompanionPresence Presence { get; private set; } = CompanionPresence.PortraitOnly;
 
@@ -81,14 +90,49 @@ public sealed class CompanionProfileHud : MonoBehaviour
 
     void OnDestroy()
     {
+        if (IsEditing) EndEdit();
         if (companion != null) Destroy(companion);
     }
 
     void Update()
     {
         var keyboard = Keyboard.current;
-        if (keyboard == null) return;
+        if (keyboard == null || IsEditing) return;
         if (keyboard[ToggleKey].wasPressedThisFrame) Toggle();
+        if (keyboard[EditKey].wasPressedThisFrame) OpenEditor();
+    }
+
+    // Edit flow: freeze the game, show CustomizationScene on top of it, then come back to the same state.
+    // Sounds good! saves the choices; Back discards them. Neither reloads the game or recalibrates.
+    public void OpenEditor()
+    {
+        if (IsEditing || !Application.CanStreamedLevelBeLoaded(CustomizationScene)) return;
+        IsEditing = true;
+        timeScaleBeforeEdit = Time.timeScale;
+        Time.timeScale = 0f;
+        PlayerSessionControl.HoldControl(this, EditHolds);
+        CompanionCustomizationScreen.EditFinished = OnEditFinished;
+        SceneManager.LoadSceneAsync(CustomizationScene, LoadSceneMode.Additive);
+    }
+
+    void OnEditFinished(bool saved)
+    {
+        EndEdit();
+        if (!saved) return;
+        RefreshPortrait();
+        // Rebuild the companion so it picks up the new choices.
+        if (companion != null) Destroy(companion);
+        companion = null;
+        if (Presence == CompanionPresence.CompanionVisible) ShowCompanion();
+    }
+
+    void EndEdit()
+    {
+        IsEditing = false;
+        CompanionCustomizationScreen.EditFinished = null;
+        Time.timeScale = timeScaleBeforeEdit;
+        PlayerSessionControl.ReleaseControl(this, EditHolds);
+        PlayerSessionControl.SyncLook();
     }
 
     public void Toggle() => SetPresence(Presence == CompanionPresence.PortraitOnly

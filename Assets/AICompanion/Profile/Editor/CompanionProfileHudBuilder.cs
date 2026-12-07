@@ -75,6 +75,8 @@ public static class CompanionProfileHudBuilder
         text.raycastTarget = false;
         text.text = "Show companion";
 
+        AddPencil(ring.transform, circle);
+
         var hud = root.AddComponent<CompanionProfileHud>();
         var serialized = new SerializedObject(hud);
         serialized.FindProperty("portraitButton").objectReferenceValue = button;
@@ -92,6 +94,46 @@ public static class CompanionProfileHudBuilder
         Object.DestroyImmediate(root);
         AssetDatabase.SaveAssets();
         Debug.Log("Built " + PrefabPath);
+    }
+
+    [MenuItem("Tools/Companion/Add Pencil To Profile HUD")]
+    public static void AddPencilToExistingPrefab()
+    {
+        var root = PrefabUtility.LoadPrefabContents(PrefabPath);
+        try
+        {
+            var ring = root.transform.Find("Profile/Ring");
+            if (ring == null) { Debug.LogError("Profile/Ring not found in " + PrefabPath); return; }
+            if (ring.Find("Pencil") == null)
+                AddPencil(ring, AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd"));
+            PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+        }
+        finally { PrefabUtility.UnloadPrefabContents(root); }
+    }
+
+    // A small badge on the portrait's lower-right edge; the P key opens customization.
+    static void AddPencil(Transform ring, Sprite circle)
+    {
+        var badge = new GameObject("Pencil", typeof(RectTransform), typeof(Image));
+        badge.transform.SetParent(ring, false);
+        var rect = (RectTransform)badge.transform;
+        rect.anchorMin = rect.anchorMax = new Vector2(.86f, .14f);
+        rect.pivot = new Vector2(.5f, .5f);
+        rect.anchoredPosition = Vector2.zero;
+        rect.sizeDelta = new Vector2(58, 58);
+        var back = badge.GetComponent<Image>();
+        back.sprite = circle;
+        back.color = new Color(.94f, .90f, .83f, 1);
+        back.raycastTarget = false;
+
+        var icon = new GameObject("Icon", typeof(RectTransform), typeof(RawImage));
+        icon.transform.SetParent(badge.transform, false);
+        var iconRect = (RectTransform)icon.transform;
+        iconRect.anchorMin = Vector2.zero; iconRect.anchorMax = Vector2.one;
+        iconRect.offsetMin = new Vector2(10, 10); iconRect.offsetMax = new Vector2(-10, -10);
+        var raw = icon.GetComponent<RawImage>();
+        raw.texture = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/UI/CompanionCustomization/assets/icon_customize.png");
+        raw.raycastTarget = false;
     }
 }
 #endif
