@@ -14,6 +14,7 @@ public class CalibrationManager : MonoBehaviour
     private CalibrationState state = CalibrationState.PoseCalibration;
     
     [SerializeField] private InputActionAsset inputActions;
+    private InputActionMap inputMap;
     private InputAction confirmAction;
     private InputAction confirmLeftAction;
     private InputAction confirmRightAction;
@@ -80,16 +81,17 @@ public class CalibrationManager : MonoBehaviour
     /// Used by the AI companion to start the instructions for each movement. Read-only: nothing here changes behaviour.
     /// </summary>
     public static event System.Action<bool, int> StepChanged;
+    public event System.Action<bool, int> ProgressChanged;
 
     private void Awake()
     {
-        InputActionMap map = inputActions.FindActionMap("Calibration", true);
-        confirmAction = map.FindAction("Confirm");
-        confirmLeftAction = map.FindAction("ConfirmLeft");
-        confirmRightAction = map.FindAction("ConfirmRight");
-        uiUpAction = map.FindAction("UIUp");
-        uiDownAction = map.FindAction("UIDown");
-        backAction = map.FindAction("Back");
+        inputMap = inputActions.FindActionMap("Calibration", true);
+        confirmAction = inputMap.FindAction("Confirm", true);
+        confirmLeftAction = inputMap.FindAction("ConfirmLeft", true);
+        confirmRightAction = inputMap.FindAction("ConfirmRight", true);
+        uiUpAction = inputMap.FindAction("UIUp", true);
+        uiDownAction = inputMap.FindAction("UIDown", true);
+        backAction = inputMap.FindAction("Back", true);
     }
 
     private void OnEnable()
@@ -100,7 +102,18 @@ public class CalibrationManager : MonoBehaviour
         uiUpAction.performed += OnUIUp;
         uiDownAction.performed += OnUIDown;
         backAction.performed += OnBack;
-        inputActions.Enable();
+        inputMap.Enable();
+    }
+
+    private void OnDisable()
+    {
+        confirmAction.performed -= OnConfirm;
+        confirmLeftAction.performed -= OnLeftConfirm;
+        confirmRightAction.performed -= OnRightConfirm;
+        uiUpAction.performed -= OnUIUp;
+        uiDownAction.performed -= OnUIDown;
+        backAction.performed -= OnBack;
+        inputMap.Disable();
     }
 
     private void Start()
@@ -108,8 +121,6 @@ public class CalibrationManager : MonoBehaviour
         UpdateText();
     }
     
-    private bool hasFoundLimbs = false;
-
     private GameObject rightTopLeg;
     private GameObject rightKnee;
     private GameObject rightFoot;
@@ -238,32 +249,9 @@ public class CalibrationManager : MonoBehaviour
     {
         if (state == CalibrationState.PoseCalibration)
         {
-            var body = UserBodyInterface.GetBodyObject();
-
-            if (body)
+            if (!TryGetLimbs())
             {
-                if (!hasFoundLimbs)
-                {
-                    rightTopLeg = UserBodyInterface.GetLimb("RightUpLeg");
-                    rightKnee = UserBodyInterface.GetLimb("RightLeg");
-                    rightFoot = UserBodyInterface.GetLimb("RightFoot");
-                    
-                    rightShoulder = UserBodyInterface.GetLimb("RightArm");
-                    rightElbow = UserBodyInterface.GetLimb("RightForeArm");
-                    rightWrist = UserBodyInterface.GetLimb("RightHand");
-                    
-                    leftTopLeg = UserBodyInterface.GetLimb("LeftUpLeg");
-                    leftKnee = UserBodyInterface.GetLimb("LeftLeg");
-                    leftFoot = UserBodyInterface.GetLimb("LeftFoot");
-                    
-                    leftShoulder = UserBodyInterface.GetLimb("LeftArm");
-                    leftElbow = UserBodyInterface.GetLimb("LeftForeArm");
-                    leftWrist = UserBodyInterface.GetLimb("LeftHand");
-                }
-            }
-            else
-            {
-                Debug.Log("Couldn't register movement, didnt have access to limb data");
+                Debug.Log("Couldn't register movement: waiting for tracked limb data.");
                 return;
             }
 
@@ -374,6 +362,29 @@ public class CalibrationManager : MonoBehaviour
 
             UpdateText();
         }
+    }
+
+    private bool TryGetLimbs()
+    {
+        var body = UserBodyInterface.GetBodyObject();
+        if (!body || !body.activeInHierarchy) return false;
+
+        rightTopLeg = UserBodyInterface.GetLimb("RightUpLeg");
+        rightKnee = UserBodyInterface.GetLimb("RightLeg");
+        rightFoot = UserBodyInterface.GetLimb("RightFoot");
+        rightShoulder = UserBodyInterface.GetLimb("RightArm");
+        rightElbow = UserBodyInterface.GetLimb("RightForeArm");
+        rightWrist = UserBodyInterface.GetLimb("RightHand");
+
+        leftTopLeg = UserBodyInterface.GetLimb("LeftUpLeg");
+        leftKnee = UserBodyInterface.GetLimb("LeftLeg");
+        leftFoot = UserBodyInterface.GetLimb("LeftFoot");
+        leftShoulder = UserBodyInterface.GetLimb("LeftArm");
+        leftElbow = UserBodyInterface.GetLimb("LeftForeArm");
+        leftWrist = UserBodyInterface.GetLimb("LeftHand");
+
+        return rightTopLeg && rightKnee && rightFoot && rightShoulder && rightElbow && rightWrist &&
+               leftTopLeg && leftKnee && leftFoot && leftShoulder && leftElbow && leftWrist;
     }
     
     private void OnConfirm(InputAction.CallbackContext _)
@@ -516,6 +527,8 @@ public class CalibrationManager : MonoBehaviour
                 break;
         }
 
-        StepChanged?.Invoke(state == CalibrationState.PoseCalibration, poseCalibrationIndex);
+        bool isPoseStep = state == CalibrationState.PoseCalibration;
+        StepChanged?.Invoke(isPoseStep, poseCalibrationIndex);
+        ProgressChanged?.Invoke(isPoseStep, poseCalibrationIndex);
     }
 }
