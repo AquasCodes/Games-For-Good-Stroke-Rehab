@@ -467,8 +467,8 @@ public class ArrivalWalk : MonoBehaviour
         {
             if (!hasFoundLimbs)
             {
-                rightKnee = UserBodyInterface.GetLimb("rightLeg");
-                leftKnee = UserBodyInterface.GetLimb("leftLeg");
+                rightKnee = UserBodyInterface.GetLimb("RightLeg");
+                leftKnee = UserBodyInterface.GetLimb("LeftLeg");
                 hip = UserBodyInterface.GetLimb("Hips");
             }
 
