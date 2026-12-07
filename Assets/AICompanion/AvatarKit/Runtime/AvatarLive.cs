@@ -90,6 +90,7 @@ public class AvatarLive : MonoBehaviour
 
     [Header("CUTTING IN (talk over her and she stops)")]
     public bool cutInByVoice = true;
+    [HideInInspector] public bool playbackOnly;
     [Tooltip("How much louder than her own echo you must be. Lower = easier to cut in, but she may stop herself.\n" +
              "Computer with speakers: about 1.6. Phone speaker: try 6 to 15, because the phone's speaker " +
              "is right next to its microphone. You can always press the talk button to cut in.")]
@@ -656,6 +657,12 @@ public class AvatarLive : MonoBehaviour
 
     void StartMic()
     {
+        if (playbackOnly)
+        {
+            if (Web) AvatarLiveWeb_StartAudio(_rateIn, _rateOut, "", "");
+            return;
+        }
+
         if (Web)
         {
             // Web: the browser reads the mic and sends it up the line itself.
@@ -843,7 +850,7 @@ public class AvatarLive : MonoBehaviour
     public void SendText(string text)
     {
         if (!Connected || string.IsNullOrEmpty(text)) return;
-        Interrupt();
+        if (!playbackOnly) Interrupt();
         if (_open == Provider.OpenAI)
         {
             _out.Enqueue("{\"type\":\"conversation.item.create\",\"item\":{\"type\":\"message\",\"role\":\"user\"," +

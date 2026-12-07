@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using UnityEngine;
@@ -20,8 +21,11 @@ public sealed class CompanionCustomization : MonoBehaviour
     const string CharacterNameLabel = "**Character Name:**";
     const string AgentIdLabel = "**Agent ID:**";
 
-    struct Option
+    internal struct Option
     {
+        public string Id;
+        public string Label;
+        public string Detail;
         public string Snippet;
         public string CharacterName;
         public string AgentId;
@@ -74,19 +78,7 @@ public sealed class CompanionCustomization : MonoBehaviour
 
         if (!string.IsNullOrWhiteSpace(hometown.CharacterName))
             runtimePersona.characterName = hometown.CharacterName;
-        string customization = "YOUR VOICE (chosen by the player)\n" +
-            "Personality: " + personality.Snippet + "\n" +
-            "Where you're from: " + hometown.Snippet + "\n" +
-            "Tone: " + tone.Snippet + "\n\n" +
-            "These settings shape your delivery. The Isles are home and the hometown describes your family roots. " +
-            "Blend all three settings into one consistent voice. Follow safety, spoken-reply rules, and coaching " +
-            "before tone, then personality, then hometown. Keep instructions clear. Drop jokes and hometown flavor " +
-            "when safety or clarity needs it. Use at most one hometown expression per reply and often use none. " +
-            "Use normal spelling and let the spoken voice carry the accent.";
-        string basePrompt = runtimePersona.systemPrompt;
-        runtimePersona.systemPrompt = basePrompt.IndexOf(CustomizationPlaceholder, StringComparison.Ordinal) >= 0
-            ? basePrompt.Replace(CustomizationPlaceholder, customization)
-            : basePrompt + "\n\n" + customization;
+        runtimePersona.systemPrompt = BuildPrompt(runtimePersona.systemPrompt, personality, hometown, tone);
 
         var live = brain.live != null ? brain.live : GetComponent<AvatarLive>();
         if (brain.talkEngine == AvatarBrain.TalkEngine.Live && live != null &&
@@ -94,33 +86,72 @@ public sealed class CompanionCustomization : MonoBehaviour
             live.elevenLabsAgentId = hometown.AgentId;
     }
 
-    static bool TryReadChoice(TextAsset catalog, string selectedId, string defaultId, out Option option)
+    internal static string BuildPrompt(string basePrompt, Option personality, Option hometown, Option tone)
     {
-        return TryReadOption(catalog, selectedId, out option) ||
-            (selectedId != defaultId && TryReadOption(catalog, defaultId, out option));
+        string customization = "YOUR VOICE (chosen by the player)\n" +
+            DescribeStyle(personality, hometown, tone) + "\n\n" +
+            "These settings shape your delivery. The Isles are home and the hometown describes your family roots. " +
+            "Blend all three settings into one consistent voice. Follow safety, spoken-reply rules, and coaching " +
+            "before tone, then personality, then hometown. Keep instructions clear. Drop jokes and hometown flavor " +
+            "when safety or clarity needs it. Use at most one hometown expression per reply and often use none. " +
+            "Use normal spelling and let the spoken voice carry the accent.";
+        return basePrompt.IndexOf(CustomizationPlaceholder, StringComparison.Ordinal) >= 0
+            ? basePrompt.Replace(CustomizationPlaceholder, customization)
+            : basePrompt + "\n\n" + customization;
     }
 
-    static bool TryReadOption(TextAsset catalog, string id, out Option option)
+    internal static string DescribeStyle(Option personality, Option hometown, Option tone)
     {
-        option = default;
-        if (catalog == null || string.IsNullOrWhiteSpace(id))
-            return false;
+        return "Personality: " + personality.Snippet + "\n" +
+            "Where you're from: " + hometown.Snippet + "\n" +
+            "Tone: " + tone.Snippet;
+    }
+
+    static bool TryReadChoice(TextAsset catalog, string selectedId, string defaultId, out Option option)
+    {
+        var options = ReadOptions(catalog);
+        int index = options.FindIndex(candidate => candidate.Id == selectedId);
+        if (index < 0)
+            index = options.FindIndex(candidate => candidate.Id == defaultId);
+        option = index >= 0 ? options[index] : default;
+        return index >= 0;
+    }
+
+    internal static List<Option> ReadOptions(TextAsset catalog)
+    {
+        var options = new List<Option>();
+        if (catalog == null)
+            return options;
 
         using var reader = new StringReader(catalog.text);
-        string headerPrefix = OptionHeading + id + " | ";
         var text = new StringBuilder();
-        bool inOption = false;
+        Option option = default;
+
+        void FinishOption()
+        {
+            option.Snippet = text.ToString().Trim();
+            if (!string.IsNullOrEmpty(option.Id) && option.Snippet.Length > 0)
+                options.Add(option);
+            text.Clear();
+        }
 
         for (string line = reader.ReadLine(); line != null; line = reader.ReadLine())
         {
             if (line.StartsWith(OptionHeading, StringComparison.Ordinal))
             {
-                if (inOption)
-                    break;
-
-                inOption = line.StartsWith(headerPrefix, StringComparison.Ordinal);
+                FinishOption();
+                option = default;
+                int split = line.IndexOf(" | ", StringComparison.Ordinal);
+                if (split > OptionHeading.Length)
+                {
+                    option.Id = line.Substring(OptionHeading.Length, split - OptionHeading.Length);
+                    string display = line.Substring(split + 3);
+                    int detail = display.IndexOf(" | ", StringComparison.Ordinal);
+                    option.Label = detail < 0 ? display : display.Substring(0, detail);
+                    option.Detail = detail < 0 ? "" : display.Substring(detail + 3);
+                }
             }
-            else if (inOption)
+            else if (!string.IsNullOrEmpty(option.Id))
             {
                 if (line.StartsWith(AgentIdLabel, StringComparison.Ordinal))
                     option.AgentId = line.Substring(AgentIdLabel.Length).Trim();
@@ -131,8 +162,8 @@ public sealed class CompanionCustomization : MonoBehaviour
             }
         }
 
-        option.Snippet = text.ToString().Trim();
-        return option.Snippet.Length > 0;
+        FinishOption();
+        return options;
     }
 
     void OnDestroy()

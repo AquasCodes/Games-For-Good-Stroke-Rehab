@@ -154,7 +154,7 @@ var AvatarLiveWebLib = {
       document.addEventListener("keydown", wake);
     }
     if (ALW.ctx.state === "suspended") ALW.ctx.resume();
-    if (ALW.micStream) return;
+    if (!ALW.prefix || ALW.micStream) return;
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       ALW.tell("WebOnMicProblem", "This page can not use the microphone. Open it over https.");
