@@ -14,7 +14,7 @@ public sealed class CompanionCustomization : MonoBehaviour
 
     public const string DefaultPersonality = "easygoing";
     public const string DefaultHometown = "the-backwoods";
-    public const int DefaultTone = 2;
+    public const int DefaultTone = 3;
 
     const string CustomizationPlaceholder = "[CUSTOMIZATION]";
     const string OptionHeading = "## ";

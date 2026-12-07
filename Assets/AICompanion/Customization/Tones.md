@@ -1,6 +1,6 @@
 # Tones
 
-How the companion delivers corrections and encouragement. The default is level 2.
+How the companion delivers corrections and encouragement. The default is level 3.
 
 ## 1 | 1 · Very warm
 

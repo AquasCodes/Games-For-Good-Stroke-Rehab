@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 public sealed class CompanionCustomizationScreen : MonoBehaviour
@@ -48,6 +49,8 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
     [SerializeField] Button back;
     [SerializeField] Button confirm;
     [SerializeField] Button reopen;
+    [SerializeField] Button skip;
+    [SerializeField] string nextScene = "CalibrationScene";
     [SerializeField] RectTransform sheet;
     [SerializeField] RectTransform bird;
     [SerializeField] RectTransform bubble;
@@ -75,6 +78,7 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
     int personalityIndex;
     int hometownIndex;
     int toneIndex;
+    (int personality, int hometown, int tone) confirmedSelection;
     AudioClip selectedGreeting;
     Coroutine sheetTransition;
     Vector2 sheetRest;
@@ -84,6 +88,7 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
     float changedAt = -10f;
     int hopDirection = 1;
     bool stamping;
+    bool loadingNextScene;
 
     CompanionCustomization.Option Personality => personalityOptions[personalityIndex];
     CompanionCustomization.Option Hometown => hometownOptions[hometownIndex];
@@ -103,6 +108,7 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
         back.onClick.AddListener(Back);
         confirm.onClick.AddListener(Confirm);
         hear.onClick.AddListener(Hear);
+        skip.onClick.AddListener(Skip);
         if (personalityOptions.Count != PersonalityDetails.Length || hometownOptions.Count == 0 ||
             toneOptions.Count != tonePips.Length)
         {
@@ -110,6 +116,7 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
             confirm.interactable = false;
             hear.interactable = false;
             back.interactable = false;
+            skip.interactable = false;
             return;
         }
         personalityWheel.previous.onClick.AddListener(() => Step(personalityWheel, ref personalityIndex, -1, personalityOptions.Count));
@@ -121,6 +128,10 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
             int chosen = i;
             tonePips[i].onClick.AddListener(() => SetTone(chosen));
         }
+        confirmedSelection = (
+            FindDefault(personalityOptions, CompanionCustomization.DefaultPersonality),
+            FindDefault(hometownOptions, CompanionCustomization.DefaultHometown),
+            FindDefault(toneOptions, CompanionCustomization.DefaultTone.ToString()));
         sheet.gameObject.SetActive(false);
         Open();
     }
@@ -152,23 +163,20 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
         MoveWheel(hometownWheel);
     }
 
-    void LoadSaved()
+    void RestoreConfirmedSelection()
     {
-        personalityIndex = Find(personalityOptions, CompanionCustomization.SelectedPersonality, CompanionCustomization.DefaultPersonality);
-        hometownIndex = Find(hometownOptions, CompanionCustomization.SelectedHometown, CompanionCustomization.DefaultHometown);
-        toneIndex = Find(toneOptions, CompanionCustomization.SelectedTone.ToString(), CompanionCustomization.DefaultTone.ToString());
+        (personalityIndex, hometownIndex, toneIndex) = confirmedSelection;
         Render();
     }
 
-    static int Find(List<CompanionCustomization.Option> list, string id, string fallback)
+    static int FindDefault(List<CompanionCustomization.Option> list, string id)
     {
-        int index = list.FindIndex(option => option.Id == id);
-        return index >= 0 ? index : Mathf.Max(0, list.FindIndex(option => option.Id == fallback));
+        return Mathf.Max(0, list.FindIndex(option => option.Id == id));
     }
 
     void Step(Wheel wheel, ref int selected, int direction, int count)
     {
-        if (stamping) return;
+        if (stamping || loadingNextScene) return;
         selected = (selected + direction + count) % count;
         wheel.changedAt = Time.unscaledTime;
         wheel.direction = direction;
@@ -179,7 +187,7 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
 
     void SetTone(int index)
     {
-        if (stamping || toneIndex == index) return;
+        if (stamping || loadingNextScene || toneIndex == index) return;
         toneIndex = index;
         SelectionChanged();
     }
@@ -252,26 +260,49 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
 
     void Open()
     {
+        if (loadingNextScene) return;
         status.text = "";
-        LoadSaved();
+        RestoreConfirmedSelection();
         MoveSheet(true);
     }
 
     void Back()
     {
-        if (stamping) return;
+        if (stamping || loadingNextScene) return;
         StopPreview();
         status.text = "";
-        LoadSaved();
+        RestoreConfirmedSelection();
         MoveSheet(false);
     }
 
     void Confirm()
     {
-        if (stamping) return;
+        if (stamping || loadingNextScene) return;
         StopPreview();
-        CompanionCustomization.SaveChoices(Personality.Id, Hometown.Id, int.Parse(Tone.Id));
+        SaveCurrentSelection();
         StartCoroutine(Stamp());
+    }
+
+    void Skip()
+    {
+        if (loadingNextScene) return;
+        if (!Application.CanStreamedLevelBeLoaded(nextScene))
+        {
+            status.text = "The next scene is unavailable.";
+            return;
+        }
+
+        loadingNextScene = true;
+        skip.interactable = false;
+        StopPreview();
+        SaveCurrentSelection();
+        SceneManager.LoadSceneAsync(nextScene);
+    }
+
+    void SaveCurrentSelection()
+    {
+        confirmedSelection = (personalityIndex, hometownIndex, toneIndex);
+        CompanionCustomization.SaveChoices(Personality.Id, Hometown.Id, int.Parse(Tone.Id));
     }
 
     IEnumerator Stamp()
@@ -343,6 +374,7 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
 
     void Hear()
     {
+        if (loadingNextScene) return;
         hear.GetComponent<CompanionScribble>().PlayPress();
         if (previewAudio.isPlaying)
         {
