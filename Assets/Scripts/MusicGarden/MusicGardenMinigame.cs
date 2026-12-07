@@ -1256,7 +1256,9 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
     }
     
     private GameObject rightFoot;
+    private GameObject rightToe;
     private GameObject leftFoot;
+    private GameObject leftToe;
 
     private GameObject rightWrist;
     private GameObject leftWrist;
@@ -1275,22 +1277,26 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
             if (!hasFoundLimbs)
             {
                 rightFoot = UserBodyInterface.GetLimb("RightFoot");
+                rightToe = UserBodyInterface.GetLimb("RightToeBase_end");
                 leftFoot = UserBodyInterface.GetLimb("LeftFoot");
+                leftToe = UserBodyInterface.GetLimb("LeftToeBase_end");
                 
                 rightWrist = UserBodyInterface.GetLimb("RightHand");
                 leftWrist = UserBodyInterface.GetLimb("LeftHand");
             }
             
-            HandleFoot(rightFoot, ref rightLegPos);
-            HandleFoot(leftFoot, ref leftLegPos);
+            HandleFoot(rightFoot, rightToe, ref rightLegPos);
+            HandleFoot(leftFoot, leftToe, ref leftLegPos);
             HandleClapping();
         }
     }
 
-    private void HandleFoot(GameObject foot, ref LegPos currentPos)
+    private void HandleFoot(GameObject foot, GameObject toe, ref LegPos currentPos)
     {
         const float tolerance = 0.3f;
-        var flatPos = new Vector2(foot.transform.position.x, foot.transform.position.z);
+        
+        var footPos = (foot.transform.position - toe.transform.position) / 2.0f;
+        var flatPos = new Vector2(footPos.x, footPos.z);
         
         if (foot.transform.position.y > 0.1f) return;
 
@@ -1350,14 +1356,14 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
 
         if (handsClapping)
         {
-            if (handsSeparation > 0.15f)
+            if (handsSeparation > 0.2f)
             {
                 handsClapping = false;
             }
         }
         else
         {
-            if (handsSeparation < 0.10f)
+            if (handsSeparation < 0.15f)
             {
                 handsClapping = true;
                 ActivateFocused();

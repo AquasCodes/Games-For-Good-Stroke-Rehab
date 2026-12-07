@@ -317,14 +317,14 @@ public class UIMenuNavigator : MonoBehaviour
 
         if (handsClapping)
         {
-            if (handsSeparation > 0.15f)
+            if (handsSeparation > 0.2f)
             {
                 handsClapping = false;
             }
         }
         else
         {
-            if (handsSeparation < 0.10f)
+            if (handsSeparation < 0.15f)
             {
                 handsClapping = true;
                 Confirm();

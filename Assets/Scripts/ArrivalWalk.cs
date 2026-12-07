@@ -100,6 +100,8 @@ public class ArrivalWalk : MonoBehaviour
         if (playOnStart) Play();
     }
 
+    private void Update() => HandleCaptury();
+    
     [ContextMenu("Play Arrival Walk")]
     public void Play()
     {
@@ -443,6 +445,51 @@ public class ArrivalWalk : MonoBehaviour
             Gizmos.color = Color.yellow;
             Gizmos.DrawWireSphere(endPoint.position, 0.35f);
             Gizmos.DrawLine(previous, endPoint.position);
+        }
+    }
+
+    private bool hasFoundLimbs = false;
+    
+    private GameObject rightKnee;
+    private GameObject leftKnee;
+    private GameObject hip;
+
+    private GameObject rightWrist;
+    private GameObject leftWrist;
+
+    private bool sitting = false;
+    
+    private void HandleCaptury()
+    {
+        var body = UserBodyInterface.GetBodyObject();
+
+        if (body)
+        {
+            if (!hasFoundLimbs)
+            {
+                rightKnee = UserBodyInterface.GetLimb("rightLeg");
+                leftKnee = UserBodyInterface.GetLimb("leftLeg");
+                hip = UserBodyInterface.GetLimb("Hips");
+            }
+
+            float rightKneeSeparation = Mathf.Abs(hip.transform.position.y - rightKnee.transform.position.y);
+            float leftKneeSeparation = Mathf.Abs(hip.transform.position.y - leftKnee.transform.position.y);
+            
+            if (sitting)
+            {
+                if (rightKneeSeparation > 0.35f && leftKneeSeparation > 0.35f)
+                {
+                    sitting = false;
+                    GetUp();
+                }
+            }
+            else
+            {
+                if (rightKneeSeparation < 0.3f && leftKneeSeparation < 0.3f)
+                {
+                    sitting = true;
+                }
+            }
         }
     }
 }
