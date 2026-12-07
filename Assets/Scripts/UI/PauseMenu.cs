@@ -48,7 +48,7 @@ public class PauseMenu : MonoBehaviour
     [SerializeField] private string titleSceneName = "TitleScene";
 
     [Header("Menu Navigation")]
-    [Tooltip("Video played over the active/hovered menu button. Falls back to Resources/HoverButtonSketchAnimation.")]
+    [Tooltip("Video played over the active/hovered menu button. Falls back to Resources/HoverButtonSketchAnimation_White.")]
     [SerializeField] private VideoClip menuHoverClip;
 
     [Tooltip("Colours within this distance of black are keyed out of the hover video (removes its black background).")]
@@ -124,12 +124,12 @@ public class PauseMenu : MonoBehaviour
 
         VideoClip clip = menuHoverClip != null
             ? menuHoverClip
-            : Resources.Load<VideoClip>("HoverButtonSketchAnimation");
+            : Resources.Load<VideoClip>("HoverButtonSketchAnimation_White");
 
         if (clip == null)
         {
             Debug.LogWarning("[PauseMenu] No menu hover video: assign Menu Hover Clip, or ensure " +
-                             "Resources/HoverButtonSketchAnimation imports as a VideoClip.");
+                             "Resources/HoverButtonSketchAnimation_White imports as a VideoClip.");
         }
 
         // Match the button width; stretch the height a little so the sketch reads taller.
