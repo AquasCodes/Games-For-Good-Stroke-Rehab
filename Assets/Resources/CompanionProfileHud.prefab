@@ -266,8 +266,6 @@ MonoBehaviour:
   - {fileID: 2800000, guid: f45e51bd1e4a65c4eadb22c8bf585cc9, type: 3}
   - {fileID: 2800000, guid: e5412caf2d5d0d64e9a50646fc0a350b, type: 3}
   distanceInFrontOfPlayer: 2
-  toggleKey: 17
-  cursorKey: 53
 --- !u!1 &4682946205660004683
 GameObject:
   m_ObjectHideFlags: 0
@@ -405,7 +403,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Show companion
+  m_text: Show/Hide (H)
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 0}

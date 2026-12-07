@@ -22,6 +22,8 @@ public sealed class CompanionProfileHud : MonoBehaviour
     [SerializeField] Button portraitButton;
     [SerializeField] RawImage portraitImage;
     [SerializeField] TMP_Text actionLabel;
+    [Tooltip("The key hint under the portrait is hidden for now.")]
+    [SerializeField] bool showActionLabel = false;
 
     [Header("Companion")]
     [SerializeField] GameObject companionPrefab;
@@ -30,14 +32,10 @@ public sealed class CompanionProfileHud : MonoBehaviour
     [Header("Placement (refined in a later step)")]
     [SerializeField] float distanceInFrontOfPlayer = 2f;
 
-    [Header("Input")]
-    [Tooltip("Toggles the companion without the mouse.")]
-    [SerializeField] Key toggleKey = Key.C;
-    [Tooltip("Hold to free the cursor so the portrait can be clicked while gameplay locks it.")]
-    [SerializeField] Key cursorKey = Key.LeftAlt;
+    // The gameplay cursor is hidden, so the companion is toggled with a key instead of a click.
+    const Key ToggleKey = Key.H;
 
     GameObject companion;
-    bool holdingCursor;
 
     public CompanionPresence Presence { get; private set; } = CompanionPresence.PortraitOnly;
 
@@ -65,14 +63,12 @@ public sealed class CompanionProfileHud : MonoBehaviour
 
     void Awake()
     {
-        portraitButton.onClick.AddListener(Toggle);
         RefreshPortrait();
         Refresh();
     }
 
     void OnDestroy()
     {
-        ReleaseCursor();
         if (companion != null) Destroy(companion);
     }
 
@@ -80,23 +76,7 @@ public sealed class CompanionProfileHud : MonoBehaviour
     {
         var keyboard = Keyboard.current;
         if (keyboard == null) return;
-        if (keyboard[toggleKey].wasPressedThisFrame) Toggle();
-
-        bool wantCursor = keyboard[cursorKey].isPressed;
-        if (wantCursor && !holdingCursor)
-        {
-            holdingCursor = true;
-            PlayerSessionControl.HoldControl(this, PlayerSessionControl.Control.Look | PlayerSessionControl.Control.Cursor);
-        }
-        else if (!wantCursor && holdingCursor)
-            ReleaseCursor();
-    }
-
-    void ReleaseCursor()
-    {
-        if (!holdingCursor) return;
-        holdingCursor = false;
-        PlayerSessionControl.ReleaseControl(this, PlayerSessionControl.Control.Look | PlayerSessionControl.Control.Cursor);
+        if (keyboard[ToggleKey].wasPressedThisFrame) Toggle();
     }
 
     public void Toggle() => SetPresence(Presence == CompanionPresence.PortraitOnly
@@ -141,6 +121,7 @@ public sealed class CompanionProfileHud : MonoBehaviour
 
     void Refresh()
     {
-        actionLabel.text = Presence == CompanionPresence.PortraitOnly ? "Show companion" : "Hide companion";
+        actionLabel.text = "Show/Hide (H)";
+        actionLabel.gameObject.SetActive(showActionLabel);
     }
 }
