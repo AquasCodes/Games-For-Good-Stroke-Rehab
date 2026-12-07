@@ -6,19 +6,19 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/TitleScene.unity
+    path: Assets/Scenes/MainScenes/TitleScene.unity
     guid: 9a8070bf1cd912b41824554037efa5cf
   - enabled: 1
-    path: Assets/Scenes/HubScene.unity
+    path: Assets/Scenes/MainScenes/HubScene.unity
     guid: 104d6e867e3b73646bbd00e3437f9fe2
   - enabled: 1
-    path: Assets/Scenes/CalibrationScene.unity
+    path: Assets/Scenes/MainScenes/CalibrationScene.unity
     guid: d0de8f5b3f9cfb0498345e9dce74feb1
   - enabled: 1
-    path: Assets/Scenes/FishingMiniGameScene.unity
+    path: Assets/Scenes/MainScenes/FishingMiniGameScene.unity
     guid: f06cad8cfef9b58479563a2a8f2a949e
   - enabled: 1
-    path: Assets/Scenes/RockClimbingMinigameScene.unity
+    path: Assets/Scenes/MainScenes/RockClimbingMinigameScene.unity
     guid: 79480781168524349a2fa6f9ce28c3db
   - enabled: 1
     path: Assets/CapturyPlugin/CapturyDemoScene.unity
