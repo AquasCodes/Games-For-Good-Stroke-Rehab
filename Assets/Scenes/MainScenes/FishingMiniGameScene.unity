@@ -2311,10 +2311,6 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 4233689058408378942, guid: 2229ba758073ba3418aac4f6c9a4bc47, type: 3}
-      propertyPath: inputMode
-      value: 1
-      objectReference: {fileID: 0}
     - target: {fileID: 6784754722220343285, guid: 2229ba758073ba3418aac4f6c9a4bc47, type: 3}
       propertyPath: m_Name
       value: UserBodyInterface
