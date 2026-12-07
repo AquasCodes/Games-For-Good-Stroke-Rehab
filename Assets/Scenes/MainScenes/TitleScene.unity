@@ -9106,14 +9106,14 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 206076983}
         m_TargetAssemblyTypeName: FastTravelButton, Assembly-CSharp
-        m_MethodName: TravelToScene
+        m_MethodName: TravelWithLoadingScreen
         m_Mode: 5
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_ObjectArgumentAssemblyTypeName: 
           m_IntArgument: 0
           m_FloatArgument: 0
-          m_StringArgument: HubScene
+          m_StringArgument: CustomizationScene
           m_BoolArgument: 0
         m_CallState: 2
 --- !u!114 &1790900288
@@ -9166,9 +9166,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cd64d7a76f6e6b74fb2c8dca3fdc2384, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LoadSceneOnButtonClick
-  sceneName: HubScene
+  sceneName: CustomizationScene
   button: {fileID: 0}
-  autoWire: 1
+  autoWire: 0
 --- !u!114 &1790900291
 MonoBehaviour:
   m_ObjectHideFlags: 0

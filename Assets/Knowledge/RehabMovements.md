@@ -1,31 +1,86 @@
-# Rehabilitation Movements — Highland Coasts
+# **Rehab Game Exercise List**
 
-This document describes five rehabilitation movements used in Highland Coasts. Buddy can use this information to explain movement instructions and provide general guidance. Players should follow their clinician-approved movement ranges and support requirements. Buddy must not prescribe exercises, assess movement quality without game-provided feedback, or encourage movement through pain.
+Dec 5, 2026
 
-## Lower Body Movements
+## 
 
-### 1. Single Leg Stance with Soft Knee
+This document describes five rehabilitation movements used in Highland Coasts. Companion can use this information to explain movement instructions and provide general guidance. Players should follow their clinician-approved movement ranges and support requirements. Companion must not prescribe exercises, assess movement quality without game-provided feedback, or encourage movement through pain.
 
-Single Leg Stance with Soft Knee is a lower-body movement used in Highland Coasts. With rails for support, the player lifts one foot by bending the knee and bringing the heel behind the body while keeping the hips and trunk straight. The standing knee should remain slightly bent rather than locking straight. The standing heel stays on the ground, toes point forward, and hips remain level. The player holds the position for up to 5–7 seconds and alternates legs between repetitions. In the game, maintaining good form for longer allows the player to cast farther. Easier variations involve lifting the foot slightly, holding for less time, and using more rail support. More challenging variations involve lifting the heel higher, holding longer, and gripping the rails more lightly, when appropriate for the player.
+---
 
-### 2. Front-to-Side Leg Sweep
+## Lower Body
 
-Front-to-Side Leg Sweep is a lower-body movement used in Highland Coasts. With appropriate support, the player lifts one leg slightly forward while keeping the knee straight and toes pointing upward and forward. The player then sweeps the leg outward to the side before returning it to the center. Throughout the movement, the player should keep the toes pointing forward, the knee straight, the trunk upright, and the pelvis level. The foot should remain close to the ground. The easier variation involves performing only the sideways sweep, while the more challenging variation includes the full front-to-side motion. The exercise typically involves 10–12 repetitions, depending on the game's circumstances.
+### **Lower Body**
 
-### 3. Seated Knee Extension with Hip Abduction
+**Primary Target Synergy:** **Upper-extremity flexion synergy and lower-extremity extensor synergy**
 
-Seated Knee Extension with Hip Abduction is a lower-body movement used in Highland Coasts. While seated with the thigh supported, the player moves the thigh slightly outward toward a virtual foothold. While maintaining this outward position, the player slowly straightens the knee within the prescribed comfortable range. The pelvis should remain stable, and the thigh should not drift inward during the movement. The player then bends the knee and returns to the starting position. The exercise combines outward thigh movement with controlled knee extension while maintaining stable seated posture.
+#### **Exercise: Single Leg Stance with Soft Knee**
 
-Reference: https://www.youtube.com/watch?v=QYVm2XG0D1I
+Animation: [SingleLegStance\_Standing.mp4](https://drive.google.com/file/d/1ewkU1Adw4p8rhyD88tm6pfwiSSD55ebW/view?usp=drive_link)
 
-## Upper Body Movements
+**Movement:** [Lower Body 2 - Single leg Stance with Soft knee](https://drive.google.com/drive/folders/1lWec-Rlk9a7M_eizwcaJGA_0sa3Y-kOK?usp=drive_link)
 
-### 4. Supported Elbow Extension
+* With rails for safety assistance, lift one foot by bending your knee to bring your heel behind you, keeping your hip and trunk straight  
+* Keep a slight bend in the standing knee the whole time; don't let it lock straight  
+* Keep your standing heel down, toes pointing forward, and hips level  
+* Hold for up to 5–7 seconds; the longer you hold with good form, the further you cast  
+* If you’re comfortable with doing it, alternate legs each repetition  
+* Lower levels: lift the back foot only slightly, hold for shorter times, and use more rail support; higher levels: tuck the heel higher, hold longer, and grip the rails more lightly
 
-Supported Elbow Extension is an upper-body movement used in Highland Coasts. While seated, the player rests the forearm on a table or another suitable supporting surface. The player slowly straightens the elbow to move the virtual hand toward the next climbing hold. The elbow should only extend within the prescribed comfortable range before bending again to return to the starting position. Throughout the movement, the torso should remain stable. The player should avoid leaning forward or shrugging the shoulder to reach the target. The movement emphasizes controlled elbow extension while maintaining a supported posture.
+### **Lower Body**
 
-Reference: https://www.youtube.com/watch?v=-hise8ZUIAk
+**Primary Target Synergy: lower-extremity extensor synergy**
 
-### 5. Side Arm Raise with Elbow Extended
+#### **Exercise: Front-to-Side Leg Sweep**
 
-Side Arm Raise with Elbow Extended is an upper-body movement used in Highland Coasts. While seated, the player raises one arm outward to the side while maintaining a straight elbow. The player should avoid shrugging the shoulder or leaning the torso during the movement. The arm should only be raised within the clinician-selected comfortable range and never higher than shoulder level. The player then slowly lowers the arm to the starting position while maintaining controlled movement. The exercise emphasizes sideways arm movement with elbow extension and stable seated posture.
+Animation: [LegSweep\_Standing.mp4](https://drive.google.com/file/d/1Ya_L0WgiIkn81bj1wdbeNSPu2oZ6-INk/view?usp=drive_link)
+
+**Movement: [Rehab Exercises \- Experimental](https://youtube.com/shorts/A6CPAmC5CVo?feature=share)** **Timestamp 0:43**
+
+* With assistance/support, lift your leg slightly forward with your knee straight and your toes pointing up and forward  
+* Sweep it out to your side, then return to center  
+* Keep your toes pointing forward, your knee straight, your trunk upright, and your pelvis level  
+* Keep your foot low to the ground  
+* Lower levels: side-only sweep; higher levels: full front-to-side sweep
+
+## Upper Body
+
+### **Lower Body**
+
+**Primary Target Synergy: lower-extremity extensor synergy**
+
+**Exercise: Seated Knee extension with Hip Abduction**
+
+Animation: [LegSweep\_Seated.mp4](https://drive.google.com/file/d/1rGnEsmP5ppJUTY7rEiEP1mxicgiCyn23/view?usp=drive_link)
+
+**Movement: [Lower Body 3 - Seated Knee Extention with Hip Abduction](https://drive.google.com/drive/folders/1HNdmKPqAN_I2_u0M9MXrJzL3VBKgfqKo?usp=drive_link)**
+
+* While seated, extend your knee outward- lifting your foot off of the ground,  
+* Maintain this outward position while slowly straightening the knee within the prescribed comfortable range.  
+* Keep the pelvis stable and prevent the thigh from drifting inward. Bend the knee, then return to the starting position.
+
+### **Upper Body**
+
+**Primary Target Synergy:** Upper-extremity flexion synergy and lower-extremity extensor synergy
+
+**Exercise: Elbow extension/ arm reach**
+
+Animation: [ElbowExtension\_Standing.mp4](https://drive.google.com/file/d/1zDcRgs_dMR74dduC4Dwa_Bx9uGcjAwaV/view?usp=drive_link)
+
+**Movement: [Upper Body 1 - Arm reach](https://drive.google.com/drive/folders/1K5P0ZABFXnXpfzdX8v9zqnvojnvCbVJP?usp=drive_link)**
+
+* Start with your elbow bent, forearm against your chest and, palm facing your body, then extend your hand out in a grasping motion, reaching outward.  Move within the prescribed comfortable range, then bend the elbow back in place to return.  
+* Keep the torso stable and avoid leaning forward or shrugging the shoulder to reach the target.
+
+### **Upper Body**
+
+**Primary Target Synergy:** Upper-extremity flexion synergy
+
+#### **Exercise: Side Arm Raise with Elbow Extended**
+
+Animation: [SideArmRaise\_Standing.mp4](https://drive.google.com/file/d/1GhfSm2ugsSq1Ty7-2_jhci9VNijUrCvi/view?usp=drive_link)
+
+**Movement:** [Best Arm Exercises for Stroke Patients (Level 3\)](https://www.youtube.com/watch?v=hpTTAmCYEsc&t=254s)
+
+Move the arm outward to the side while maintaining elbow extension (keeping the elbow locked). Avoid shrugging or leaning. Lower slowly within the clinician-selected range, no higher than shoulder level.
+

@@ -1,3 +1,4 @@
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -14,6 +15,9 @@ public class CalibrationManager : MonoBehaviour
     private CalibrationState state = CalibrationState.PoseCalibration;
     
     [SerializeField] private InputActionAsset inputActions;
+    [SerializeField] private bool useExerciseListWording;
+    [SerializeField] private bool useHubFade;
+    private InputActionMap inputMap;
     private InputAction confirmAction;
     private InputAction confirmLeftAction;
     private InputAction confirmRightAction;
@@ -26,24 +30,13 @@ public class CalibrationManager : MonoBehaviour
     [SerializeField] private TextMeshProUGUI descriptionText;
     
     private int poseCalibrationIndex = 0;
-    
-    private string[] actionNames =
+
+    private static readonly string[] OriginalMovementNames =
     {
-        "Back Knee Bend (1/2)",     // Leg down
-        "Back Knee Bend (2/2)",     // Leg back
-        "Leg Sweep (1/3)",          // Leg down
-        "Leg Sweep (2/3)",          // Leg forward
-        "Leg Sweep (3/3)",          // Leg right
-        "Elbow Extension (1/2)",    // Elbow back
-        "Elbow Extension (2/2)",    // Elbow forward
-        "Leg Sweep Seated (1/3)",   // Leg down
-        "Leg Sweep Seated (2/3)",   // Leg forward
-        "Leg Sweep Seated (3/3)",   // Leg right
-        "Side Arm Raise (1/2)",     // Arm Low
-        "Side Arm Raise (2/2)",     // Arm High
+        "Back Knee Bend", "Leg Sweep", "Elbow Extension", "Leg Sweep Seated", "Side Arm Raise"
     };
 
-    private string[] actionDescriptions =
+    private static readonly string[] OriginalPoseInstructions =
     {
         "Stand with your legs pointing straight down next to each other.",
         "Bend your knee backward as far as you can so that your foot is behind you. Keep your thigh pointing straight down.",
@@ -58,19 +51,59 @@ public class CalibrationManager : MonoBehaviour
         "Stand with both legs planted down, and both arms at your side facing down.",
         "Keep your arm in a straight line, and raise it upwards to point to your side."
     };
-
-    private string[] upperBodyMovements =
+    
+    // Movement wording follows MovementsList_1205_Final. Each cue ends at the pose captured by the keyboard.
+    private static readonly (string Name, string[] Poses)[] Movements =
     {
-        "Elbow Extension",
-        "Side Arm Raise"
+        ("Single Leg Stance with Soft Knee", new[]
+        {
+            "Use the rails for support. Keep your standing heel down, toes pointing forward, and hips level. Keep a slight bend in the standing knee.",
+            "With rail support, lift one foot by bending your knee to bring your heel behind you. Keep your hip and trunk straight and your standing knee slightly bent."
+        }),
+        ("Front-to-Side Leg Sweep", new[]
+        {
+            "With assistance or support, stand with your feet down, toes pointing forward, trunk upright, and pelvis level.",
+            "With assistance or support, lift your leg slightly forward with your knee straight and your toes pointing up and forward. Keep your foot low.",
+            "Sweep your leg out to your side. Keep your toes pointing forward, your knee straight, your trunk upright, and your pelvis level."
+        }),
+        ("Elbow extension/ arm reach", new[]
+        {
+            "Start with your elbow bent, forearm against your chest, and palm facing your body. Keep your torso stable.",
+            "Extend your hand out in a grasping motion, reaching within the prescribed comfortable range. Keep your torso stable and avoid leaning forward or shrugging."
+        }),
+        ("Seated Knee extension with Hip Abduction", new[]
+        {
+            "Sit with both feet on the ground and keep your pelvis stable.",
+            "While seated, lift your foot off the ground and slowly straighten your knee in front of you within the prescribed comfortable range.",
+            "Move your leg outward within the prescribed comfortable range. Keep your pelvis stable and prevent your thigh from drifting inward."
+        }),
+        ("Side Arm Raise with Elbow Extended", new[]
+        {
+            "Start with your arm at your side and your elbow extended. Keep your torso upright without leaning or shrugging.",
+            "Move your arm outward to the side while keeping your elbow extended. Avoid shrugging or leaning. Stay within the clinician-selected range, no higher than shoulder level."
+        })
     };
 
-    private string[] lowerBodyMovements =
+    // These orders are consumed by the minigame input readers.
+    private static readonly int[] upperBodyMovements = { 2, 4 };
+    private static readonly int[] lowerBodyMovements = { 0, 1, 3 };
+
+    public static int PoseCount { get; } = Movements.Sum(movement => movement.Poses.Length);
+    public static string GetMovementName(int movement) => Movements[movement].Name;
+    private string GetDisplayMovementName(int movement) =>
+        useExerciseListWording ? GetMovementName(movement) : OriginalMovementNames[movement];
+
+    public static (int Movement, int Pose, int PoseCount) GetPoseProgress(int poseIndex)
     {
-        "Back Knee Bend",
-        "Leg Sweep",
-        "Leg Sweep Seated"
-    };
+        for (int movement = 0; movement < Movements.Length; movement++)
+        {
+            int count = Movements[movement].Poses.Length;
+            if (poseIndex < count) return (movement, poseIndex, count);
+            poseIndex -= count;
+        }
+
+        throw new System.ArgumentOutOfRangeException(nameof(poseIndex));
+    }
 
     private int selectedExcersiseIndex = 0;
 
@@ -80,16 +113,17 @@ public class CalibrationManager : MonoBehaviour
     /// Used by the AI companion to start the instructions for each movement. Read-only: nothing here changes behaviour.
     /// </summary>
     public static event System.Action<bool, int> StepChanged;
+    public event System.Action<bool, int> ProgressChanged;
 
     private void Awake()
     {
-        InputActionMap map = inputActions.FindActionMap("Calibration", true);
-        confirmAction = map.FindAction("Confirm");
-        confirmLeftAction = map.FindAction("ConfirmLeft");
-        confirmRightAction = map.FindAction("ConfirmRight");
-        uiUpAction = map.FindAction("UIUp");
-        uiDownAction = map.FindAction("UIDown");
-        backAction = map.FindAction("Back");
+        inputMap = inputActions.FindActionMap("Calibration", true);
+        confirmAction = inputMap.FindAction("Confirm", true);
+        confirmLeftAction = inputMap.FindAction("ConfirmLeft", true);
+        confirmRightAction = inputMap.FindAction("ConfirmRight", true);
+        uiUpAction = inputMap.FindAction("UIUp", true);
+        uiDownAction = inputMap.FindAction("UIDown", true);
+        backAction = inputMap.FindAction("Back", true);
     }
 
     private void OnEnable()
@@ -100,7 +134,18 @@ public class CalibrationManager : MonoBehaviour
         uiUpAction.performed += OnUIUp;
         uiDownAction.performed += OnUIDown;
         backAction.performed += OnBack;
-        inputActions.Enable();
+        inputMap.Enable();
+    }
+
+    private void OnDisable()
+    {
+        confirmAction.performed -= OnConfirm;
+        confirmLeftAction.performed -= OnLeftConfirm;
+        confirmRightAction.performed -= OnRightConfirm;
+        uiUpAction.performed -= OnUIUp;
+        uiDownAction.performed -= OnUIDown;
+        backAction.performed -= OnBack;
+        inputMap.Disable();
     }
 
     private void Start()
@@ -108,8 +153,6 @@ public class CalibrationManager : MonoBehaviour
         UpdateText();
     }
     
-    private bool hasFoundLimbs = false;
-
     private GameObject rightTopLeg;
     private GameObject rightKnee;
     private GameObject rightFoot;
@@ -238,32 +281,9 @@ public class CalibrationManager : MonoBehaviour
     {
         if (state == CalibrationState.PoseCalibration)
         {
-            var body = UserBodyInterface.GetBodyObject();
-
-            if (body)
+            if (!TryGetLimbs())
             {
-                if (!hasFoundLimbs)
-                {
-                    rightTopLeg = UserBodyInterface.GetLimb("RightUpLeg");
-                    rightKnee = UserBodyInterface.GetLimb("RightLeg");
-                    rightFoot = UserBodyInterface.GetLimb("RightFoot");
-                    
-                    rightShoulder = UserBodyInterface.GetLimb("RightArm");
-                    rightElbow = UserBodyInterface.GetLimb("RightForeArm");
-                    rightWrist = UserBodyInterface.GetLimb("RightHand");
-                    
-                    leftTopLeg = UserBodyInterface.GetLimb("LeftUpLeg");
-                    leftKnee = UserBodyInterface.GetLimb("LeftLeg");
-                    leftFoot = UserBodyInterface.GetLimb("LeftFoot");
-                    
-                    leftShoulder = UserBodyInterface.GetLimb("LeftArm");
-                    leftElbow = UserBodyInterface.GetLimb("LeftForeArm");
-                    leftWrist = UserBodyInterface.GetLimb("LeftHand");
-                }
-            }
-            else
-            {
-                Debug.Log("Couldn't register movement, didnt have access to limb data");
+                Debug.Log("Couldn't register movement: waiting for tracked limb data.");
                 return;
             }
 
@@ -366,7 +386,7 @@ public class CalibrationManager : MonoBehaviour
             }
             
             poseCalibrationIndex++;
-            if (poseCalibrationIndex >= actionNames.Length)
+            if (poseCalibrationIndex >= PoseCount)
             {
                 poseCalibrationIndex = 0;
                 state = CalibrationState.PoseSelection;
@@ -375,11 +395,48 @@ public class CalibrationManager : MonoBehaviour
             UpdateText();
         }
     }
+
+    private bool TryGetLimbs()
+    {
+        var body = UserBodyInterface.GetBodyObject();
+        if (!body || !body.activeInHierarchy) return false;
+
+        rightTopLeg = UserBodyInterface.GetLimb("RightUpLeg");
+        rightKnee = UserBodyInterface.GetLimb("RightLeg");
+        rightFoot = UserBodyInterface.GetLimb("RightFoot");
+        rightShoulder = UserBodyInterface.GetLimb("RightArm");
+        rightElbow = UserBodyInterface.GetLimb("RightForeArm");
+        rightWrist = UserBodyInterface.GetLimb("RightHand");
+
+        leftTopLeg = UserBodyInterface.GetLimb("LeftUpLeg");
+        leftKnee = UserBodyInterface.GetLimb("LeftLeg");
+        leftFoot = UserBodyInterface.GetLimb("LeftFoot");
+        leftShoulder = UserBodyInterface.GetLimb("LeftArm");
+        leftElbow = UserBodyInterface.GetLimb("LeftForeArm");
+        leftWrist = UserBodyInterface.GetLimb("LeftHand");
+
+        return rightTopLeg && rightKnee && rightFoot && rightShoulder && rightElbow && rightWrist &&
+               leftTopLeg && leftKnee && leftFoot && leftShoulder && leftElbow && leftWrist;
+    }
     
     private void OnConfirm(InputAction.CallbackContext _)
     {
         if (state == CalibrationState.PoseSelection)
         {
+            if (poseCalibrationIndex == 4)
+            {
+                if (!useHubFade)
+                {
+                    poseCalibrationIndex = 999;
+                    SceneManager.LoadScene("HubScene");
+                }
+                else if (!FastTravelManager.IsTransitioning && FastTravelManager.TravelToScene("HubScene"))
+                {
+                    inputMap.Disable();
+                }
+                return;
+            }
+
             switch (poseCalibrationIndex)
             {
                 case 0:
@@ -398,15 +455,7 @@ public class CalibrationManager : MonoBehaviour
             
             poseCalibrationIndex++;
             selectedExcersiseIndex = 0;
-            if (poseCalibrationIndex == 5)
-            {
-                poseCalibrationIndex = 999;
-                SceneManager.LoadScene("HubScene");
-            }
-            else
-            {
-                UpdateText();
-            }
+            UpdateText();
         }
     }
 
@@ -444,7 +493,7 @@ public class CalibrationManager : MonoBehaviour
             if (state == CalibrationState.PoseSelection)
             {
                 state = CalibrationState.PoseCalibration;
-                poseCalibrationIndex = 11;
+                poseCalibrationIndex = PoseCount - 1;
             }
             else
             {
@@ -461,14 +510,18 @@ public class CalibrationManager : MonoBehaviour
         switch (state)
         {
             case CalibrationState.PoseCalibration:
-                actionText.text = "Pose Name: " + actionNames[poseCalibrationIndex];
-                descriptionText.text = actionDescriptions[poseCalibrationIndex];
+                var (movement, pose, count) = GetPoseProgress(poseCalibrationIndex);
+                string poseName = $"{GetDisplayMovementName(movement)} ({pose + 1}/{count})";
+                actionText.text = useExerciseListWording ? poseName : "Pose Name: " + poseName;
+                descriptionText.text = useExerciseListWording
+                    ? Movements[movement].Poses[pose]
+                    : OriginalPoseInstructions[poseCalibrationIndex];
                 confirmText.text = "Press 'Left Arrow' or 'Right Arrow' to select a side";
                 
                 break;
             case CalibrationState.PoseSelection:
                 if (poseCalibrationIndex != 4) {
-                    confirmText.text = "Press 'Down Arrow' or 'Up Arrow' to select an excersise, and 'Space' to confirm";
+                    confirmText.text = "Press 'Down Arrow' or 'Up Arrow' to select an exercise, and 'Space' to confirm";
 
                     string excersiseType = poseCalibrationIndex switch
                     {
@@ -486,25 +539,9 @@ public class CalibrationManager : MonoBehaviour
 
                     actionText.text = "Select " + excersiseType + " movement for " + minigameName;
 
-                    string descTxt = "";
-                    string[] movementsList = { };
-                    if (excersiseType == "upper body")
-                    {
-                        movementsList = upperBodyMovements;
-                    }
-                    else if (excersiseType == "lower body")
-                    {
-                        movementsList = lowerBodyMovements;
-                    }
-
-                    for (int i = 0; i < movementsList.Length; i++)
-                    {
-                        if (i == selectedExcersiseIndex) descTxt += "> ";
-                        descTxt += movementsList[i];
-                        if (i != movementsList.Length - 1) descTxt += "\n";
-                    }
-
-                    descriptionText.text = descTxt;
+                    int[] choices = excersiseType == "upper body" ? upperBodyMovements : lowerBodyMovements;
+                    descriptionText.text = string.Join("\n", choices.Select((choice, index) =>
+                        (index == selectedExcersiseIndex ? "> " : "") + GetDisplayMovementName(choice)));
                 }
                 else
                 {
@@ -516,6 +553,8 @@ public class CalibrationManager : MonoBehaviour
                 break;
         }
 
-        StepChanged?.Invoke(state == CalibrationState.PoseCalibration, poseCalibrationIndex);
+        bool isPoseStep = state == CalibrationState.PoseCalibration;
+        StepChanged?.Invoke(isPoseStep, poseCalibrationIndex);
+        ProgressChanged?.Invoke(isPoseStep, poseCalibrationIndex);
     }
 }

@@ -11302,7 +11302,7 @@ MonoBehaviour:
   hear: {fileID: 1339536469}
   back: {fileID: 314391607}
   confirm: {fileID: 630545123}
-  nextScene: CalibrationScene
+  nextScene: CaliberationScene2
   sheet: {fileID: 919317590}
   bird: {fileID: 278828392}
   portrait: {fileID: 2098261741}

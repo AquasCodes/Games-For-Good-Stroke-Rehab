@@ -48,7 +48,7 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
     [SerializeField] Button hear;
     [SerializeField] Button back;
     [SerializeField] Button confirm;
-    [SerializeField] string nextScene = "CalibrationScene";
+    [SerializeField] string nextScene = "CaliberationScene2";
     [SerializeField] RectTransform sheet;
     [SerializeField] RectTransform bird;
     [SerializeField] RawImage portrait;
@@ -277,7 +277,10 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
     void LoadScene(string sceneName, bool saveSelection)
     {
         if (loadingScene) return;
-        if (!Application.CanStreamedLevelBeLoaded(sceneName))
+        bool canContinue = saveSelection
+            ? FastTravelManager.TravelWithLoadingScreen(sceneName)
+            : Application.CanStreamedLevelBeLoaded(sceneName);
+        if (!canContinue)
         {
             status.text = saveSelection ? "The next scene is unavailable." : "The title screen is unavailable.";
             return;
@@ -291,7 +294,8 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
         StopPreview();
         if (saveSelection)
             CompanionCustomization.SaveChoices(Personality.Id, Hometown.Id, int.Parse(Tone.Id));
-        SceneManager.LoadSceneAsync(sceneName);
+        else
+            SceneManager.LoadSceneAsync(sceneName);
     }
 
     IEnumerator OpenSheet()
