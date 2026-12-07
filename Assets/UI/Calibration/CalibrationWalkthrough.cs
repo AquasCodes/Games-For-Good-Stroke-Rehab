@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using UnityEngine.Video;
 
@@ -27,6 +28,7 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
     [SerializeField] TMP_Text movementCount, movementName, posture, trackingLabel, status;
     [SerializeField] GameObject postureTag;
     [SerializeField] Image trackingDot;
+    [SerializeField] Button skip;
     [SerializeField] Sprite ring, filledBadge;
     [SerializeField] Movement[] movements;
 
@@ -41,6 +43,7 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
     int step = -1;
     bool isPoseStep = true;
     bool wasTracking;
+    bool skipping;
     bool stepDemoFrames;
     long lastDemoFrame;
     float lastDemoProgress;
@@ -51,6 +54,7 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
         calibration.ProgressChanged += ShowStep;
         demo.prepareCompleted += ShowDemo;
         demo.errorReceived += DemoFailed;
+        skip.onClick.AddListener(SkipCalibration);
         demoImage.enabled = false;
         RefreshTracking();
     }
@@ -60,11 +64,13 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
         calibration.ProgressChanged -= ShowStep;
         demo.prepareCompleted -= ShowDemo;
         demo.errorReceived -= DemoFailed;
+        skip.onClick.RemoveListener(SkipCalibration);
         demo.Stop();
     }
 
     void LateUpdate()
     {
+        if (skipping) return;
         if (wasTracking != skeleton.HasTracking)
             RefreshTracking();
         UpdateDemoPlayback();
@@ -77,6 +83,10 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
         int selected = capture ? MovementOfPose[index] : -1;
         movementCount.text = capture ? $"Movement {selected + 1} of {movements.Length}" : "Calibration";
         movementName.text = capture ? movements[selected].name : index == 4 ? "Ready to play" : "Choose movements";
+        bool complete = !capture && index == 4;
+        skip.gameObject.SetActive(!complete);
+        if (complete && UserBodyInterface.GetInstance() is { } body)
+            body.inputMode = UserBodyInterface.InputModes.Captury;
         postureTag.SetActive(capture);
         posture.gameObject.SetActive(capture);
         if (capture) posture.text = movements[selected].posture;
@@ -91,6 +101,25 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
         }
 
         RefreshTracking();
+    }
+
+    void SkipCalibration()
+    {
+        if (skipping) return;
+        const string hub = "HubScene";
+        if (!Application.CanStreamedLevelBeLoaded(hub))
+        {
+            status.text = "The hub is unavailable.";
+            return;
+        }
+
+        skipping = true;
+        skip.interactable = false;
+        calibration.enabled = false;
+        if (UserBodyInterface.GetInstance() is { } body)
+            body.inputMode = UserBodyInterface.InputModes.MouseAndKeyboard;
+        status.text = "Opening the hub…";
+        SceneManager.LoadSceneAsync(hub);
     }
 
     void RefreshTracking()
