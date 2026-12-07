@@ -16,6 +16,7 @@ GameObject:
   - component: {fileID: 7289502287550491003}
   - component: {fileID: 8370262437771681099}
   - component: {fileID: 1183401408279006135}
+  - component: {fileID: 7671264643683149064}
   m_Layer: 0
   m_Name: AICompanion
   m_TagString: Untagged
@@ -159,6 +160,7 @@ MonoBehaviour:
   maxJaw: 85
   smoothing: 0.3
   peakOpen: 0
+  externalLevel: -1
 --- !u!114 &1003251026539859167
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -203,12 +205,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4fc5c1e353649604e8908f55eddc6ab1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AvatarBrain
-  persona: {fileID: 11400000, guid: 86b74563d46badf46a235c423793d29e, type: 2}
+  persona: {fileID: 11400000, guid: 9baa544154e29eb499e5285962d91ac5, type: 2}
   voice: {fileID: 1177064969011915462}
   lipSync: {fileID: 4128985650742764628}
   body: {fileID: 1003251026539859167}
   memory: {fileID: 7289502287550491003}
   avatarVoice: {fileID: 8370262437771681099}
+  live: {fileID: 0}
+  bubble: {fileID: 0}
+  actions: {fileID: 0}
+  startMode: 0
+  allowModeSwitch: 1
+  talkEngine: 0
+  textModeSpeaksAloud: 0
+  textModeUsesKnowledge: 1
   microphoneIndex: 0
   recordSeconds: 15
   sampleRate: 16000
@@ -216,6 +226,53 @@ MonoBehaviour:
   showUI: 1
   showKnowledgePanel: 1
   showReplyBox: 1
+  look:
+    growOnPhones: 1
+    size: 1
+    font: {fileID: 0}
+    fontSize: 16
+    textColor: {r: 1, g: 1, b: 1, a: 1}
+    faintTextColor: {r: 0.75, g: 0.78, b: 0.8, a: 1}
+    chooserTitle: How do you want to chat?
+    talkTitle: TALK
+    talkNote: 'Speak and listen.
+
+      For a quiet place.'
+    textTitle: TEXT
+    textNote: 'Type and read. No sound.
+
+      For a busy place.'
+    screenDim: {r: 0, g: 0, b: 0, a: 0.6}
+    cardColor: {r: 0.16, g: 0.18, b: 0.24, a: 0.96}
+    cardTextColor: {r: 1, g: 1, b: 1, a: 1}
+    cardSize: {x: 230, y: 140}
+    talkButtonSize: {x: 300, y: 60}
+    talkButtonColor: {r: 0.16, g: 0.18, b: 0.24, a: 0.92}
+    talkButtonActiveColor: {r: 0.2, g: 0.55, b: 0.42, a: 0.95}
+    talkButtonTextColor: {r: 1, g: 1, b: 1, a: 1}
+    idleLabel: HOLD to talk  (or hold SPACE)
+    listeningLabel: listening -- release to send
+    thinkingLabel: thinking...
+    speakingLabel: speaking (hold to interrupt)
+    liveIdleLabel: just talk  (tap to hush her)
+    liveSpeakingLabel: speaking -- talk over her, or tap
+    typeHint: type here...
+    sendLabel: Send
+    textBoxColor: {r: 0.1, g: 0.11, b: 0.14, a: 0.95}
+    typedTextColor: {r: 1, g: 1, b: 1, a: 1}
+    sendButtonColor: {r: 0.2, g: 0.45, b: 0.75, a: 0.95}
+    textBoxWidth: 420
+    replyBoxColor: {r: 0.1, g: 0.11, b: 0.14, a: 0.9}
+    replyTextColor: {r: 1, g: 1, b: 1, a: 1}
+    yourWordsColor: {r: 0.85, g: 0.9, b: 1, a: 0.9}
+    talkModeLabel: TALK mode  -  tap for Text
+    textModeLabel: TEXT mode  -  tap for Talk
+    modeButtonColor: {r: 0.16, g: 0.18, b: 0.24, a: 0.9}
+    showWhichKey: 1
+    whichKeyColor: {r: 0.9, g: 0.9, b: 0.95, a: 0.85}
+    liveLineColor: {r: 0.72, g: 0.96, b: 0.86, a: 0.9}
+    showStatus: 1
+    showMemoryCount: 1
 --- !u!114 &7289502287550491003
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -294,6 +351,21 @@ MonoBehaviour:
   shadowOffset: {x: 4, y: 4}
   hideBottomReplyBox: 1
   lingerSeconds: 2.5
+--- !u!114 &7671264643683149064
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3214783738970739236}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f39a32f28595134a9e82fb2edf4f5b8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CompanionCustomization
+  personalities: {fileID: 4900000, guid: 1aed4194b01584549a929b2cb1f1eded, type: 3}
+  hometowns: {fileID: 4900000, guid: bcf8af17b4df41e489727e425e45da5f, type: 3}
+  tones: {fileID: 4900000, guid: ce5d467b6d4b4f04c9ae06e0d60e95fc, type: 3}
 --- !u!1 &6426668350602241404
 GameObject:
   m_ObjectHideFlags: 0

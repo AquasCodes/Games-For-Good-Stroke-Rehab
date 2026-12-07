@@ -85,6 +85,7 @@ var AvatarLiveWebLib = {
         }
       } else {                                    // ElevenLabs agent
         if (m.type === "audio") {
+          if (ALW.kind === 2) { ALW.tell("WebOnMessage", text); return; }
           var a = m.audio_event;
           if (a && a.audio_base_64 && !(a.event_id <= ALW.dropUpTo)) ALW.play(a.audio_base_64);
           return;
@@ -138,6 +139,10 @@ var AvatarLiveWebLib = {
     if (ALW.ws && ALW.ws.readyState === 1) ALW.ws.send(UTF8ToString(textPtr));
   },
 
+  AvatarLiveWeb_PlayAudio: function (audioPtr) {
+    ALW.play(UTF8ToString(audioPtr));
+  },
+
   AvatarLiveWeb_StartAudio: function (rateIn, rateOut, prefixPtr, suffixPtr) {
     ALW.rateIn = rateIn; ALW.rateOut = rateOut;
     ALW.prefix = UTF8ToString(prefixPtr); ALW.suffix = UTF8ToString(suffixPtr);
@@ -154,7 +159,7 @@ var AvatarLiveWebLib = {
       document.addEventListener("keydown", wake);
     }
     if (ALW.ctx.state === "suspended") ALW.ctx.resume();
-    if (ALW.micStream) return;
+    if (!ALW.prefix || ALW.micStream) return;
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       ALW.tell("WebOnMicProblem", "This page can not use the microphone. Open it over https.");
