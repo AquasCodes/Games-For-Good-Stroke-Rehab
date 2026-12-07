@@ -20,6 +20,7 @@ public sealed class CompanionCustomization : MonoBehaviour
     const string OptionHeading = "## ";
     const string CharacterNameLabel = "**Character Name:**";
     const string AgentIdLabel = "**Agent ID:**";
+    const string IntroductionLabel = "**Introduction:**";
 
     internal struct Option
     {
@@ -29,6 +30,7 @@ public sealed class CompanionCustomization : MonoBehaviour
         public string Snippet;
         public string CharacterName;
         public string AgentId;
+        public string Introduction;
     }
 
     [SerializeField] TextAsset personalities;
@@ -157,6 +159,8 @@ public sealed class CompanionCustomization : MonoBehaviour
                     option.AgentId = line.Substring(AgentIdLabel.Length).Trim();
                 else if (line.StartsWith(CharacterNameLabel, StringComparison.Ordinal))
                     option.CharacterName = line.Substring(CharacterNameLabel.Length).Trim();
+                else if (line.StartsWith(IntroductionLabel, StringComparison.Ordinal))
+                    option.Introduction = line.Substring(IntroductionLabel.Length).Trim();
                 else
                     text.AppendLine(line);
             }

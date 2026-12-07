@@ -24,10 +24,18 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
         [System.NonSerialized] public float changedAt = -10f;
     }
 
+    [System.Serializable]
+    struct GreetingRecording
+    {
+        public string hometownId;
+        public AudioClip clip;
+    }
+
     [SerializeField] TextAsset personalities;
     [SerializeField] TextAsset hometowns;
     [SerializeField] TextAsset tones;
-    [SerializeField] AvatarLive preview;
+    [SerializeField] AudioSource previewAudio;
+    [SerializeField] GreetingRecording[] greetingRecordings;
     [SerializeField] Wheel personalityWheel;
     [SerializeField] Wheel hometownWheel;
     [SerializeField] Button[] tonePips;
@@ -54,12 +62,6 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
         "Upbeat cheerleader", "Calm and patient", "Jokes around", "Wise and thoughtful",
         "Loves a challenge", "Chatty, tells tales"
     };
-    static readonly string[] PersonalityLines =
-    {
-        "You’re a natural!", "No rush at all.", "Even the fish are impressed.", "Slow waters run deep, as they say.",
-        "Let’s see that steady hold again!", "Reminds me of my first cast on this island…"
-    };
-    static readonly string[] HometownGreetings = { "Och,", "Crikey,", "Well I’ll be,", "Arr,", "I say,", "Duuude," };
     static readonly AnimationCurve DropPosition = new(
         new Keyframe(0, 1.12f), new Keyframe(.55f, -.025f), new Keyframe(.72f, .01f),
         new Keyframe(.86f, -.004f), new Keyframe(1, 0));
@@ -73,7 +75,7 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
     int personalityIndex;
     int hometownIndex;
     int toneIndex;
-    Coroutine playback;
+    AudioClip selectedGreeting;
     Coroutine sheetTransition;
     Vector2 sheetRest;
     Vector2 birdRest;
@@ -101,7 +103,7 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
         back.onClick.AddListener(Back);
         confirm.onClick.AddListener(Confirm);
         hear.onClick.AddListener(Hear);
-        if (personalityOptions.Count != PersonalityDetails.Length || hometownOptions.Count != HometownGreetings.Length ||
+        if (personalityOptions.Count != PersonalityDetails.Length || hometownOptions.Count == 0 ||
             toneOptions.Count != tonePips.Length)
         {
             status.text = "Companion options could not be loaded.";
@@ -201,13 +203,17 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
         toneLabel.text = separator < 0 ? Tone.Label : Tone.Label.Substring(separator + 1).Trim();
         companionName.text = Hometown.CharacterName;
         selectionSummary.text = Personality.Label + " · " + Hometown.Label + " · " + toneLabel.text;
-        string cue = toneIndex < 2 ? "take your time, friend, nice and easy."
-            : toneIndex == 2 ? "good. Steady now, lift a touch higher when you’re ready."
-            : "arm’s dropping. Lift it. Hold.";
-        sample.text = HometownGreetings[hometownIndex] + " " + cue + " " + PersonalityLines[personalityIndex];
-        hear.interactable = !string.IsNullOrWhiteSpace(Hometown.AgentId);
+        sample.text = AvatarLive.FirstSentence(Hometown.Introduction);
+        selectedGreeting = null;
+        foreach (var recording in greetingRecordings)
+        {
+            if (recording.hometownId != Hometown.Id) continue;
+            selectedGreeting = recording.clip;
+            break;
+        }
+        hear.interactable = selectedGreeting != null;
         if (!hear.interactable)
-            status.text = "This hometown has no ElevenLabs agent configured.";
+            status.text = "This hometown has no greeting recording.";
     }
 
     static void DrawWheel(Wheel wheel, List<CompanionCustomization.Option> options, int index, string detail)
@@ -338,77 +344,20 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
     void Hear()
     {
         hear.GetComponent<CompanionScribble>().PlayPress();
-        if (playback != null)
+        if (previewAudio.isPlaying)
         {
             StopPreview();
-            status.text = "";
             return;
         }
-        playback = StartCoroutine(PlaySample());
-    }
-
-    IEnumerator PlaySample()
-    {
-        status.text = "Connecting to your companion…";
-        yield return null;
-        preview.elevenLabsAgentId = Hometown.AgentId;
-        preview.sendPersonaToAgent = false;
-        string error = null;
-        string reply = null;
-        preview.OnAgentResponse = text => reply = text;
-        preview.OnClosed = reason => error = reason;
-        yield return preview.Connect(null, null, message => error = message);
-
-        if (preview.Connected)
-        {
-            preview.SendText("Give a short in-game voice sample as " + Hometown.CharacterName + ".\n" +
-                CompanionCustomization.DescribeStyle(Personality, Hometown, Tone) +
-                "\nIntroduce yourself and give one brief cue to keep a movement steady. Use at most two short sentences.");
-            status.text = "Waiting for the sample…";
-            float deadline = Time.realtimeSinceStartup + 25f;
-            float lastAudio = 0;
-            while (preview.Connected && Time.realtimeSinceStartup < deadline)
-            {
-                if (!string.IsNullOrWhiteSpace(reply))
-                    sample.text = reply;
-                if (preview.SheIsSpeaking)
-                {
-                    lastAudio = Time.realtimeSinceStartup;
-                    status.text = "Playing sample. Select Hear again to stop.";
-                }
-                else if (lastAudio > 0 && Time.realtimeSinceStartup - lastAudio > 1f)
-                    break;
-                yield return null;
-            }
-            if (lastAudio == 0 && error == null)
-                error = "No audio came back from the agent.";
-        }
-
-        StopConnection();
-        playback = null;
-        if (error != null)
-        {
-            status.text = "Could not play the sample. Check the agent and Worker settings, then retry.";
-            Debug.LogWarning("Companion preview: " + error, this);
-        }
-        else
-            status.text = "";
+        if (selectedGreeting == null) return;
+        previewAudio.clip = selectedGreeting;
+        previewAudio.Play();
     }
 
     void StopPreview()
     {
-        if (playback == null)
-            return;
-        StopCoroutine(playback);
-        playback = null;
-        StopConnection();
-    }
-
-    void StopConnection()
-    {
-        preview.OnAgentResponse = null;
-        preview.OnClosed = null;
-        preview.Disconnect();
+        if (previewAudio != null)
+            previewAudio.Stop();
     }
 
     void OnDisable() => StopPreview();

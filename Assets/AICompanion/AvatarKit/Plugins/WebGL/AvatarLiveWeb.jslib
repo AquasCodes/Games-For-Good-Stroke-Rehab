@@ -85,6 +85,7 @@ var AvatarLiveWebLib = {
         }
       } else {                                    // ElevenLabs agent
         if (m.type === "audio") {
+          if (ALW.kind === 2) { ALW.tell("WebOnMessage", text); return; }
           var a = m.audio_event;
           if (a && a.audio_base_64 && !(a.event_id <= ALW.dropUpTo)) ALW.play(a.audio_base_64);
           return;
@@ -136,6 +137,10 @@ var AvatarLiveWebLib = {
 
   AvatarLiveWeb_Send: function (textPtr) {
     if (ALW.ws && ALW.ws.readyState === 1) ALW.ws.send(UTF8ToString(textPtr));
+  },
+
+  AvatarLiveWeb_PlayAudio: function (audioPtr) {
+    ALW.play(UTF8ToString(audioPtr));
   },
 
   AvatarLiveWeb_StartAudio: function (rateIn, rateOut, prefixPtr, suffixPtr) {

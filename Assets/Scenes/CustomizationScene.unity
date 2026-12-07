@@ -1409,6 +1409,7 @@ MonoBehaviour:
   - {fileID: 2800000, guid: 9e67c77d4bb2f5f488f1154886cfaf04, type: 3}
   motion: 7
   alwaysInk: 0
+  alwaysShowOutline: 0
   idleOutline: {fileID: 100279824}
   icon: {fileID: 0}
   effects: []
@@ -1708,6 +1709,7 @@ MonoBehaviour:
   ringFrames: []
   motion: 0
   alwaysInk: 1
+  alwaysShowOutline: 0
   idleOutline: {fileID: 0}
   icon: {fileID: 0}
   effects: []
@@ -2122,6 +2124,7 @@ MonoBehaviour:
   ringFrames: []
   motion: 1
   alwaysInk: 0
+  alwaysShowOutline: 0
   idleOutline: {fileID: 0}
   icon: {fileID: 1350122299}
   effects: []
@@ -2191,7 +2194,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Well I\u2019ll be, take your time, friend, nice and easy. No rush at all."
+  m_text: 
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 45c17367216c0434586c7c682220edd8, type: 2}
   m_sharedMaterial: {fileID: -4243210959106933755, guid: 45c17367216c0434586c7c682220edd8, type: 2}
@@ -2466,6 +2469,7 @@ MonoBehaviour:
   - {fileID: 2800000, guid: e15822b48162ce640916742506b8acd1, type: 3}
   motion: 6
   alwaysInk: 0
+  alwaysShowOutline: 0
   idleOutline: {fileID: 0}
   icon: {fileID: 0}
   effects: []
@@ -3781,6 +3785,7 @@ MonoBehaviour:
   - {fileID: 2800000, guid: e15822b48162ce640916742506b8acd1, type: 3}
   motion: 5
   alwaysInk: 0
+  alwaysShowOutline: 0
   idleOutline: {fileID: 0}
   icon: {fileID: 0}
   effects: []
@@ -3951,6 +3956,7 @@ MonoBehaviour:
   - {fileID: 2800000, guid: 9e67c77d4bb2f5f488f1154886cfaf04, type: 3}
   motion: 7
   alwaysInk: 0
+  alwaysShowOutline: 0
   idleOutline: {fileID: 833251155}
   icon: {fileID: 0}
   effects: []
@@ -4474,6 +4480,7 @@ MonoBehaviour:
   ringFrames: []
   motion: 2
   alwaysInk: 1
+  alwaysShowOutline: 0
   idleOutline: {fileID: 0}
   icon: {fileID: 0}
   effects:
@@ -4946,6 +4953,7 @@ MonoBehaviour:
   - {fileID: 2800000, guid: e15822b48162ce640916742506b8acd1, type: 3}
   motion: 5
   alwaysInk: 0
+  alwaysShowOutline: 0
   idleOutline: {fileID: 0}
   icon: {fileID: 0}
   effects: []
@@ -6500,7 +6508,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 880012668}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1344c3c82d62a2a41a3576d8abb8e3ea, type: 3}
   m_Name: 
@@ -6516,9 +6524,9 @@ MonoBehaviour:
   m_Texture: {fileID: 2800000, guid: 75b5867bf8368e449ba74ff7f00b3fca, type: 3}
   m_UVRect:
     serializedVersion: 2
-    x: 0.7692308
+    x: 0.7693182
     y: 0
-    width: 0.07692308
+    width: 0.07674825
     height: 1
 --- !u!222 &880012671
 CanvasRenderer:
@@ -7177,6 +7185,7 @@ MonoBehaviour:
   ringFrames: []
   motion: 0
   alwaysInk: 1
+  alwaysShowOutline: 0
   idleOutline: {fileID: 0}
   icon: {fileID: 0}
   effects: []
@@ -8498,6 +8507,7 @@ MonoBehaviour:
   - {fileID: 2800000, guid: 9e67c77d4bb2f5f488f1154886cfaf04, type: 3}
   motion: 7
   alwaysInk: 0
+  alwaysShowOutline: 0
   idleOutline: {fileID: 894305513}
   icon: {fileID: 0}
   effects: []
@@ -8804,6 +8814,7 @@ MonoBehaviour:
   - {fileID: 2800000, guid: e15822b48162ce640916742506b8acd1, type: 3}
   motion: 6
   alwaysInk: 0
+  alwaysShowOutline: 0
   idleOutline: {fileID: 0}
   icon: {fileID: 0}
   effects: []
@@ -9049,6 +9060,7 @@ MonoBehaviour:
   - {fileID: 2800000, guid: 9e67c77d4bb2f5f488f1154886cfaf04, type: 3}
   motion: 7
   alwaysInk: 0
+  alwaysShowOutline: 0
   idleOutline: {fileID: 1039181944}
   icon: {fileID: 0}
   effects: []
@@ -9847,6 +9859,7 @@ MonoBehaviour:
   ringFrames: []
   motion: 3
   alwaysInk: 0
+  alwaysShowOutline: 1
   idleOutline: {fileID: 0}
   icon: {fileID: 143031410}
   effects:
@@ -10949,6 +10962,7 @@ MonoBehaviour:
   ringFrames: []
   motion: 4
   alwaysInk: 0
+  alwaysShowOutline: 0
   idleOutline: {fileID: 0}
   icon: {fileID: 2045834697}
   effects: []
@@ -11057,7 +11071,20 @@ MonoBehaviour:
   personalities: {fileID: 4900000, guid: 1aed4194b01584549a929b2cb1f1eded, type: 3}
   hometowns: {fileID: 4900000, guid: bcf8af17b4df41e489727e425e45da5f, type: 3}
   tones: {fileID: 4900000, guid: ce5d467b6d4b4f04c9ae06e0d60e95fc, type: 3}
-  preview: {fileID: 2095796397}
+  previewAudio: {fileID: 2095796398}
+  greetingRecordings:
+  - hometownId: the-highlands
+    clip: {fileID: 8300000, guid: f52adca2b25a69d4a999accb9adc6545, type: 3}
+  - hometownId: down-under
+    clip: {fileID: 8300000, guid: 2ce41a12aed1c6c4bad88f25fc3e725b, type: 3}
+  - hometownId: the-backwoods
+    clip: {fileID: 8300000, guid: 8787c4d08891e5448b51eefaa3f6a26c, type: 3}
+  - hometownId: the-high-seas
+    clip: {fileID: 8300000, guid: 2807c39be716b194a8028dcc8489a982, type: 3}
+  - hometownId: old-blighty
+    clip: {fileID: 8300000, guid: 1fdb365ebf8ca6940a701fe833098a3e, type: 3}
+  - hometownId: the-surf-shack
+    clip: {fileID: 8300000, guid: dca88fe22c8d48a45b19f3a8c69f215f, type: 3}
   personalityWheel:
     previous: {fileID: 676421604}
     next: {fileID: 395614624}
@@ -13614,6 +13641,7 @@ MonoBehaviour:
   - {fileID: 2800000, guid: 9e67c77d4bb2f5f488f1154886cfaf04, type: 3}
   motion: 7
   alwaysInk: 0
+  alwaysShowOutline: 0
   idleOutline: {fileID: 1554790756}
   icon: {fileID: 0}
   effects: []
@@ -15663,7 +15691,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2095796395}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 366dc4800db40e24e9e40c9f9a044d6a, type: 3}
   m_Name: 
@@ -15692,7 +15720,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2095796395}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e013d346598302145a528c679f109c45, type: 3}
   m_Name: 

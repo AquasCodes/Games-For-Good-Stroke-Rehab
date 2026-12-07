@@ -15,6 +15,7 @@ public sealed class CompanionScribble : MonoBehaviour, IPointerEnterHandler, IPo
     [SerializeField] Texture2D[] ringFrames;
     [SerializeField] Motion motion;
     [SerializeField] bool alwaysInk;
+    [SerializeField] bool alwaysShowOutline;
     [SerializeField] Image idleOutline;
     [SerializeField] RectTransform icon;
     [SerializeField] Image[] effects;
@@ -93,6 +94,8 @@ public sealed class CompanionScribble : MonoBehaviour, IPointerEnterHandler, IPo
         bool stamp = motion == Motion.Confirm && elapsed < 0.52f;
         bool pressFrame = pressed || stamp;
         int ringFrame = drawn == 10 ? 10 + Mathf.FloorToInt(Mathf.Max(0, Time.unscaledTime - drawComplete) * 8f) % 3 : drawn;
+        if (alwaysShowOutline && drawn < 10)
+            ringFrame = 10;
         SetFrame(fill, compactFill, fillFrames, 12, pressFrame ? 11 : drawn);
         SetFrame(ring, compactRing, ringFrames, 13, ringFrame);
         if (idleOutline != null) idleOutline.enabled = drawn == 0 && !pressFrame;

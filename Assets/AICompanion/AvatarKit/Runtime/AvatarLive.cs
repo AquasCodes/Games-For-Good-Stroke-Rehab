@@ -129,6 +129,7 @@ public class AvatarLive : MonoBehaviour
     public Action<string, string, string> OnAction;
 
     public bool Connected { get; private set; }
+    public bool HasGreetingAudio => _greetingAudio != null && _greetingAudio.Length > 0;
     public float Uptime { get { return Connected ? Time.realtimeSinceStartup - _connectedAt : 0f; } }
     public float MicRms { get; private set; }
     public bool SheIsSpeaking
@@ -149,6 +150,7 @@ public class AvatarLive : MonoBehaviour
     [System.Runtime.InteropServices.DllImport("__Internal")] static extern void AvatarLiveWeb_Open(string url, string protocols, string go, int kind);
     [System.Runtime.InteropServices.DllImport("__Internal")] static extern void AvatarLiveWeb_Send(string text);
     [System.Runtime.InteropServices.DllImport("__Internal")] static extern void AvatarLiveWeb_StartAudio(int rateIn, int rateOut, string prefix, string suffix);
+    [System.Runtime.InteropServices.DllImport("__Internal")] static extern void AvatarLiveWeb_PlayAudio(string audio);
     [System.Runtime.InteropServices.DllImport("__Internal")] static extern void AvatarLiveWeb_Clear(int drop);
     [System.Runtime.InteropServices.DllImport("__Internal")] static extern int AvatarLiveWeb_IsPlaying();
     [System.Runtime.InteropServices.DllImport("__Internal")] static extern float AvatarLiveWeb_Level();
@@ -159,6 +161,7 @@ public class AvatarLive : MonoBehaviour
     static void AvatarLiveWeb_Open(string url, string protocols, string go, int kind) { }
     static void AvatarLiveWeb_Send(string text) { }
     static void AvatarLiveWeb_StartAudio(int rateIn, int rateOut, string prefix, string suffix) { }
+    static void AvatarLiveWeb_PlayAudio(string audio) { }
     static void AvatarLiveWeb_Clear(int drop) { }
     static int AvatarLiveWeb_IsPlaying() { return 0; }
     static float AvatarLiveWeb_Level() { return 0f; }
@@ -208,6 +211,9 @@ public class AvatarLive : MonoBehaviour
     volatile string _closeReason;
     float _connectedAt;
     Provider _open;                 // the provider of the line that is open now
+    MemoryStream _greetingAudio;
+    int _greetingEndByte = -1;
+    bool _greetingQueued;
 
     // ---- mic (up)
     AudioClip _micClip;
@@ -233,7 +239,18 @@ public class AvatarLive : MonoBehaviour
     [Serializable] class OaEvt { public string type, delta, transcript, call_id, name, arguments; public OaErr error; }
     [Serializable] class LookArgs { public string question; }
     [Serializable] class MetaEvt { public string agent_output_audio_format, user_input_audio_format; }
-    [Serializable] class AudioEvt { public string audio_base_64; public int event_id; }
+    [Serializable] class AudioEvt
+    {
+        public string audio_base_64;
+        public int event_id;
+        public AudioAlignment alignment;
+    }
+    [Serializable] class AudioAlignment
+    {
+        public string[] chars;
+        public int[] char_start_times_ms;
+        public int[] char_durations_ms;
+    }
     [Serializable] class UserEvt { public string user_transcript; }
     [Serializable] class AgentEvt { public string agent_response; }
     [Serializable] class IdEvt { public int event_id; }
@@ -254,7 +271,7 @@ public class AvatarLive : MonoBehaviour
 
     /// <param name="systemPrompt">Her whole persona (+ memory).</param>
     /// <param name="firstMessage">What she says first. "" = she waits for you.</param>
-    public IEnumerator Connect(string systemPrompt, string firstMessage, Action<string> onError)
+    public IEnumerator Connect(string systemPrompt, string firstMessage, Action<string> onError, bool greetingOnly = false)
     {
         Disconnect();
         if (!Supported) { onError("Live talk does not run in a web browser."); yield break; }
@@ -262,6 +279,8 @@ public class AvatarLive : MonoBehaviour
         if (problem != null) { onError(problem); yield break; }
 
         _open = provider;
+        if (greetingOnly && _open == Provider.ElevenLabsAgent)
+            _greetingAudio = new MemoryStream();
         string address = null, bearer = null;
 
         // 1. A ONE-TIME PASS. The real key must not travel inside the app, so
@@ -323,7 +342,7 @@ public class AvatarLive : MonoBehaviour
             _webOpen = false; _closed = false; _closeReason = null;
             AvatarLiveWeb_Open(address,
                                _open == Provider.OpenAI ? "realtime,openai-insecure-api-key." + bearer : "",
-                               gameObject.name, _open == Provider.OpenAI ? 0 : 1);
+                               gameObject.name, _open == Provider.OpenAI ? 0 : _greetingAudio == null ? 1 : 2);
             float webDeadline = Time.realtimeSinceStartup + 20f;
             while (!_webOpen && !_closed && Time.realtimeSinceStartup < webDeadline) yield return null;
             if (!_webOpen)
@@ -591,7 +610,10 @@ public class AvatarLive : MonoBehaviour
                 var a = e.audio_event;
                 if (a == null || string.IsNullOrEmpty(a.audio_base_64)) break;
                 if (_manualDrop || a.event_id <= _dropUpToEventId) break;
-                Enqueue(Convert.FromBase64String(a.audio_base_64));
+                if (_greetingAudio != null)
+                    BufferGreeting(a);
+                else
+                    Enqueue(Convert.FromBase64String(a.audio_base_64));
                 break;
 
             case "user_transcript":
@@ -788,9 +810,55 @@ public class AvatarLive : MonoBehaviour
         voice.Play();
     }
 
-    void Enqueue(byte[] pcm)
+    void BufferGreeting(AudioEvt chunk)
     {
-        int n = pcm.Length / 2;
+        if (_greetingQueued) return;
+
+        byte[] pcm = Convert.FromBase64String(chunk.audio_base_64);
+        int chunkOffset = (int)_greetingAudio.Length;
+        _greetingAudio.Write(pcm, 0, pcm.Length);
+
+        var alignment = chunk.alignment;
+        if (_greetingEndByte < 0 && alignment?.chars != null && alignment.char_start_times_ms != null)
+        {
+            int count = Math.Min(alignment.chars.Length, alignment.char_start_times_ms.Length);
+            for (int i = 0; i < count; i++)
+            {
+                if (string.IsNullOrEmpty(alignment.chars[i]) || alignment.chars[i].IndexOfAny(SentenceEndings) < 0)
+                    continue;
+
+                int startMs = alignment.char_start_times_ms[i];
+                int[] durations = alignment.char_durations_ms;
+                int endMs = startMs + (durations != null && i < durations.Length ? durations[i] : 0);
+                if (i + 1 < count)
+                    endMs = Math.Min(endMs, alignment.char_start_times_ms[i + 1]);
+                _greetingEndByte = chunkOffset + Math.Max(0, endMs) * _rateOut / 1000 * 2;
+                break;
+            }
+        }
+
+        if (_greetingEndByte <= 0 || _greetingAudio.Length < _greetingEndByte) return;
+
+        // Alignment offsets are relative to their audio chunk. Release only the
+        // PCM through the first sentence, even when the reply keeps streaming.
+        _greetingQueued = true;
+        byte[] buffer = _greetingAudio.GetBuffer();
+        if (Web) AvatarLiveWeb_PlayAudio(Convert.ToBase64String(buffer, 0, _greetingEndByte));
+        else Enqueue(buffer, _greetingEndByte / 2);
+    }
+
+    static readonly char[] SentenceEndings = { '.', '!', '?', '。', '！', '？' };
+
+    internal static string FirstSentence(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return "";
+        int end = text.IndexOfAny(SentenceEndings);
+        return end < 0 ? text : text.Substring(0, end + 1);
+    }
+
+    void Enqueue(byte[] pcm, int sampleLimit = int.MaxValue)
+    {
+        int n = Math.Min(pcm.Length / 2, sampleLimit);
         if (n == 0) return;
         var f = new float[n];
         for (int i = 0; i < n; i++)
@@ -890,6 +958,10 @@ public class AvatarLive : MonoBehaviour
     public void Disconnect()
     {
         Connected = false;
+        _greetingAudio?.Dispose();
+        _greetingAudio = null;
+        _greetingEndByte = -1;
+        _greetingQueued = false;
         AvatarTicker.Live = null;
         if (Web)
         {
