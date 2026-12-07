@@ -94,6 +94,8 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
     private RectTransform doneRect;
     private CanvasGroup doneCanvasGroup;
     private Outline doneOutline;
+    private Vector3 doneBaseScale = Vector3.one;
+    private bool doneBaseScaleCaptured;
     private int gardenOpenedFrame = -1;
 
     // Palette sounds plus the trailing Done stop.
@@ -234,7 +236,7 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
             }
         }
 
-        if (doneRect != null) doneRect.localScale = Vector3.one;
+        if (doneRect != null) doneRect.localScale = doneBaseScale;
     }
 
     /// <summary>
@@ -541,11 +543,19 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
         doneRect = doneButton.transform as RectTransform;
         if (doneRect == null) return;
 
+        // Preserve the authored shape/size (e.g. a circular Done button); the
+        // carousel only positions and scales the tile, it does not restyle it.
+        // Capture only once, since this runs again after the carousel has scaled it.
+        if (!doneBaseScaleCaptured)
+        {
+            doneBaseScale = doneRect.localScale;
+            doneBaseScaleCaptured = true;
+        }
+
         doneRect.SetParent(carouselRoot, false);
         doneRect.anchorMin = new Vector2(0.5f, 0.5f);
         doneRect.anchorMax = new Vector2(0.5f, 0.5f);
         doneRect.pivot = new Vector2(0.5f, 0.5f);
-        doneRect.sizeDelta = new Vector2(120f, 64f);
         doneRect.anchoredPosition = Vector2.zero;
 
         Image doneImage = doneButton.targetGraphic as Image;
@@ -645,7 +655,7 @@ public class MusicGardenMinigame : MonoBehaviour, IMinigameSession
         if (doneRect == null) return;
 
         doneRect.anchoredPosition = new Vector2(x, 0f);
-        doneRect.localScale = Vector3.one * scale;
+        doneRect.localScale = doneBaseScale * scale;
 
         if (doneCanvasGroup != null)
         {
