@@ -11,10 +11,12 @@ public sealed class CompanionCustomization : MonoBehaviour
     const string PersonalityKey = "Companion.Personality";
     const string HometownKey = "Companion.Hometown";
     const string ToneKey = "Companion.Tone";
+    const string PortraitKey = "Companion.Portrait";
 
     public const string DefaultPersonality = "easygoing";
     public const string DefaultHometown = "the-backwoods";
     public const int DefaultTone = 3;
+    public const string DefaultPortraitId = "Pigeon_Guide";
 
     const string CustomizationPlaceholder = "[CUSTOMIZATION]";
     const string OptionHeading = "## ";
@@ -42,13 +44,15 @@ public sealed class CompanionCustomization : MonoBehaviour
     public static string SelectedPersonality => PlayerPrefs.GetString(PersonalityKey, DefaultPersonality);
     public static string SelectedHometown => PlayerPrefs.GetString(HometownKey, DefaultHometown);
     public static int SelectedTone => Mathf.Clamp(PlayerPrefs.GetInt(ToneKey, DefaultTone), 1, 5);
+    public static string SelectedPortraitId => PlayerPrefs.GetString(PortraitKey, DefaultPortraitId);
 
-    // Call from the customization panel when the player confirms the three choices.
-    public static void SaveChoices(string personalityId, string hometownId, int tone)
+    public static void SaveChoices(string personalityId, string hometownId, int tone, string portraitId = null)
     {
         PlayerPrefs.SetString(PersonalityKey, personalityId);
         PlayerPrefs.SetString(HometownKey, hometownId);
         PlayerPrefs.SetInt(ToneKey, Mathf.Clamp(tone, 1, 5));
+        if (!string.IsNullOrEmpty(portraitId))
+            PlayerPrefs.SetString(PortraitKey, portraitId);
         PlayerPrefs.Save();
     }
 

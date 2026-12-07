@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using TMPro;
@@ -110,8 +111,16 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
         hear.onClick.AddListener(Hear);
         previousPortrait.onClick.AddListener(() => StepPortrait(-1));
         nextPortrait.onClick.AddListener(() => StepPortrait(1));
+        portraits = Array.FindAll(portraits ?? Array.Empty<Texture2D>(), texture => texture != null);
         previousPortrait.interactable = nextPortrait.interactable = portraits.Length > 1;
-        if (portraits.Length > 0) RenderPortrait();
+        if (portraits.Length > 0)
+        {
+            string savedPortraitId = CompanionCustomization.SelectedPortraitId;
+            portraitIndex = Array.FindIndex(portraits, texture => texture.name == savedPortraitId);
+            if (portraitIndex < 0)
+                portraitIndex = Mathf.Max(0, Array.FindIndex(portraits, texture => texture.name == CompanionCustomization.DefaultPortraitId));
+            RenderPortrait();
+        }
         if (personalityOptions.Count != PersonalityDetails.Length || hometownOptions.Count == 0 ||
             toneOptions.Count != tonePips.Length)
         {
@@ -129,9 +138,9 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
             int chosen = i;
             tonePips[i].onClick.AddListener(() => SetTone(chosen));
         }
-        personalityIndex = FindDefault(personalityOptions, CompanionCustomization.DefaultPersonality);
-        hometownIndex = FindDefault(hometownOptions, CompanionCustomization.DefaultHometown);
-        toneIndex = FindDefault(toneOptions, CompanionCustomization.DefaultTone.ToString());
+        personalityIndex = FindOption(personalityOptions, CompanionCustomization.SelectedPersonality, CompanionCustomization.DefaultPersonality);
+        hometownIndex = FindOption(hometownOptions, CompanionCustomization.SelectedHometown, CompanionCustomization.DefaultHometown);
+        toneIndex = FindOption(toneOptions, CompanionCustomization.SelectedTone.ToString(), CompanionCustomization.DefaultTone.ToString());
         status.text = "";
         Render();
         StartCoroutine(OpenSheet());
@@ -164,9 +173,10 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
         MoveWheel(hometownWheel);
     }
 
-    static int FindDefault(List<CompanionCustomization.Option> list, string id)
+    static int FindOption(List<CompanionCustomization.Option> list, string selectedId, string defaultId)
     {
-        return Mathf.Max(0, list.FindIndex(option => option.Id == id));
+        int index = list.FindIndex(option => option.Id == selectedId);
+        return index >= 0 ? index : Mathf.Max(0, list.FindIndex(option => option.Id == defaultId));
     }
 
     void Step(Wheel wheel, ref int selected, int direction, int count)
@@ -293,7 +303,10 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
         previousPortrait.interactable = nextPortrait.interactable = false;
         StopPreview();
         if (saveSelection)
-            CompanionCustomization.SaveChoices(Personality.Id, Hometown.Id, int.Parse(Tone.Id));
+        {
+            string portraitId = portraits.Length > 0 ? portraits[portraitIndex].name : null;
+            CompanionCustomization.SaveChoices(Personality.Id, Hometown.Id, int.Parse(Tone.Id), portraitId);
+        }
         else
             SceneManager.LoadSceneAsync(sceneName);
     }
