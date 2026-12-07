@@ -2169,6 +2169,8 @@ MonoBehaviour:
   fishingLocator: {fileID: 3823658060229736820}
   rockClimbingLocator: {fileID: 8966423974747080603}
   pauseMenu: {fileID: 6696160287992085184}
+  locatorHighlightColor: {r: 1, g: 0.85, b: 0.15, a: 1}
+  locatorHighlightThickness: 3
 --- !u!1 &2805787488188517739
 GameObject:
   m_ObjectHideFlags: 0
@@ -4781,6 +4783,10 @@ MonoBehaviour:
     m_PostInfinity: 2
     m_RotationOrder: 4
   hardPause: 0
+  titleSceneName: TitleScene
+  menuHoverClip: {fileID: 0}
+  hoverKeyThreshold: 0.08
+  hoverKeySoftness: 0.08
 --- !u!1 &5189052978122192201
 GameObject:
   m_ObjectHideFlags: 0
@@ -6825,8 +6831,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0.38, y: 1}
-  m_AnchoredPosition: {x: 11.75, y: -0.89997864}
-  m_SizeDelta: {x: -23.499966, y: -60.199966}
+  m_AnchoredPosition: {x: 13.109924, y: -2.050003}
+  m_SizeDelta: {x: -42.580116, y: -101.1}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &4356565496541118435
 CanvasRenderer:
@@ -6856,7 +6862,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 1a6f7f7fd11f9234097b0b1dfb188672, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 45801c72dae86aa4c8d3f151a9bb518b, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
