@@ -331,7 +331,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Elbow Extension
+  m_text: Elbow extension/ arm reach
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: a72284dc7adb7144794092dbc87a77b8, type: 2}
   m_sharedMaterial: {fileID: -2240387628095565732, guid: a72284dc7adb7144794092dbc87a77b8, type: 2}
@@ -375,7 +375,7 @@ MonoBehaviour:
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
-  m_TextWrappingMode: 0
+  m_TextWrappingMode: 1
   m_wordWrappingRatios: 0.4
   m_overflowMode: 0
   m_linkedTextComponent: {fileID: 0}
@@ -476,7 +476,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Stand with your legs pointing straight down next to each other.
+  m_text: Use the rails for support. Keep your standing heel down, toes pointing forward, and hips level. Keep a slight bend in the standing knee.
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 45c17367216c0434586c7c682220edd8, type: 2}
   m_sharedMaterial: {fileID: -4243210959106933755, guid: 45c17367216c0434586c7c682220edd8, type: 2}
@@ -503,7 +503,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 29
+  m_fontSize: 26.35
   m_fontSizeBase: 27
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -3046,7 +3046,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Leg Sweep Seated
+  m_text: Seated Knee extension with Hip Abduction
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: a72284dc7adb7144794092dbc87a77b8, type: 2}
   m_sharedMaterial: {fileID: -2240387628095565732, guid: a72284dc7adb7144794092dbc87a77b8, type: 2}
@@ -3073,7 +3073,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 25
+  m_fontSize: 24.9
   m_fontSizeBase: 25
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -3090,7 +3090,7 @@ MonoBehaviour:
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
-  m_TextWrappingMode: 0
+  m_TextWrappingMode: 1
   m_wordWrappingRatios: 0.4
   m_overflowMode: 0
   m_linkedTextComponent: {fileID: 0}
@@ -3297,7 +3297,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 0, y: -99}
+  m_AnchoredPosition: {x: 0, y: -142}
   m_SizeDelta: {x: 112, y: 36}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &541026029
@@ -3693,7 +3693,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Leg Sweep
+  m_text: Front-to-Side Leg Sweep
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: a72284dc7adb7144794092dbc87a77b8, type: 2}
   m_sharedMaterial: {fileID: -2240387628095565732, guid: a72284dc7adb7144794092dbc87a77b8, type: 2}
@@ -3737,7 +3737,7 @@ MonoBehaviour:
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
-  m_TextWrappingMode: 0
+  m_TextWrappingMode: 1
   m_wordWrappingRatios: 0.4
   m_overflowMode: 0
   m_linkedTextComponent: {fileID: 0}
@@ -5713,8 +5713,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 0, y: -146}
-  m_SizeDelta: {x: 330, y: 98}
+  m_AnchoredPosition: {x: 0, y: -184}
+  m_SizeDelta: {x: 330, y: 62}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &1044618717
 CanvasRenderer:
@@ -5744,7 +5744,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'Pose Name: Back Knee Bend (1/2)'
+  m_text: Pose 1 of 2
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: a72284dc7adb7144794092dbc87a77b8, type: 2}
   m_sharedMaterial: {fileID: -2240387628095565732, guid: a72284dc7adb7144794092dbc87a77b8, type: 2}
@@ -5774,9 +5774,9 @@ MonoBehaviour:
   m_fontSize: 26
   m_fontSizeBase: 26
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 20
+  m_fontSizeMax: 26
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
@@ -6945,6 +6945,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CalibrationManager
   inputActions: {fileID: -944628639613478452, guid: 90a746f281d22b04da2345ccf8283ac5, type: 3}
+  useExerciseListWording: 1
   actionText: {fileID: 1044618718}
   confirmText: {fileID: 200938058}
   descriptionText: {fileID: 42461078}
@@ -8922,6 +8923,7 @@ MonoBehaviour:
   demoMessage: {fileID: 1840978829}
   movementCount: {fileID: 310499188}
   movementName: {fileID: 1975941155}
+  posePrompt: {fileID: 1044618718}
   posture: {fileID: 541026029}
   trackingLabel: {fileID: 145954264}
   status: {fileID: 341688452}
@@ -8931,45 +8933,45 @@ MonoBehaviour:
   ring: {fileID: -8181344762108699813, guid: ba16c4cb559bcb14f9203d6122d82223, type: 2}
   filledBadge: {fileID: -4743828773669895704, guid: ba16c4cb559bcb14f9203d6122d82223, type: 2}
   movements:
-  - name: Back Knee Bend
-    posture: standing
+  - posture: standing
     clip: {fileID: 32900000, guid: f5e07ba3dbae10e498ac0ccc915c2e84, type: 3}
     rowOpacity: {fileID: 498024939}
     row: {fileID: 498024940}
     badge: {fileID: 1740518229}
     number: {fileID: 447013170}
+    label: {fileID: 1883325770}
     check: {fileID: 1975966157}
-  - name: Leg Sweep
-    posture: standing
+  - posture: standing
     clip: {fileID: 32900000, guid: c17f638b0167a0c4993422d1ffc3ecec, type: 3}
     rowOpacity: {fileID: 1763667649}
     row: {fileID: 1763667650}
     badge: {fileID: 66948618}
     number: {fileID: 1867436327}
+    label: {fileID: 650745904}
     check: {fileID: 1092973901}
-  - name: Elbow Extension
-    posture: standing
+  - posture: standing
     clip: {fileID: 32900000, guid: 1b0fb2aaec5b8bf479efa04b9089fffc, type: 3}
     rowOpacity: {fileID: 11983235}
     row: {fileID: 11983236}
     badge: {fileID: 985702205}
     number: {fileID: 539323486}
+    label: {fileID: 31942017}
     check: {fileID: 1843071715}
-  - name: Leg Sweep Seated
-    posture: seated
+  - posture: seated
     clip: {fileID: 32900000, guid: 21cc25745d127a54da30b90559fc3134, type: 3}
     rowOpacity: {fileID: 405400743}
     row: {fileID: 405400744}
     badge: {fileID: 767300074}
     number: {fileID: 1732234500}
+    label: {fileID: 535120036}
     check: {fileID: 602952295}
-  - name: Side Arm Raise
-    posture: standing
+  - posture: standing
     clip: {fileID: 32900000, guid: c64b555a2413d5b478602b25f9a182a5, type: 3}
     rowOpacity: {fileID: 1676523000}
     row: {fileID: 1676523001}
     badge: {fileID: 978311322}
     number: {fileID: 861529518}
+    label: {fileID: 1760960952}
     check: {fileID: 2005001338}
 --- !u!114 &1557252520
 MonoBehaviour:
@@ -9405,7 +9407,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 0, y: -99}
+  m_AnchoredPosition: {x: 0, y: -142}
   m_SizeDelta: {x: 112, y: 36}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &1676997553
@@ -9991,7 +9993,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Side Arm Raise
+  m_text: Side Arm Raise with Elbow Extended
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: a72284dc7adb7144794092dbc87a77b8, type: 2}
   m_sharedMaterial: {fileID: -2240387628095565732, guid: a72284dc7adb7144794092dbc87a77b8, type: 2}
@@ -10035,7 +10037,7 @@ MonoBehaviour:
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
-  m_TextWrappingMode: 0
+  m_TextWrappingMode: 1
   m_wordWrappingRatios: 0.4
   m_overflowMode: 0
   m_linkedTextComponent: {fileID: 0}
@@ -11656,7 +11658,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Back Knee Bend
+  m_text: Single Leg Stance with Soft Knee
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: a72284dc7adb7144794092dbc87a77b8, type: 2}
   m_sharedMaterial: {fileID: -2240387628095565732, guid: a72284dc7adb7144794092dbc87a77b8, type: 2}
@@ -11700,7 +11702,7 @@ MonoBehaviour:
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
-  m_TextWrappingMode: 0
+  m_TextWrappingMode: 1
   m_wordWrappingRatios: 0.4
   m_overflowMode: 0
   m_linkedTextComponent: {fileID: 0}
@@ -12454,7 +12456,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 0, y: -35}
-  m_SizeDelta: {x: 330, y: 63}
+  m_SizeDelta: {x: 330, y: 101}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &1975941154
 CanvasRenderer:
@@ -12484,7 +12486,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Back Knee Bend
+  m_text: Single Leg Stance with Soft Knee
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: a72284dc7adb7144794092dbc87a77b8, type: 2}
   m_sharedMaterial: {fileID: -2240387628095565732, guid: a72284dc7adb7144794092dbc87a77b8, type: 2}
@@ -12511,12 +12513,12 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 46.65
+  m_fontSize: 40.55
   m_fontSizeBase: 50
   m_fontWeight: 400
   m_enableAutoSizing: 1
-  m_fontSizeMin: 28
-  m_fontSizeMax: 47
+  m_fontSizeMin: 26
+  m_fontSizeMax: 44
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 4096
@@ -12528,7 +12530,7 @@ MonoBehaviour:
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
-  m_TextWrappingMode: 0
+  m_TextWrappingMode: 1
   m_wordWrappingRatios: 0.4
   m_overflowMode: 0
   m_linkedTextComponent: {fileID: 0}

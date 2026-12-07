@@ -10,13 +10,13 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
     [System.Serializable]
     sealed class Movement
     {
-        public string name;
         public string posture;
         public VideoClip clip;
         public CanvasGroup rowOpacity;
         public Image row;
         public Image badge;
         public TMP_Text number;
+        public TMP_Text label;
         public Image check;
     }
 
@@ -25,15 +25,13 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
     [SerializeField] VideoPlayer demo;
     [SerializeField] RawImage demoImage;
     [SerializeField] TMP_Text demoMessage;
-    [SerializeField] TMP_Text movementCount, movementName, posture, trackingLabel, status;
+    [SerializeField] TMP_Text movementCount, movementName, posePrompt, posture, trackingLabel, status;
     [SerializeField] GameObject postureTag;
     [SerializeField] Image trackingDot;
     [SerializeField] Button skip;
     [SerializeField] Sprite ring, filledBadge;
     [SerializeField] Movement[] movements;
 
-    // Each range corresponds to the pose order in CalibrationManager.
-    static readonly int[] MovementOfPose = { 0, 0, 1, 1, 1, 2, 2, 3, 3, 3, 4, 4 };
     static readonly Color Bark = new Color32(47, 31, 15, 255);
     static readonly Color Clay = new Color32(211, 103, 21, 255);
     static readonly Color Leaf = new Color32(124, 149, 46, 255);
@@ -55,6 +53,8 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
         demo.prepareCompleted += ShowDemo;
         demo.errorReceived += DemoFailed;
         skip.onClick.AddListener(SkipCalibration);
+        for (int i = 0; i < movements.Length; i++)
+            movements[i].label.text = CalibrationManager.GetMovementName(i);
         demoImage.enabled = false;
         RefreshTracking();
     }
@@ -80,9 +80,16 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
     {
         isPoseStep = capture;
         step = index;
-        int selected = capture ? MovementOfPose[index] : -1;
+        int selected = -1;
+        if (capture)
+        {
+            var (movement, pose, poseCount) = CalibrationManager.GetPoseProgress(index);
+            selected = movement;
+            posePrompt.text = $"Pose {pose + 1} of {poseCount}";
+        }
         movementCount.text = capture ? $"Movement {selected + 1} of {movements.Length}" : "Calibration";
-        movementName.text = capture ? movements[selected].name : index == 4 ? "Ready to play" : "Choose movements";
+        movementName.text = capture ? CalibrationManager.GetMovementName(selected)
+            : index == 4 ? "Ready to play" : "Choose movements";
         bool complete = !capture && index == 4;
         skip.gameObject.SetActive(!complete);
         if (complete && UserBodyInterface.GetInstance() is { } body)
@@ -128,7 +135,7 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
         trackingLabel.text = wasTracking ? "Live" : "Waiting for Captury";
         trackingDot.color = wasTracking ? Sky : new Color32(130, 123, 113, 255);
         status.text = isPoseStep
-            ? (step < 0 ? "Preparing calibration" : $"Pose {step + 1} of {MovementOfPose.Length}") +
+            ? (step < 0 ? "Preparing calibration" : $"Pose {step + 1} of {CalibrationManager.PoseCount}") +
               (wasTracking ? "" : "  •  Waiting for a tracked body")
             : (step == 4 ? "Calibration complete" : $"Movement choice {step + 1} of 4");
     }
