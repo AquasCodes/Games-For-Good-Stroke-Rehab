@@ -3827,7 +3827,7 @@ RectTransform:
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: -34.6, y: -48.9}
-  m_SizeDelta: {x: 300, y: 18}
+  m_SizeDelta: {x: 282.6, y: 18}
   m_Pivot: {x: 1, y: 1}
 --- !u!114 &944498806
 MonoBehaviour:
@@ -5228,8 +5228,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 5.5, y: 0}
+  m_SizeDelta: {x: 41, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1311497609
 CanvasRenderer:
@@ -8004,6 +8004,10 @@ PrefabInstance:
     - target: {fileID: 2218800380155197675, guid: 2229ba758073ba3418aac4f6c9a4bc47, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4233689058408378942, guid: 2229ba758073ba3418aac4f6c9a4bc47, type: 3}
+      propertyPath: inputMode
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 6784754722220343285, guid: 2229ba758073ba3418aac4f6c9a4bc47, type: 3}
       propertyPath: m_Name
