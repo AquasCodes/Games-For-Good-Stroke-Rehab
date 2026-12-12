@@ -5,7 +5,6 @@ using System.Text;
 using UnityEngine;
 
 [DisallowMultipleComponent]
-[RequireComponent(typeof(AvatarBrain))]
 public sealed class CompanionCustomization : MonoBehaviour
 {
     const string PersonalityKey = "Companion.Personality";
@@ -39,6 +38,13 @@ public sealed class CompanionCustomization : MonoBehaviour
     [SerializeField] TextAsset hometowns;
     [SerializeField] TextAsset tones;
 
+    [Header("Look (chosen with the portrait)")]
+    [SerializeField] Material honeyguideMaterial;
+    [SerializeField] Material pigeonMaterial;
+    [SerializeField] Material ravenMaterial;
+    [Tooltip("Renderers to recolour. Empty = every renderer under the companion's AvatarBrain.")]
+    [SerializeField] Renderer[] bodyRenderers;
+
     CharacterPersona runtimePersona;
 
     public static string SelectedPersonality => PlayerPrefs.GetString(PersonalityKey, DefaultPersonality);
@@ -56,15 +62,51 @@ public sealed class CompanionCustomization : MonoBehaviour
         PlayerPrefs.Save();
     }
 
+    // Lives on a child object of the companion (or on the companion itself), so look the avatar up through parents.
+    AvatarBrain Brain => GetComponentInParent<AvatarBrain>(true);
+
     void Awake()
     {
+        ApplyLook(SelectedPortraitId);
         ApplySelection(SelectedPersonality, SelectedHometown, SelectedTone);
+    }
+
+    // The portrait names its bird (Honeyguide_*, Pigeon_*, Raven_*); the companion wears that bird's material.
+    Material MaterialFor(string portraitId)
+    {
+        string family = portraitId.Split('_')[0];
+        if (family.Equals("Honeyguide", StringComparison.OrdinalIgnoreCase)) return honeyguideMaterial;
+        if (family.Equals("Raven", StringComparison.OrdinalIgnoreCase)) return ravenMaterial;
+        return pigeonMaterial;
+    }
+
+    void ApplyLook(string portraitId)
+    {
+        Material chosen = MaterialFor(portraitId);
+        if (chosen == null) return;
+        var brain = Brain;
+        Renderer[] renderers = bodyRenderers != null && bodyRenderers.Length > 0
+            ? bodyRenderers
+            : (brain != null ? brain.GetComponentsInChildren<Renderer>(true) : GetComponentsInChildren<Renderer>(true));
+        foreach (Renderer renderer in renderers)
+        {
+            Material[] materials = renderer.sharedMaterials;
+            bool changed = false;
+            for (int i = 0; i < materials.Length; i++)
+            {
+                if (materials[i] == chosen || (materials[i] != honeyguideMaterial &&
+                    materials[i] != pigeonMaterial && materials[i] != ravenMaterial)) continue;
+                materials[i] = chosen;
+                changed = true;
+            }
+            if (changed) renderer.sharedMaterials = materials;
+        }
     }
 
     void ApplySelection(string personalityId, string hometownId, int toneLevel)
     {
-        var brain = GetComponent<AvatarBrain>();
-        if (brain.persona == null)
+        var brain = Brain;
+        if (brain == null || brain.persona == null)
         {
             Debug.LogWarning("Companion customization needs a base Persona on AvatarBrain.", this);
             return;
@@ -86,7 +128,7 @@ public sealed class CompanionCustomization : MonoBehaviour
             runtimePersona.characterName = hometown.CharacterName;
         runtimePersona.systemPrompt = BuildPrompt(runtimePersona.systemPrompt, personality, hometown, tone);
 
-        var live = brain.live != null ? brain.live : GetComponent<AvatarLive>();
+        var live = brain.live != null ? brain.live : brain.GetComponent<AvatarLive>();
         if (brain.talkEngine == AvatarBrain.TalkEngine.Live && live != null &&
             live.provider == AvatarLive.Provider.ElevenLabsAgent && !string.IsNullOrWhiteSpace(hometown.AgentId))
             live.elevenLabsAgentId = hometown.AgentId;
