@@ -1,7 +1,5 @@
 # Games For Good - Physical Therapy Coach  
   
-Epic project description goes here  
-  
 ---  
   
 ### Cloning Instructions  
