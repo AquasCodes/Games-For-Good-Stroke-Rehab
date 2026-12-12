@@ -17,6 +17,9 @@ public class CalibrationManager : MonoBehaviour
     [SerializeField] private InputActionAsset inputActions;
     [SerializeField] private bool useExerciseListWording;
     [SerializeField] private bool useHubFade;
+    [Tooltip("ON: Left/Right Arrow go to the previous/next step and the side is chosen with on-screen buttons (CaptureSide). " +
+             "OFF: Left/Right Arrow record the pose for that side and B goes back.")]
+    [SerializeField] private bool arrowKeysChangeStep;
     private InputActionMap inputMap;
     private InputAction confirmAction;
     private InputAction confirmLeftAction;
@@ -106,6 +109,27 @@ public class CalibrationManager : MonoBehaviour
     }
 
     private int selectedExcersiseIndex = 0;
+
+    private const int FinalSelectionStep = 4;
+    private readonly bool[] capturedPoses = new bool[PoseCount];
+
+    public bool CanGoToPreviousStep => state == CalibrationState.PoseSelection || poseCalibrationIndex > 0;
+    public bool CanGoToNextStep => state == CalibrationState.PoseCalibration || poseCalibrationIndex < FinalSelectionStep;
+
+    /// <summary>True when every pose of this movement was recorded, not just stepped past.</summary>
+    public bool IsMovementCaptured(int movement)
+    {
+        int first = 0;
+        for (int i = 0; i < movement; i++) first += Movements[i].Poses.Length;
+        return capturedPoses.Skip(first).Take(Movements[movement].Poses.Length).All(captured => captured);
+    }
+
+    /// <summary>True when the movements chosen for the minigames were all recorded, so body tracking can drive them.</summary>
+    public bool ChosenMovementsCaptured =>
+        IsMovementCaptured(upperBodyMovements[FishingMovementUpperBody]) &&
+        IsMovementCaptured(lowerBodyMovements[FishingMovementLowerBody]) &&
+        IsMovementCaptured(upperBodyMovements[RockClimbingMovementUpperBody]) &&
+        IsMovementCaptured(lowerBodyMovements[RockClimbingMovementLowerBody]);
 
     /// <summary>
     /// Raised every time the calibration screen changes (including once at start).
@@ -269,22 +293,34 @@ public class CalibrationManager : MonoBehaviour
     
     private void OnLeftConfirm(InputAction.CallbackContext _)
     {
-        ActionConfirm(!false); // flipped because the camera's left is the player's right
+        if (arrowKeysChangeStep) PreviousStep();
+        else CaptureSide(true);
     }
     
     private void OnRightConfirm(InputAction.CallbackContext _)
     {
-        ActionConfirm(!true); // flipped because the camera's right is the player's left
+        if (arrowKeysChangeStep) NextStep();
+        else CaptureSide(false);
     }
 
-    private void ActionConfirm(bool isRight)
+    /// <summary>
+    /// Records the current pose for the side on the left or right of the screen and moves on.
+    /// Returns false when there is no tracked body to record.
+    /// </summary>
+    public bool CaptureSide(bool screenLeft)
+    {
+        // flipped because the camera's left is the player's right
+        return ActionConfirm(isRight: screenLeft);
+    }
+
+    private bool ActionConfirm(bool isRight)
     {
         if (state == CalibrationState.PoseCalibration)
         {
             if (!TryGetLimbs())
             {
                 Debug.Log("Couldn't register movement: waiting for tracked limb data.");
-                return;
+                return false;
             }
 
             // Record pose data (W CODE)
@@ -385,15 +421,32 @@ public class CalibrationManager : MonoBehaviour
                     break;
             }
             
-            poseCalibrationIndex++;
-            if (poseCalibrationIndex >= PoseCount)
-            {
-                poseCalibrationIndex = 0;
-                state = CalibrationState.PoseSelection;
-            }
-
-            UpdateText();
+            capturedPoses[poseCalibrationIndex] = true;
+            AdvancePose();
+            return true;
         }
+
+        return false;
+    }
+
+    private void AdvancePose()
+    {
+        poseCalibrationIndex++;
+        if (poseCalibrationIndex >= PoseCount)
+        {
+            poseCalibrationIndex = 0;
+            state = CalibrationState.PoseSelection;
+        }
+
+        UpdateText();
+    }
+
+    /// <summary>Moves on without recording. While choosing movements, this keeps the highlighted one.</summary>
+    public void NextStep()
+    {
+        if (!CanGoToNextStep) return;
+        if (state == CalibrationState.PoseCalibration) AdvancePose();
+        else ChooseMovement();
     }
 
     private bool TryGetLimbs()
@@ -423,7 +476,7 @@ public class CalibrationManager : MonoBehaviour
     {
         if (state == CalibrationState.PoseSelection)
         {
-            if (poseCalibrationIndex == 4)
+            if (poseCalibrationIndex == FinalSelectionStep)
             {
                 if (!useHubFade)
                 {
@@ -437,26 +490,31 @@ public class CalibrationManager : MonoBehaviour
                 return;
             }
 
-            switch (poseCalibrationIndex)
-            {
-                case 0:
-                    FishingMovementUpperBody = selectedExcersiseIndex;
-                    break;
-                case 1:
-                    FishingMovementLowerBody = selectedExcersiseIndex;
-                    break;
-                case 2:
-                    RockClimbingMovementUpperBody = selectedExcersiseIndex;
-                    break;
-                case 3:
-                    RockClimbingMovementLowerBody = selectedExcersiseIndex;
-                    break;
-            }
-            
-            poseCalibrationIndex++;
-            selectedExcersiseIndex = 0;
-            UpdateText();
+            ChooseMovement();
         }
+    }
+
+    private void ChooseMovement()
+    {
+        switch (poseCalibrationIndex)
+        {
+            case 0:
+                FishingMovementUpperBody = selectedExcersiseIndex;
+                break;
+            case 1:
+                FishingMovementLowerBody = selectedExcersiseIndex;
+                break;
+            case 2:
+                RockClimbingMovementUpperBody = selectedExcersiseIndex;
+                break;
+            case 3:
+                RockClimbingMovementLowerBody = selectedExcersiseIndex;
+                break;
+        }
+        
+        poseCalibrationIndex++;
+        selectedExcersiseIndex = 0;
+        UpdateText();
     }
 
     private void OnUIUp(InputAction.CallbackContext _)
@@ -487,6 +545,11 @@ public class CalibrationManager : MonoBehaviour
 
     private void OnBack(InputAction.CallbackContext _)
     {
+        if (!arrowKeysChangeStep) PreviousStep();
+    }
+
+    public void PreviousStep()
+    {
         poseCalibrationIndex--;
         if (poseCalibrationIndex < 0)
         {
@@ -516,11 +579,11 @@ public class CalibrationManager : MonoBehaviour
                 descriptionText.text = useExerciseListWording
                     ? Movements[movement].Poses[pose]
                     : OriginalPoseInstructions[poseCalibrationIndex];
-                confirmText.text = "Press 'Left Arrow' or 'Right Arrow' to select a side";
+                confirmText.text = arrowKeysChangeStep ? "" : "Press 'Left Arrow' or 'Right Arrow' to select a side";
                 
                 break;
             case CalibrationState.PoseSelection:
-                if (poseCalibrationIndex != 4) {
+                if (poseCalibrationIndex != FinalSelectionStep) {
                     confirmText.text = "Press 'Down Arrow' or 'Up Arrow' to select an exercise, and 'Space' to confirm";
 
                     string excersiseType = poseCalibrationIndex switch
@@ -542,6 +605,12 @@ public class CalibrationManager : MonoBehaviour
                     int[] choices = excersiseType == "upper body" ? upperBodyMovements : lowerBodyMovements;
                     descriptionText.text = string.Join("\n", choices.Select((choice, index) =>
                         (index == selectedExcersiseIndex ? "> " : "") + GetDisplayMovementName(choice)));
+                }
+                else if (arrowKeysChangeStep && !ChosenMovementsCaptured)
+                {
+                    actionText.text = "Some chosen movements were not recorded.";
+                    confirmText.text = "Press 'Space' to start with mouse and keyboard";
+                    descriptionText.text = "";
                 }
                 else
                 {

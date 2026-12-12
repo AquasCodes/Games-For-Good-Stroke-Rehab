@@ -3,8 +3,8 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Shows the player's saved companion (portrait and name) on the calibration screen.
-/// Nothing saved yet = the default HoneyGuide companion.
+/// Shows the player's chosen companion (portrait and name) on the calibration screen.
+/// Nothing chosen this session = the default HoneyGuide companion.
 /// </summary>
 public sealed class CalibrationCompanionCard : MonoBehaviour
 {
