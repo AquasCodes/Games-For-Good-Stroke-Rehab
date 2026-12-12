@@ -1,0 +1,608 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &316385069640551752
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1718752860128866627}
+  m_Layer: 0
+  m_Name: model
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1718752860128866627
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 316385069640551752}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 50, y: 50, z: 50}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 4344568694637435820}
+  m_Father: {fileID: 3310843313849641787}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1495432255323254595
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 699753327406362257}
+  - component: {fileID: 872334446374178681}
+  m_Layer: 0
+  m_Name: Customization
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &699753327406362257
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1495432255323254595}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3310843313849641787}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &872334446374178681
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1495432255323254595}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f39a32f28595134a9e82fb2edf4f5b8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CompanionCustomization
+  personalities: {fileID: 4900000, guid: 1aed4194b01584549a929b2cb1f1eded, type: 3}
+  hometowns: {fileID: 4900000, guid: bcf8af17b4df41e489727e425e45da5f, type: 3}
+  tones: {fileID: 4900000, guid: ce5d467b6d4b4f04c9ae06e0d60e95fc, type: 3}
+  honeyguideMaterial: {fileID: 2100000, guid: 6ca5d083ed653bc4788e5178ddf46be0, type: 2}
+  pigeonMaterial: {fileID: 2100000, guid: dbc1545d43d2c214e975d60a67c09777, type: 2}
+  ravenMaterial: {fileID: 2100000, guid: 224bfabbd1d58fc4791fdcdf7e148036, type: 2}
+  bodyRenderers: []
+--- !u!1 &6843486046946985651
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3310843313849641787}
+  - component: {fileID: 6165360214086381039}
+  - component: {fileID: 4534612864985890677}
+  - component: {fileID: 4058230554997335872}
+  - component: {fileID: 8688027411682383702}
+  - component: {fileID: 7895636259578199821}
+  - component: {fileID: 3978669903782639461}
+  - component: {fileID: 8039667105257150986}
+  - component: {fileID: 7971348922733073013}
+  - component: {fileID: 166536856903015594}
+  m_Layer: 0
+  m_Name: Companion
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3310843313849641787
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6843486046946985651}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: -0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1718752860128866627}
+  - {fileID: 699753327406362257}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!82 &6165360214086381039
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6843486046946985651}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+--- !u!114 &4534612864985890677
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6843486046946985651}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0adb86acafbc1ae48997b815ec77c86a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AvatarLipSync
+  faceRenderer: {fileID: 0}
+  source: {fileID: 6165360214086381039}
+  jawShape: 
+  roundShape: 
+  wideShape: 
+  gain: 2600
+  noiseFloor: 0.0018
+  maxJaw: 85
+  smoothing: 0.3
+  peakOpen: 0
+  externalLevel: -1
+--- !u!114 &4058230554997335872
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6843486046946985651}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ee47764027bc1147adc3aec1915c3ef, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AvatarBody
+  animator: {fileID: 8535345456897176886}
+  faceRenderer: {fileID: 0}
+  lookTarget: {fileID: 0}
+  lipSync: {fileID: 4534612864985890677}
+  headLookWeight: 0.55
+  maxHeadYaw: 32
+  maxHeadPitch: 18
+  lookSpeed: 3.2
+  breathAmplitude: 1.1
+  breathSpeed: 0.22
+  swayAmplitude: 0.9
+  swaySpeed: 0.13
+  blinkShape: 
+  blinkMinGap: 2.6
+  blinkMaxGap: 6.5
+  blinkDuration: 0.13
+  gestureAmplitude: 4.5
+  listenLean: 3.5
+  talkNod: 1.5
+  talkNodNoMouth: 5
+--- !u!114 &8688027411682383702
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6843486046946985651}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4fc5c1e353649604e8908f55eddc6ab1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AvatarBrain
+  persona: {fileID: 11400000, guid: 9baa544154e29eb499e5285962d91ac5, type: 2}
+  voice: {fileID: 6165360214086381039}
+  lipSync: {fileID: 4534612864985890677}
+  body: {fileID: 4058230554997335872}
+  memory: {fileID: 7895636259578199821}
+  avatarVoice: {fileID: 3978669903782639461}
+  live: {fileID: 7971348922733073013}
+  bubble: {fileID: 0}
+  actions: {fileID: 166536856903015594}
+  startMode: 0
+  allowModeSwitch: 1
+  talkEngine: 1
+  textModeSpeaksAloud: 0
+  textModeUsesKnowledge: 1
+  microphoneIndex: 0
+  recordSeconds: 15
+  sampleRate: 16000
+  greetOnStart: 1
+  showUI: 1
+  showKnowledgePanel: 1
+  showReplyBox: 1
+  look:
+    growOnPhones: 1
+    size: 1
+    font: {fileID: 0}
+    fontSize: 16
+    textColor: {r: 1, g: 1, b: 1, a: 1}
+    faintTextColor: {r: 0.75, g: 0.78, b: 0.8, a: 1}
+    chooserTitle: How do you want to chat?
+    talkTitle: TALK
+    talkNote: 'Speak and listen.
+
+      For a quiet place.'
+    textTitle: TEXT
+    textNote: 'Type and read. No sound.
+
+      For a busy place.'
+    screenDim: {r: 0, g: 0, b: 0, a: 0.6}
+    cardColor: {r: 0.16, g: 0.18, b: 0.24, a: 0.96}
+    cardTextColor: {r: 1, g: 1, b: 1, a: 1}
+    cardSize: {x: 230, y: 140}
+    talkButtonSize: {x: 300, y: 60}
+    talkButtonColor: {r: 0.16, g: 0.18, b: 0.24, a: 0.92}
+    talkButtonActiveColor: {r: 0.2, g: 0.55, b: 0.42, a: 0.95}
+    talkButtonTextColor: {r: 1, g: 1, b: 1, a: 1}
+    idleLabel: HOLD to talk  (or hold SPACE)
+    listeningLabel: listening -- release to send
+    thinkingLabel: thinking...
+    speakingLabel: speaking (hold to interrupt)
+    liveIdleLabel: just talk  (tap to hush her)
+    liveSpeakingLabel: speaking -- talk over her, or tap
+    typeHint: type here...
+    sendLabel: Send
+    textBoxColor: {r: 0.1, g: 0.11, b: 0.14, a: 0.95}
+    typedTextColor: {r: 1, g: 1, b: 1, a: 1}
+    sendButtonColor: {r: 0.2, g: 0.45, b: 0.75, a: 0.95}
+    textBoxWidth: 420
+    replyBoxColor: {r: 0.1, g: 0.11, b: 0.14, a: 0.9}
+    replyTextColor: {r: 1, g: 1, b: 1, a: 1}
+    yourWordsColor: {r: 0.85, g: 0.9, b: 1, a: 0.9}
+    talkModeLabel: TALK mode  -  tap for Text
+    textModeLabel: TEXT mode  -  tap for Talk
+    modeButtonColor: {r: 0.16, g: 0.18, b: 0.24, a: 0.9}
+    showWhichKey: 1
+    whichKeyColor: {r: 0.9, g: 0.9, b: 0.95, a: 0.85}
+    liveLineColor: {r: 0.72, g: 0.96, b: 0.86, a: 0.9}
+    showStatus: 1
+    showMemoryCount: 1
+--- !u!114 &7895636259578199821
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6843486046946985651}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d5d11e44cf634b4588f472beec85ac7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AvatarMemory
+  updateEveryExchanges: 3
+  fileLabel: 
+--- !u!114 &3978669903782639461
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6843486046946985651}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 606801929b6af2a4aaec8ef2c31e3035, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AvatarVoice
+  provider: 0
+  openAIVoice: 8
+  openAIModel: gpt-4o-mini-tts
+  voiceDirection: Speak at a natural, relaxed pace.
+  elevenLabsVoiceId: 
+  elevenLabsModel: eleven_multilingual_v2
+  customVoiceSettings: 0
+  stability: 0.5
+  similarity: 0.75
+--- !u!114 &8039667105257150986
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6843486046946985651}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 366dc4800db40e24e9e40c9f9a044d6a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AvatarConnection
+  keyHome: 1
+  workerUrl: https://avatar-proxy.hanxu.workers.dev/
+  appPassword: Coach
+  openAIBase: https://api.openai.com
+  workerOpenAIPrefix: /openai
+  chatPath: /v1/chat/completions
+  speechToTextPath: /v1/audio/transcriptions
+  textToSpeechPath: /v1/audio/speech
+  embeddingsPath: /v1/embeddings
+  liveTokenPath: /v1/realtime/client_secrets
+  liveSocketUrl: wss://api.openai.com/v1/realtime
+  elevenLabsBase: https://api.elevenlabs.io
+  workerElevenLabsPrefix: /eleven
+  elevenTextToSpeechPath: /v1/text-to-speech/
+  elevenSignedUrlPath: /v1/convai/conversation/get-signed-url
+  chatTimeout: 60
+  speechTimeout: 90
+--- !u!114 &7971348922733073013
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6843486046946985651}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e013d346598302145a528c679f109c45, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AvatarLive
+  provider: 1
+  openAIModel: gpt-realtime-2.1
+  openAIVoice: marin
+  transcribeModel: gpt-4o-mini-transcribe
+  turnStyle: 0
+  pauseMilliseconds: 500
+  eagerness: 3
+  lookInNotes: 1
+  whenToLook: Look up facts in your notes. Call this when the person asks a factual question that your notes may cover. Do not call it for greetings or small talk.
+  notesPerLookup: 3
+  elevenLabsAgentId: agent_0301m949wwf0ecyap56xk01by8ra
+  sendPersonaToAgent: 1
+  agentBrainLabel: the agent's brain
+  cutInByVoice: 1
+  playbackOnly: 0
+  cutInLoudness: 1.6
+  cutInAfter: 0.15
+  quietestVoice: 0.036
+  wearingHeadphones: 0
+  micShutAfterShe: 0.15
+  logCutInMeter: 0
+  voice: {fileID: 0}
+  micDevice: 
+  notesReady: 0
+  actionsJson: 
+--- !u!114 &166536856903015594
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6843486046946985651}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b47cbce6a478034db16ea7e99a70e06, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AvatarActions
+  actions:
+  - name: Teleport
+    on: 0
+    whenToUse: 
+    sendsText: 0
+    textName: 
+    textMeans: 
+    onlyTheseValues: []
+    whenAsked:
+      m_PersistentCalls:
+        m_Calls: []
+    whenAskedWithText:
+      m_PersistentCalls:
+        m_Calls: []
+    thenTellHer: 
+  facts: []
+  factsTitle: 'What the game knows right now. Use these when the person asks about their progress:'
+  keepAvatarWhenSceneChanges: 0
+  logRequests: 1
+--- !u!1001 &4305928640624393287
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1718752860128866627}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: e1eef75ec4887094e8f546216112a933, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e1eef75ec4887094e8f546216112a933, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e1eef75ec4887094e8f546216112a933, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e1eef75ec4887094e8f546216112a933, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e1eef75ec4887094e8f546216112a933, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e1eef75ec4887094e8f546216112a933, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e1eef75ec4887094e8f546216112a933, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e1eef75ec4887094e8f546216112a933, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e1eef75ec4887094e8f546216112a933, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e1eef75ec4887094e8f546216112a933, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: e1eef75ec4887094e8f546216112a933, type: 3}
+      propertyPath: m_Name
+      value: BirdAnimations
+      objectReference: {fileID: 0}
+    - target: {fileID: 6714795554449383409, guid: e1eef75ec4887094e8f546216112a933, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 6ca5d083ed653bc4788e5178ddf46be0, type: 2}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: e1eef75ec4887094e8f546216112a933, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8535345456897176886}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: e1eef75ec4887094e8f546216112a933, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8587306812705378773}
+  m_SourcePrefab: {fileID: 100100000, guid: e1eef75ec4887094e8f546216112a933, type: 3}
+--- !u!1 &3963399226801897750 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: e1eef75ec4887094e8f546216112a933, type: 3}
+  m_PrefabInstance: {fileID: 4305928640624393287}
+  m_PrefabAsset: {fileID: 0}
+--- !u!95 &8535345456897176886
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3963399226801897750}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: eed8cdbe8a52c004796509625e072e33, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &8587306812705378773
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3963399226801897750}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ae0f75c12bbf9c44188b9bd24d3168c1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AICompanion.BirdIdleActionTrigger
+  animator: {fileID: 8535345456897176886}
+  idleThreshold: 10
+  idleStateName: Idle
+  talkingParam: Talking
+  listeningParam: Listening
+  triggerParam: IdleAction
+--- !u!4 &4344568694637435820 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: e1eef75ec4887094e8f546216112a933, type: 3}
+  m_PrefabInstance: {fileID: 4305928640624393287}
+  m_PrefabAsset: {fileID: 0}
