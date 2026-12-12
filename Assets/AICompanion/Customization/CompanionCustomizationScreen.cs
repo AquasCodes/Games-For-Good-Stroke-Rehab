@@ -125,8 +125,8 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
         previousPortrait.interactable = nextPortrait.interactable = portraits.Length > 1;
         if (portraits.Length > 0)
         {
-            string savedPortraitId = CompanionCustomization.SelectedPortraitId;
-            portraitIndex = Array.FindIndex(portraits, texture => texture.name == savedPortraitId);
+            string startPortraitId = overlay ? CompanionCustomization.SelectedPortraitId : CompanionCustomization.DefaultPortraitId;
+            portraitIndex = Array.FindIndex(portraits, texture => texture.name == startPortraitId);
             if (portraitIndex < 0)
                 portraitIndex = Mathf.Max(0, Array.FindIndex(portraits, texture => texture.name == CompanionCustomization.DefaultPortraitId));
             RenderPortrait();
@@ -148,9 +148,13 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
             int chosen = i;
             tonePips[i].onClick.AddListener(() => SetTone(chosen));
         }
-        personalityIndex = FindOption(personalityOptions, CompanionCustomization.SelectedPersonality, CompanionCustomization.DefaultPersonality);
-        hometownIndex = FindOption(hometownOptions, CompanionCustomization.SelectedHometown, CompanionCustomization.DefaultHometown);
-        toneIndex = FindOption(toneOptions, CompanionCustomization.SelectedTone.ToString(), CompanionCustomization.DefaultTone.ToString());
+        // A new game (from the title) always starts on the defaults; editing mid-game shows the current companion.
+        personalityIndex = FindOption(personalityOptions,
+            overlay ? CompanionCustomization.SelectedPersonality : CompanionCustomization.DefaultPersonality, CompanionCustomization.DefaultPersonality);
+        hometownIndex = FindOption(hometownOptions,
+            overlay ? CompanionCustomization.SelectedHometown : CompanionCustomization.DefaultHometown, CompanionCustomization.DefaultHometown);
+        toneIndex = FindOption(toneOptions,
+            (overlay ? CompanionCustomization.SelectedTone : CompanionCustomization.DefaultTone).ToString(), CompanionCustomization.DefaultTone.ToString());
         status.text = "";
         Render();
         StartCoroutine(OpenSheet());

@@ -62,6 +62,19 @@ public sealed class CompanionCustomization : MonoBehaviour
         PlayerPrefs.Save();
     }
 
+    /// <summary>The saved portrait, or the default HoneyGuide one when nothing (or something unknown) is saved.</summary>
+    public static Texture2D FindSelectedPortrait(Texture2D[] portraits)
+    {
+        string id = SelectedPortraitId;
+        Texture2D match = Array.Find(portraits, texture => texture != null && texture.name == id);
+        return match != null ? match
+            : Array.Find(portraits, texture => texture != null && texture.name == DefaultPortraitId);
+    }
+
+    /// <summary>The companion's name, which comes from the saved (or default) hometown.</summary>
+    public static string SelectedCharacterName(TextAsset hometowns) =>
+        TryReadChoice(hometowns, SelectedHometown, DefaultHometown, out var hometown) ? hometown.CharacterName : null;
+
     // Lives on a child object of the companion (or on the companion itself), so look the avatar up through parents.
     AvatarBrain Brain => GetComponentInParent<AvatarBrain>(true);
 
