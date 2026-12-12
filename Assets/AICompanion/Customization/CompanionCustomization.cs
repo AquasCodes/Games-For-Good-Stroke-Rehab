@@ -15,7 +15,7 @@ public sealed class CompanionCustomization : MonoBehaviour
     public const string DefaultPersonality = "easygoing";
     public const string DefaultHometown = "the-backwoods";
     public const int DefaultTone = 3;
-    public const string DefaultPortraitId = "Pigeon_Guide";
+    public const string DefaultPortraitId = "Honeyguide_Guide";
 
     const string CustomizationPlaceholder = "[CUSTOMIZATION]";
     const string OptionHeading = "## ";

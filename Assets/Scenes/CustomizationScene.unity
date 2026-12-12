@@ -6098,7 +6098,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Pigeon Guide
+  m_text: Honeyguide Guide
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 45c17367216c0434586c7c682220edd8, type: 2}
   m_sharedMaterial: {fileID: -4243210959106933755, guid: 45c17367216c0434586c7c682220edd8, type: 2}
@@ -11308,15 +11308,15 @@ MonoBehaviour:
   portrait: {fileID: 2098261741}
   portraitCaption: {fileID: 796616759}
   portraits:
+  - {fileID: 2800000, guid: 01ea9009ac28e934683c8476c9b5ec70, type: 3}
+  - {fileID: 2800000, guid: 34ae2f92287d84e4fa8af7bd02d12547, type: 3}
+  - {fileID: 2800000, guid: 0147f66811ca5da429c7ac80e95942a3, type: 3}
   - {fileID: 2800000, guid: e8d5402d7259fc144a8243e887db8c90, type: 3}
   - {fileID: 2800000, guid: c3fb540daf8921449af67898c5f5c764, type: 3}
   - {fileID: 2800000, guid: 04e70d332635e0e478cc646775c92fad, type: 3}
   - {fileID: 2800000, guid: f45e51bd1e4a65c4eadb22c8bf585cc9, type: 3}
   - {fileID: 2800000, guid: 38dcef36bbbad1f4f929243fdfd041db, type: 3}
   - {fileID: 2800000, guid: e5412caf2d5d0d64e9a50646fc0a350b, type: 3}
-  - {fileID: 2800000, guid: 01ea9009ac28e934683c8476c9b5ec70, type: 3}
-  - {fileID: 2800000, guid: 34ae2f92287d84e4fa8af7bd02d12547, type: 3}
-  - {fileID: 2800000, guid: 0147f66811ca5da429c7ac80e95942a3, type: 3}
   previousPortrait: {fileID: 1816049748}
   nextPortrait: {fileID: 889363628}
   bubble: {fileID: 432576286}
@@ -16188,7 +16188,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Texture: {fileID: 2800000, guid: e8d5402d7259fc144a8243e887db8c90, type: 3}
+  m_Texture: {fileID: 2800000, guid: 01ea9009ac28e934683c8476c9b5ec70, type: 3}
   m_UVRect:
     serializedVersion: 2
     x: 0
