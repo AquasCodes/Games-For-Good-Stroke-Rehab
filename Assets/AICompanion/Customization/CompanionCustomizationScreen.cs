@@ -69,6 +69,12 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
     /// </summary>
     public static Action<bool> EditFinished;
 
+    /// <summary>
+    /// Set when returning here from calibration, so the screen opens on the player's current companion instead of
+    /// the defaults. Cleared as soon as the screen opens.
+    /// </summary>
+    public static bool KeepChoices;
+
     static readonly Color Ink = new Color32(47, 31, 15, 255);
 
     static readonly string[] PersonalityDetails =
@@ -108,6 +114,8 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
     {
         overlay = EditFinished != null;
         if (overlay) PrepareOverlay();
+        bool showCurrent = overlay || KeepChoices;
+        KeepChoices = false;
         personalityOptions = CompanionCustomization.ReadOptions(personalities);
         hometownOptions = CompanionCustomization.ReadOptions(hometowns);
         toneOptions = CompanionCustomization.ReadOptions(tones);
@@ -125,8 +133,8 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
         previousPortrait.interactable = nextPortrait.interactable = portraits.Length > 1;
         if (portraits.Length > 0)
         {
-            string savedPortraitId = CompanionCustomization.SelectedPortraitId;
-            portraitIndex = Array.FindIndex(portraits, texture => texture.name == savedPortraitId);
+            string startPortraitId = showCurrent ? CompanionCustomization.SelectedPortraitId : CompanionCustomization.DefaultPortraitId;
+            portraitIndex = Array.FindIndex(portraits, texture => texture.name == startPortraitId);
             if (portraitIndex < 0)
                 portraitIndex = Mathf.Max(0, Array.FindIndex(portraits, texture => texture.name == CompanionCustomization.DefaultPortraitId));
             RenderPortrait();
@@ -148,9 +156,14 @@ public sealed class CompanionCustomizationScreen : MonoBehaviour
             int chosen = i;
             tonePips[i].onClick.AddListener(() => SetTone(chosen));
         }
-        personalityIndex = FindOption(personalityOptions, CompanionCustomization.SelectedPersonality, CompanionCustomization.DefaultPersonality);
-        hometownIndex = FindOption(hometownOptions, CompanionCustomization.SelectedHometown, CompanionCustomization.DefaultHometown);
-        toneIndex = FindOption(toneOptions, CompanionCustomization.SelectedTone.ToString(), CompanionCustomization.DefaultTone.ToString());
+        // A new game (from the title) always starts on the defaults; editing mid-game or returning from
+        // calibration shows the current companion.
+        personalityIndex = FindOption(personalityOptions,
+            showCurrent ? CompanionCustomization.SelectedPersonality : CompanionCustomization.DefaultPersonality, CompanionCustomization.DefaultPersonality);
+        hometownIndex = FindOption(hometownOptions,
+            showCurrent ? CompanionCustomization.SelectedHometown : CompanionCustomization.DefaultHometown, CompanionCustomization.DefaultHometown);
+        toneIndex = FindOption(toneOptions,
+            (showCurrent ? CompanionCustomization.SelectedTone : CompanionCustomization.DefaultTone).ToString(), CompanionCustomization.DefaultTone.ToString());
         status.text = "";
         Render();
         StartCoroutine(OpenSheet());

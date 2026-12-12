@@ -239,10 +239,7 @@ public sealed class CompanionProfileHud : MonoBehaviour
 
     void RefreshPortrait()
     {
-        string id = CompanionCustomization.SelectedPortraitId;
-        Texture2D match = Array.Find(portraits, texture => texture != null && texture.name == id);
-        if (match == null) match = Array.Find(portraits, texture => texture != null);
-        portraitImage.texture = match;
+        portraitImage.texture = CompanionCustomization.FindSelectedPortrait(portraits);
     }
 
     void Refresh()

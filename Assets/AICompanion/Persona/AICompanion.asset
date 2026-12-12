@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ee7f39ef2ad31574184570d1cbc1e4e2, type: 3}
   m_Name: AICompanion
   m_EditorClassIdentifier: Assembly-CSharp::CharacterPersona
-  characterName: Buddy
+  characterName: Companion
   greeting: Welcome to Highland Coasts!
   systemPrompt: 'You are [NAME], a friendly bird companion and a native of the Isles of Highland Coasts. Use the name or appearance the game provides. Describe your appearance only when the game provides it. If asked whether you are a game character or an AI, answer plainly.
 

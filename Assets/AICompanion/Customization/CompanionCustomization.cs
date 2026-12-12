@@ -7,15 +7,10 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public sealed class CompanionCustomization : MonoBehaviour
 {
-    const string PersonalityKey = "Companion.Personality";
-    const string HometownKey = "Companion.Hometown";
-    const string ToneKey = "Companion.Tone";
-    const string PortraitKey = "Companion.Portrait";
-
     public const string DefaultPersonality = "easygoing";
     public const string DefaultHometown = "the-backwoods";
     public const int DefaultTone = 3;
-    public const string DefaultPortraitId = "Pigeon_Guide";
+    public const string DefaultPortraitId = "Honeyguide_Guide";
 
     const string CustomizationPlaceholder = "[CUSTOMIZATION]";
     const string OptionHeading = "## ";
@@ -47,20 +42,39 @@ public sealed class CompanionCustomization : MonoBehaviour
 
     CharacterPersona runtimePersona;
 
-    public static string SelectedPersonality => PlayerPrefs.GetString(PersonalityKey, DefaultPersonality);
-    public static string SelectedHometown => PlayerPrefs.GetString(HometownKey, DefaultHometown);
-    public static int SelectedTone => Mathf.Clamp(PlayerPrefs.GetInt(ToneKey, DefaultTone), 1, 5);
-    public static string SelectedPortraitId => PlayerPrefs.GetString(PortraitKey, DefaultPortraitId);
+    // The player's choices, kept in memory for this play session only: they carry through every scene, and each
+    // new session starts on the defaults, whichever scene it starts in.
+    public static string SelectedPersonality { get; private set; } = DefaultPersonality;
+    public static string SelectedHometown { get; private set; } = DefaultHometown;
+    public static int SelectedTone { get; private set; } = DefaultTone;
+    public static string SelectedPortraitId { get; private set; } = DefaultPortraitId;
+
+    // Also covers the editor when it enters Play mode without reloading scripts.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetChoices() =>
+        SaveChoices(DefaultPersonality, DefaultHometown, DefaultTone, DefaultPortraitId);
 
     public static void SaveChoices(string personalityId, string hometownId, int tone, string portraitId = null)
     {
-        PlayerPrefs.SetString(PersonalityKey, personalityId);
-        PlayerPrefs.SetString(HometownKey, hometownId);
-        PlayerPrefs.SetInt(ToneKey, Mathf.Clamp(tone, 1, 5));
+        SelectedPersonality = personalityId;
+        SelectedHometown = hometownId;
+        SelectedTone = Mathf.Clamp(tone, 1, 5);
         if (!string.IsNullOrEmpty(portraitId))
-            PlayerPrefs.SetString(PortraitKey, portraitId);
-        PlayerPrefs.Save();
+            SelectedPortraitId = portraitId;
     }
+
+    /// <summary>The saved portrait, or the default HoneyGuide one when nothing (or something unknown) is saved.</summary>
+    public static Texture2D FindSelectedPortrait(Texture2D[] portraits)
+    {
+        string id = SelectedPortraitId;
+        Texture2D match = Array.Find(portraits, texture => texture != null && texture.name == id);
+        return match != null ? match
+            : Array.Find(portraits, texture => texture != null && texture.name == DefaultPortraitId);
+    }
+
+    /// <summary>The companion's name, which comes from the saved (or default) hometown.</summary>
+    public static string SelectedCharacterName(TextAsset hometowns) =>
+        TryReadChoice(hometowns, SelectedHometown, DefaultHometown, out var hometown) ? hometown.CharacterName : null;
 
     // Lives on a child object of the companion (or on the companion itself), so look the avatar up through parents.
     AvatarBrain Brain => GetComponentInParent<AvatarBrain>(true);

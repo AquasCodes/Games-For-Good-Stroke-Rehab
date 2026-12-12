@@ -28,6 +28,10 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
     [SerializeField] GameObject postureTag;
     [SerializeField] Image trackingDot;
     [SerializeField] Button skip;
+    [SerializeField] Button back, previousStep, nextStep;
+    [Tooltip("Shown while recording poses. Left and Right are the sides as seen on screen.")]
+    [SerializeField] GameObject sideButtons;
+    [SerializeField] Button leftSide, rightSide;
     [SerializeField] Sprite ring, filledBadge;
     [SerializeField] Movement[] movements;
 
@@ -40,7 +44,7 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
     int step = -1;
     bool isPoseStep = true;
     bool wasTracking;
-    bool skipping;
+    bool leaving;
     bool stepDemoFrames;
     long lastDemoFrame;
     float lastDemoProgress;
@@ -52,6 +56,11 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
         demo.prepareCompleted += ShowDemo;
         demo.errorReceived += DemoFailed;
         skip.onClick.AddListener(SkipCalibration);
+        back.onClick.AddListener(BackToCustomization);
+        previousStep.onClick.AddListener(calibration.PreviousStep);
+        nextStep.onClick.AddListener(calibration.NextStep);
+        leftSide.onClick.AddListener(CaptureLeft);
+        rightSide.onClick.AddListener(CaptureRight);
         for (int i = 0; i < movements.Length; i++)
             movements[i].label.text = CalibrationManager.GetMovementName(i);
         demoImage.enabled = false;
@@ -64,12 +73,17 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
         demo.prepareCompleted -= ShowDemo;
         demo.errorReceived -= DemoFailed;
         skip.onClick.RemoveListener(SkipCalibration);
+        back.onClick.RemoveListener(BackToCustomization);
+        previousStep.onClick.RemoveListener(calibration.PreviousStep);
+        nextStep.onClick.RemoveListener(calibration.NextStep);
+        leftSide.onClick.RemoveListener(CaptureLeft);
+        rightSide.onClick.RemoveListener(CaptureRight);
         demo.Stop();
     }
 
     void LateUpdate()
     {
-        if (skipping) return;
+        if (leaving) return;
         if (wasTracking != skeleton.HasTracking)
             RefreshTracking();
         UpdateDemoPlayback();
@@ -92,13 +106,17 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
         bool complete = !capture && index == 4;
         skip.gameObject.SetActive(!complete);
         if (complete && UserBodyInterface.GetInstance() is { } body)
-            body.inputMode = UserBodyInterface.InputModes.Captury;
+            body.inputMode = calibration.ChosenMovementsCaptured
+                ? UserBodyInterface.InputModes.Captury : UserBodyInterface.InputModes.MouseAndKeyboard;
+        previousStep.gameObject.SetActive(calibration.CanGoToPreviousStep);
+        nextStep.gameObject.SetActive(calibration.CanGoToNextStep);
+        sideButtons.SetActive(capture);
         postureTag.SetActive(capture);
         posture.gameObject.SetActive(capture);
         if (capture) posture.text = movements[selected].posture;
 
         for (int i = 0; i < movements.Length; i++)
-            UpdateRow(movements[i], !capture || i < selected, i == selected);
+            UpdateRow(movements[i], i != selected && calibration.IsMovementCaptured(i), i == selected);
 
         if (activeMovement != selected)
         {
@@ -111,19 +129,42 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
 
     void SkipCalibration()
     {
-        if (skipping || FastTravelManager.IsTransitioning) return;
-        if (!FastTravelManager.TravelToScene("HubScene"))
-        {
-            status.text = "The hub is unavailable.";
-            return;
-        }
-
-        skipping = true;
-        skip.interactable = false;
-        calibration.enabled = false;
+        if (!Leave("HubScene", "The hub is unavailable.")) return;
         if (UserBodyInterface.GetInstance() is { } body)
             body.inputMode = UserBodyInterface.InputModes.MouseAndKeyboard;
         status.text = "Opening the hub…";
+    }
+
+    void BackToCustomization()
+    {
+        if (!Leave("CustomizationScene", "Customization is unavailable.")) return;
+        CompanionCustomizationScreen.KeepChoices = true;
+        status.text = "Opening customization…";
+    }
+
+    bool Leave(string sceneName, string unavailable)
+    {
+        if (leaving || FastTravelManager.IsTransitioning) return false;
+        if (!FastTravelManager.TravelToScene(sceneName))
+        {
+            status.text = unavailable;
+            return false;
+        }
+
+        leaving = true;
+        calibration.enabled = false;
+        foreach (Button button in new[] { skip, back, previousStep, nextStep, leftSide, rightSide })
+            button.interactable = false;
+        return true;
+    }
+
+    void CaptureLeft() => Capture(screenLeft: true);
+    void CaptureRight() => Capture(screenLeft: false);
+
+    void Capture(bool screenLeft)
+    {
+        if (!calibration.CaptureSide(screenLeft))
+            status.text = "Can't record this pose: no tracked body";
     }
 
     void RefreshTracking()
@@ -134,7 +175,8 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
         status.text = isPoseStep
             ? (step < 0 ? "Preparing calibration" : $"Pose {step + 1} of {CalibrationManager.PoseCount}") +
               (wasTracking ? "" : "  •  Waiting for a tracked body")
-            : (step == 4 ? "Calibration complete" : $"Movement choice {step + 1} of 4");
+            : step == 4 ? (calibration.ChosenMovementsCaptured ? "Calibration complete" : "Calibration incomplete")
+            : $"Movement choice {step + 1} of 4";
     }
 
     void PlayDemo(int index)
@@ -145,7 +187,9 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
         demoMessage.gameObject.SetActive(true);
         if (index < 0)
         {
-            demoMessage.text = "All poses captured";
+            bool all = true;
+            for (int i = 0; i < movements.Length; i++) all &= calibration.IsMovementCaptured(i);
+            demoMessage.text = all ? "All poses captured" : "Some poses were skipped";
             return;
         }
 
