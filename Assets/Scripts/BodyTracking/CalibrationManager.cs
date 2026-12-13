@@ -36,28 +36,39 @@ public class CalibrationManager : MonoBehaviour
 
     private static readonly string[] OriginalMovementNames =
     {
-        "Back Knee Bend", "Leg Sweep", "Elbow Extension", "Leg Sweep Seated", "Side Arm Raise"
+        "Elbow Extension", "Side Arm Raise", "Back Knee Bend", "Leg Sweep", "Leg Sweep Seated"
     };
 
     private static readonly string[] OriginalPoseInstructions =
     {
+        "Bend your forearm towards your chest while keeping your elbow pointed down.",
+        "Extend your arm forward in front of you in a reaching motion as far as you can.",
+        "Stand with both legs planted down, and both arms at your side facing down.",
+        "Keep your arm in a straight line, and raise it upwards to point to your side.",
         "Stand with your legs pointing straight down next to each other.",
         "Bend your knee backward as far as you can so that your foot is behind you. Keep your thigh pointing straight down.",
         "Stand with your legs pointing straight down next to each other.",
         "Keep your leg straight, and raise it to point out in front of you.",
         "Keep your leg straight, and rotate your leg to point to the side.",
-        "Bend your forearm towards your chest while keeping your elbow pointed down.",
-        "Extend your arm forward in front of you in a reaching motion as far as you can.",
         "Sit in the chair, and plant both legs on the ground in front of you.",
         "Bend your knee forwards so that your foot is pointing in front of you in the air.",
-        "With your leg still in the air, rotate it to the side.",
-        "Stand with both legs planted down, and both arms at your side facing down.",
-        "Keep your arm in a straight line, and raise it upwards to point to your side."
+        "With your leg still in the air, rotate it to the side."
     };
     
+    // Movement order follows Assets/Knowledge/RehabMovements.md.
     // Movement wording follows MovementsList_1205_Final. Each cue ends at the pose captured by the keyboard.
     private static readonly (string Name, string[] Poses)[] Movements =
     {
+        ("Elbow extension/ arm reach", new[]
+        {
+            "Start with your elbow bent, forearm against your chest, and palm facing your body. Keep your torso stable.",
+            "Extend your hand out in a grasping motion, reaching within the prescribed comfortable range. Keep your torso stable and avoid leaning forward or shrugging."
+        }),
+        ("Side Arm Raise with Elbow Extended", new[]
+        {
+            "Start with your arm at your side and your elbow extended. Keep your torso upright without leaning or shrugging.",
+            "Move your arm outward to the side while keeping your elbow extended. Avoid shrugging or leaning. Stay within the clinician-selected range, no higher than shoulder level."
+        }),
         ("Single Leg Stance with Soft Knee", new[]
         {
             "Use the rails for support. Keep your standing heel down, toes pointing forward, and hips level. Keep a slight bend in the standing knee.",
@@ -69,27 +80,17 @@ public class CalibrationManager : MonoBehaviour
             "With assistance or support, lift your leg slightly forward with your knee straight and your toes pointing up and forward. Keep your foot low.",
             "Sweep your leg out to your side. Keep your toes pointing forward, your knee straight, your trunk upright, and your pelvis level."
         }),
-        ("Elbow extension/ arm reach", new[]
-        {
-            "Start with your elbow bent, forearm against your chest, and palm facing your body. Keep your torso stable.",
-            "Extend your hand out in a grasping motion, reaching within the prescribed comfortable range. Keep your torso stable and avoid leaning forward or shrugging."
-        }),
         ("Seated Knee extension with Hip Abduction", new[]
         {
             "Sit with both feet on the ground and keep your pelvis stable.",
             "While seated, lift your foot off the ground and slowly straighten your knee in front of you within the prescribed comfortable range.",
             "Move your leg outward within the prescribed comfortable range. Keep your pelvis stable and prevent your thigh from drifting inward."
-        }),
-        ("Side Arm Raise with Elbow Extended", new[]
-        {
-            "Start with your arm at your side and your elbow extended. Keep your torso upright without leaning or shrugging.",
-            "Move your arm outward to the side while keeping your elbow extended. Avoid shrugging or leaning. Stay within the clinician-selected range, no higher than shoulder level."
         })
     };
 
     // These orders are consumed by the minigame input readers.
-    private static readonly int[] upperBodyMovements = { 2, 4 };
-    private static readonly int[] lowerBodyMovements = { 0, 1, 3 };
+    private static readonly int[] upperBodyMovements = { 0, 1 };
+    private static readonly int[] lowerBodyMovements = { 2, 3, 4 };
 
     public static int PoseCount { get; } = Movements.Sum(movement => movement.Poses.Length);
     public static string GetMovementName(int movement) => Movements[movement].Name;
@@ -115,6 +116,9 @@ public class CalibrationManager : MonoBehaviour
 
     public bool CanGoToPreviousStep => state == CalibrationState.PoseSelection || poseCalibrationIndex > 0;
     public bool CanGoToNextStep => state == CalibrationState.PoseCalibration || poseCalibrationIndex < FinalSelectionStep;
+
+    /// <summary>True when this pose (0-11) was recorded, not just stepped past.</summary>
+    public bool IsPoseCaptured(int poseIndex) => capturedPoses[poseIndex];
 
     /// <summary>True when every pose of this movement was recorded, not just stepped past.</summary>
     public bool IsMovementCaptured(int movement)
@@ -294,23 +298,22 @@ public class CalibrationManager : MonoBehaviour
     private void OnLeftConfirm(InputAction.CallbackContext _)
     {
         if (arrowKeysChangeStep) PreviousStep();
-        else CaptureSide(true);
+        else CaptureSide(patientRight: true); // flipped because the camera's left is the player's right
     }
     
     private void OnRightConfirm(InputAction.CallbackContext _)
     {
         if (arrowKeysChangeStep) NextStep();
-        else CaptureSide(false);
+        else CaptureSide(patientRight: false); // flipped because the camera's right is the player's left
     }
 
     /// <summary>
-    /// Records the current pose for the side on the left or right of the screen and moves on.
+    /// Records the current pose for the patient's own right or left side and moves on.
     /// Returns false when there is no tracked body to record.
     /// </summary>
-    public bool CaptureSide(bool screenLeft)
+    public bool CaptureSide(bool patientRight)
     {
-        // flipped because the camera's left is the player's right
-        return ActionConfirm(isRight: screenLeft);
+        return ActionConfirm(isRight: patientRight);
     }
 
     private bool ActionConfirm(bool isRight)
@@ -324,44 +327,10 @@ public class CalibrationManager : MonoBehaviour
             }
 
             // Record pose data (W CODE)
+            // The minigames read these fields by name, so the StepN names stay fixed and do not follow the pose order.
             switch (poseCalibrationIndex)
             {
                 case 0:
-                    Step0IsRight = isRight;
-                    
-                    Step0RightLegStandingStraightDir = (rightFoot.transform.position - rightTopLeg.transform.position).normalized;
-                    Step0LeftLegStandingStraightDir = (leftFoot.transform.position - leftTopLeg.transform.position).normalized;
-                    break;
-                case 1:
-                    Step1IsRight = isRight;
-                    
-                    Step1RightThighStraightDir = (rightKnee.transform.position - rightTopLeg.transform.position).normalized;
-                    Step1RightLowerLegBentDir = (rightFoot.transform.position - rightKnee.transform.position).normalized;
-                    Step1RightLegBendAmount = Vector3.Dot(Step1RightThighStraightDir, Step1RightLowerLegBentDir);
-                    
-                    Step1LeftThighStraightDir = (leftKnee.transform.position - leftTopLeg.transform.position).normalized;
-                    Step1LeftLowerLegBentDir = (leftFoot.transform.position - leftKnee.transform.position).normalized;
-                    Step1LeftLegBendAmount = Vector3.Dot(Step1LeftThighStraightDir, Step1LeftLowerLegBentDir);
-                    break;
-                case 2:
-                    Step2IsRight = isRight;
-                    
-                    Step2RightLegStandingStraightDir = (rightFoot.transform.position - rightTopLeg.transform.position).normalized;
-                    Step2LeftLegStandingStraightDir = (leftFoot.transform.position - leftTopLeg.transform.position).normalized;
-                    break;
-                case 3:
-                    Step3IsRight = isRight;
-                    
-                    Step3RightLegForwardExtDir = (rightFoot.transform.position - rightTopLeg.transform.position).normalized;
-                    Step3LeftLegForwardExtDir = (leftFoot.transform.position - leftTopLeg.transform.position).normalized;
-                    break;
-                case 4:
-                    Step4IsRight = isRight;
-                    
-                    Step4RightLegSideExtDir = (rightFoot.transform.position - rightTopLeg.transform.position).normalized;
-                    Step4LeftLegSideExtDir = (leftFoot.transform.position - leftTopLeg.transform.position).normalized;
-                    break;
-                case 5:
                     Step5IsRight = isRight;
                     
                     Step5RightTopArmDir = (rightElbow.transform.position - rightShoulder.transform.position).normalized;
@@ -372,7 +341,7 @@ public class CalibrationManager : MonoBehaviour
                     Step5LeftForeArmDir = (leftWrist.transform.position - leftElbow.transform.position).normalized;
                     Step5LeftArmBendAmount = Vector3.Dot(Step5LeftTopArmDir, Step5LeftForeArmDir);
                     break;
-                case 6:
+                case 1:
                     Step6IsRight = isRight;
                     
                     Step6RightTopArmDir = (rightElbow.transform.position - rightShoulder.transform.position).normalized;
@@ -383,7 +352,54 @@ public class CalibrationManager : MonoBehaviour
                     Step6LeftForeArmDir = (leftWrist.transform.position - leftElbow.transform.position).normalized;
                     Step6LeftArmBendAmount = Vector3.Dot(Step6LeftTopArmDir, Step6LeftForeArmDir);
                     break;
+                case 2:
+                    Step10IsRight = isRight;
+                    
+                    Step10RightArmDownDir = (rightWrist.transform.position - rightShoulder.transform.position).normalized;
+                    Step10LeftArmDownDir = (leftWrist.transform.position - leftShoulder.transform.position).normalized;
+                    break;
+                case 3:
+                    Step11IsRight = isRight;
+                    
+                    Step11RightArmSideDir = (rightWrist.transform.position - rightShoulder.transform.position).normalized;
+                    Step11LeftArmSideDir = (leftWrist.transform.position - leftShoulder.transform.position).normalized;
+                    break;
+                case 4:
+                    Step0IsRight = isRight;
+                    
+                    Step0RightLegStandingStraightDir = (rightFoot.transform.position - rightTopLeg.transform.position).normalized;
+                    Step0LeftLegStandingStraightDir = (leftFoot.transform.position - leftTopLeg.transform.position).normalized;
+                    break;
+                case 5:
+                    Step1IsRight = isRight;
+                    
+                    Step1RightThighStraightDir = (rightKnee.transform.position - rightTopLeg.transform.position).normalized;
+                    Step1RightLowerLegBentDir = (rightFoot.transform.position - rightKnee.transform.position).normalized;
+                    Step1RightLegBendAmount = Vector3.Dot(Step1RightThighStraightDir, Step1RightLowerLegBentDir);
+                    
+                    Step1LeftThighStraightDir = (leftKnee.transform.position - leftTopLeg.transform.position).normalized;
+                    Step1LeftLowerLegBentDir = (leftFoot.transform.position - leftKnee.transform.position).normalized;
+                    Step1LeftLegBendAmount = Vector3.Dot(Step1LeftThighStraightDir, Step1LeftLowerLegBentDir);
+                    break;
+                case 6:
+                    Step2IsRight = isRight;
+                    
+                    Step2RightLegStandingStraightDir = (rightFoot.transform.position - rightTopLeg.transform.position).normalized;
+                    Step2LeftLegStandingStraightDir = (leftFoot.transform.position - leftTopLeg.transform.position).normalized;
+                    break;
                 case 7:
+                    Step3IsRight = isRight;
+                    
+                    Step3RightLegForwardExtDir = (rightFoot.transform.position - rightTopLeg.transform.position).normalized;
+                    Step3LeftLegForwardExtDir = (leftFoot.transform.position - leftTopLeg.transform.position).normalized;
+                    break;
+                case 8:
+                    Step4IsRight = isRight;
+                    
+                    Step4RightLegSideExtDir = (rightFoot.transform.position - rightTopLeg.transform.position).normalized;
+                    Step4LeftLegSideExtDir = (leftFoot.transform.position - leftTopLeg.transform.position).normalized;
+                    break;
+                case 9:
                     Step7IsRight = isRight;
                     
                     Step7RightThighSitDir = (rightKnee.transform.position - rightTopLeg.transform.position).normalized;
@@ -392,29 +408,17 @@ public class CalibrationManager : MonoBehaviour
                     Step7LeftThighSitDir = (leftKnee.transform.position - leftTopLeg.transform.position).normalized;
                     Step7LeftLowerLegSitDir = (leftFoot.transform.position - leftKnee.transform.position).normalized;
                     break;
-                case 8:
+                case 10:
                     Step8IsRight = isRight;
                     
                     Step8RightLegForwardExtDir = (rightFoot.transform.position - rightTopLeg.transform.position).normalized;
                     Step8LeftLegForwardExtDir = (leftFoot.transform.position - leftTopLeg.transform.position).normalized;
                     break;
-                case 9:
+                case 11:
                     Step9IsRight = isRight;
                     
                     Step9RightLegSideExtDir = (rightFoot.transform.position - rightTopLeg.transform.position).normalized;
                     Step9LeftLegSideExtDir = (leftFoot.transform.position - leftTopLeg.transform.position).normalized;
-                    break;
-                case 10:
-                    Step10IsRight = isRight;
-                    
-                    Step10RightArmDownDir = (rightWrist.transform.position - rightShoulder.transform.position).normalized;
-                    Step10LeftArmDownDir = (leftWrist.transform.position - leftShoulder.transform.position).normalized;
-                    break;
-                case 11:
-                    Step11IsRight = isRight;
-                    
-                    Step11RightArmSideDir = (rightWrist.transform.position - rightShoulder.transform.position).normalized;
-                    Step11LeftArmSideDir = (leftWrist.transform.position - leftShoulder.transform.position).normalized;
                     break;
                 default:
                     Debug.Log("Something went wrong...");
@@ -600,11 +604,20 @@ public class CalibrationManager : MonoBehaviour
                         _ => "none"
                     };
 
-                    actionText.text = "Select " + excersiseType + " movement for " + minigameName;
+                    // The walkthrough shows this above the choices, where it has to fit on one line.
+                    actionText.text = arrowKeysChangeStep
+                        ? $"{(excersiseType == "upper body" ? "Arm" : "Leg")} movement for {minigameName}"
+                        : "Select " + excersiseType + " movement for " + minigameName;
 
                     int[] choices = excersiseType == "upper body" ? upperBodyMovements : lowerBodyMovements;
+                    // One colour per game, dark enough to stay readable on the paper.
+                    string gameColor = minigameName == "fishing" ? "#2A5F8A" : "#8A5F00";
                     descriptionText.text = string.Join("\n", choices.Select((choice, index) =>
-                        (index == selectedExcersiseIndex ? "> " : "") + GetDisplayMovementName(choice)));
+                    {
+                        string movementName = GetDisplayMovementName(choice);
+                        if (index != selectedExcersiseIndex) return movementName;
+                        return arrowKeysChangeStep ? $"<color={gameColor}>> {movementName}</color>" : "> " + movementName;
+                    }));
                 }
                 else if (arrowKeysChangeStep && !ChosenMovementsCaptured)
                 {

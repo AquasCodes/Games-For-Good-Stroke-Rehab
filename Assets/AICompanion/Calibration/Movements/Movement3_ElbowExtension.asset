@@ -20,7 +20,7 @@ MonoBehaviour:
   loopFrames: 1
   cues:
   - atSeconds: 0
-    text: Now an arm movement. Keep your elbow pointing down, and bend your forearm toward your chest.
+    text: Let's start with an arm movement. Keep your elbow pointing down, and bend your forearm toward your chest.
     audioClip: {fileID: 0}
     showFrame: -1
     enabled: 1

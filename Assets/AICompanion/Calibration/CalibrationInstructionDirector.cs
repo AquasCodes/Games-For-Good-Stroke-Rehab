@@ -20,7 +20,7 @@ public class CalibrationInstructionDirector : MonoBehaviour
     public TextMeshProUGUI stepLabel;
 
     [Header("Instructions (one per movement, in game order)")]
-    [Tooltip("1 Back Knee Bend, 2 Leg Sweep, 3 Elbow Extension, 4 Leg Sweep Seated, 5 Side Arm Raise.")]
+    [Tooltip("1 Elbow Extension, 2 Side Arm Raise, 3 Back Knee Bend, 4 Leg Sweep, 5 Leg Sweep Seated.")]
     public MovementInstruction[] movements = new MovementInstruction[5];
     [Tooltip("Optional: played when the player reaches 'choose your movements'.")]
     public MovementInstruction selection;
@@ -29,7 +29,7 @@ public class CalibrationInstructionDirector : MonoBehaviour
     [Tooltip("Start instructions automatically when a movement begins. Untick to control them from the preview panel only.")]
     public bool autoPlay = true;
     [Tooltip("Which movement each of the 12 calibration poses belongs to (index = pose number).")]
-    public int[] movementOfPose = { 0, 0, 1, 1, 1, 2, 2, 3, 3, 3, 4, 4 };
+    public int[] movementOfPose = { 0, 0, 1, 1, 2, 2, 3, 3, 3, 4, 4, 4 };
 
     public int CurrentMovement { get { return _movement; } }
 

@@ -8,9 +8,38 @@ This document describes five rehabilitation movements used in Highland Coasts. C
 
 ---
 
+# Upper Body
+
+### **Upper Body** 1
+
+**Primary Target Synergy:** Upper-extremity flexion synergy and lower-extremity extensor synergy
+
+**Exercise: Elbow extension/ arm reach**
+
+Animation: [ElbowExtension\_Standing.mp4](https://drive.google.com/file/d/1zDcRgs_dMR74dduC4Dwa_Bx9uGcjAwaV/view?usp=drive_link)
+
+**Movement: [Upper Body 1 - Arm reach](https://drive.google.com/drive/folders/1K5P0ZABFXnXpfzdX8v9zqnvojnvCbVJP?usp=drive_link)**
+
+* Start with your elbow bent, forearm against your chest and, palm facing your body, then extend your hand out in a grasping motion, reaching outward.  Move within the prescribed comfortable range, then bend the elbow back in place to return.  
+* Keep the torso stable and avoid leaning forward or shrugging the shoulder to reach the target.
+
+### **Upper Body **2
+
+**Primary Target Synergy:** Upper-extremity flexion synergy
+
+#### **Exercise: Side Arm Raise with Elbow Extended**
+
+Animation: [SideArmRaise\_Standing.mp4](https://drive.google.com/file/d/1GhfSm2ugsSq1Ty7-2_jhci9VNijUrCvi/view?usp=drive_link)
+
+**Movement:** [Best Arm Exercises for Stroke Patients (Level 3\)](https://www.youtube.com/watch?v=hpTTAmCYEsc&t=254s)
+
+- Move the arm outward to the side while maintaining elbow extension (keeping the elbow locked). Avoid shrugging or leaning. Lower slowly within the clinician-selected range, no higher than shoulder level.
+
+
+
 ## Lower Body
 
-### **Lower Body**
+### **Lower Body** 1
 
 **Primary Target Synergy:** **Upper-extremity flexion synergy and lower-extremity extensor synergy**
 
@@ -27,7 +56,7 @@ Animation: [SingleLegStance\_Standing.mp4](https://drive.google.com/file/d/1ewkU
 * If you’re comfortable with doing it, alternate legs each repetition  
 * Lower levels: lift the back foot only slightly, hold for shorter times, and use more rail support; higher levels: tuck the heel higher, hold longer, and grip the rails more lightly
 
-### **Lower Body**
+### **Lower Body **2
 
 **Primary Target Synergy: lower-extremity extensor synergy**
 
@@ -43,9 +72,7 @@ Animation: [LegSweep\_Standing.mp4](https://drive.google.com/file/d/1Ya_L0WgiIkn
 * Keep your foot low to the ground  
 * Lower levels: side-only sweep; higher levels: full front-to-side sweep
 
-## Upper Body
-
-### **Lower Body**
+### **Lower Body **3
 
 **Primary Target Synergy: lower-extremity extensor synergy**
 
@@ -58,29 +85,4 @@ Animation: [LegSweep\_Seated.mp4](https://drive.google.com/file/d/1rGnEsmP5ppJUT
 * While seated, extend your knee outward- lifting your foot off of the ground,  
 * Maintain this outward position while slowly straightening the knee within the prescribed comfortable range.  
 * Keep the pelvis stable and prevent the thigh from drifting inward. Bend the knee, then return to the starting position.
-
-### **Upper Body**
-
-**Primary Target Synergy:** Upper-extremity flexion synergy and lower-extremity extensor synergy
-
-**Exercise: Elbow extension/ arm reach**
-
-Animation: [ElbowExtension\_Standing.mp4](https://drive.google.com/file/d/1zDcRgs_dMR74dduC4Dwa_Bx9uGcjAwaV/view?usp=drive_link)
-
-**Movement: [Upper Body 1 - Arm reach](https://drive.google.com/drive/folders/1K5P0ZABFXnXpfzdX8v9zqnvojnvCbVJP?usp=drive_link)**
-
-* Start with your elbow bent, forearm against your chest and, palm facing your body, then extend your hand out in a grasping motion, reaching outward.  Move within the prescribed comfortable range, then bend the elbow back in place to return.  
-* Keep the torso stable and avoid leaning forward or shrugging the shoulder to reach the target.
-
-### **Upper Body**
-
-**Primary Target Synergy:** Upper-extremity flexion synergy
-
-#### **Exercise: Side Arm Raise with Elbow Extended**
-
-Animation: [SideArmRaise\_Standing.mp4](https://drive.google.com/file/d/1GhfSm2ugsSq1Ty7-2_jhci9VNijUrCvi/view?usp=drive_link)
-
-**Movement:** [Best Arm Exercises for Stroke Patients (Level 3\)](https://www.youtube.com/watch?v=hpTTAmCYEsc&t=254s)
-
-Move the arm outward to the side while maintaining elbow extension (keeping the elbow locked). Avoid shrugging or leaning. Lower slowly within the clinician-selected range, no higher than shoulder level.
 

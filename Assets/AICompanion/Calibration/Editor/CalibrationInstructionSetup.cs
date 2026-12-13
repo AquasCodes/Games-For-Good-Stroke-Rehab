@@ -29,12 +29,23 @@ public static class CalibrationInstructionSetup
         public string[] texts;
     }
 
+    // In game order. The numbers in the file names are only names.
     static readonly Starter[] Starters =
     {
+        new Starter { file = "Movement3_ElbowExtension", name = "Elbow Extension",
+            times = new[] { 0f, 8f },
+            texts = new[] {
+                "Let's start with an arm movement. Keep your elbow pointing down, and bend your forearm toward your chest.",
+                "Then reach your arm forward in front of you, as far as is comfortable." } },
+        new Starter { file = "Movement5_SideArmRaise", name = "Side Arm Raise",
+            times = new[] { 0f, 7f },
+            texts = new[] {
+                "Another arm movement. Stand with both feet planted and both arms down at your sides.",
+                "Keep your arm straight, and raise it up out to the side." } },
         new Starter { file = "Movement1_BackKneeBend", name = "Back Knee Bend",
             times = new[] { 0f, 8f },
             texts = new[] {
-                "Let's start with the back knee bend. Stand tall, with your legs straight down, side by side.",
+                "Now the back knee bend. Stand tall, with your legs straight down, side by side.",
                 "Now bend one knee backward, so your foot lifts up behind you. Keep your thigh pointing straight down." } },
         new Starter { file = "Movement2_LegSweep", name = "Leg Sweep",
             times = new[] { 0f, 7f, 13f },
@@ -42,22 +53,12 @@ public static class CalibrationInstructionSetup
                 "Next is the leg sweep. Stand with your legs together, pointing straight down.",
                 "Keep your leg straight, and raise it out in front of you.",
                 "Then swing it out to the side, still nice and straight." } },
-        new Starter { file = "Movement3_ElbowExtension", name = "Elbow Extension",
-            times = new[] { 0f, 8f },
-            texts = new[] {
-                "Now an arm movement. Keep your elbow pointing down, and bend your forearm toward your chest.",
-                "Then reach your arm forward in front of you, as far as is comfortable." } },
         new Starter { file = "Movement4_LegSweepSeated", name = "Leg Sweep Seated",
             times = new[] { 0f, 7f, 13f },
             texts = new[] {
                 "This one is done sitting down. Sit in the chair with both feet planted on the ground.",
                 "Lift one leg forward, so your foot points out in front of you.",
                 "Then, with your leg still in the air, turn it out to the side." } },
-        new Starter { file = "Movement5_SideArmRaise", name = "Side Arm Raise",
-            times = new[] { 0f, 7f },
-            texts = new[] {
-                "Last one. Stand with both feet planted and both arms down at your sides.",
-                "Keep your arm straight, and raise it up out to the side." } },
         new Starter { file = "Selection_ChooseMovements", name = "Choose your movements",
             times = new[] { 0f },
             texts = new[] {
