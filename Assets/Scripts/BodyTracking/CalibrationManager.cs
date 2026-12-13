@@ -607,8 +607,14 @@ public class CalibrationManager : MonoBehaviour
                     actionText.text = "Select " + excersiseType + " movement for " + minigameName;
 
                     int[] choices = excersiseType == "upper body" ? upperBodyMovements : lowerBodyMovements;
+                    // One colour per game, dark enough to stay readable on the paper.
+                    string gameColor = minigameName == "fishing" ? "#2A5F8A" : "#8A5F00";
                     descriptionText.text = string.Join("\n", choices.Select((choice, index) =>
-                        (index == selectedExcersiseIndex ? "> " : "") + GetDisplayMovementName(choice)));
+                    {
+                        string movementName = GetDisplayMovementName(choice);
+                        if (index != selectedExcersiseIndex) return movementName;
+                        return arrowKeysChangeStep ? $"<color={gameColor}>> {movementName}</color>" : "> " + movementName;
+                    }));
                 }
                 else if (arrowKeysChangeStep && !ChosenMovementsCaptured)
                 {
