@@ -53,6 +53,7 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
 
     int activeMovement = -1;
     int step = -1;
+    // Stays chosen for every following pose until the other side is picked.
     bool? patientRight;
     bool isPoseStep = true;
     bool wasTracking;
@@ -140,8 +141,6 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
         if (activeMovement != selected)
         {
             activeMovement = selected;
-            // The games use one side per movement, so each movement asks for its own.
-            ChooseSide(null);
             PlayDemo(selected);
         }
 
@@ -182,11 +181,11 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
     void ChooseLeft() => ChooseSide(false);
     void ChooseRight() => ChooseSide(true);
 
-    void ChooseSide(bool? right)
+    void ChooseSide(bool right)
     {
         patientRight = right;
-        leftSide.GetComponent<CompanionScribble>().SetTone(right == false);
-        rightSide.GetComponent<CompanionScribble>().SetTone(right == true);
+        leftSide.GetComponent<CompanionScribble>().SetTone(!right);
+        rightSide.GetComponent<CompanionScribble>().SetTone(right);
         RefreshHint();
     }
 

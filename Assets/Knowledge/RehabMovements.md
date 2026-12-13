@@ -33,7 +33,7 @@ Animation: [SideArmRaise\_Standing.mp4](https://drive.google.com/file/d/1GhfSm2u
 
 **Movement:** [Best Arm Exercises for Stroke Patients (Level 3\)](https://www.youtube.com/watch?v=hpTTAmCYEsc&t=254s)
 
-Move the arm outward to the side while maintaining elbow extension (keeping the elbow locked). Avoid shrugging or leaning. Lower slowly within the clinician-selected range, no higher than shoulder level.
+- Move the arm outward to the side while maintaining elbow extension (keeping the elbow locked). Avoid shrugging or leaning. Lower slowly within the clinician-selected range, no higher than shoulder level.
 
 
 
