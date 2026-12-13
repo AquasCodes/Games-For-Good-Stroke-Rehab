@@ -294,23 +294,22 @@ public class CalibrationManager : MonoBehaviour
     private void OnLeftConfirm(InputAction.CallbackContext _)
     {
         if (arrowKeysChangeStep) PreviousStep();
-        else CaptureSide(true);
+        else CaptureSide(patientRight: true); // flipped because the camera's left is the player's right
     }
     
     private void OnRightConfirm(InputAction.CallbackContext _)
     {
         if (arrowKeysChangeStep) NextStep();
-        else CaptureSide(false);
+        else CaptureSide(patientRight: false); // flipped because the camera's right is the player's left
     }
 
     /// <summary>
-    /// Records the current pose for the side on the left or right of the screen and moves on.
+    /// Records the current pose for the patient's own right or left side and moves on.
     /// Returns false when there is no tracked body to record.
     /// </summary>
-    public bool CaptureSide(bool screenLeft)
+    public bool CaptureSide(bool patientRight)
     {
-        // flipped because the camera's left is the player's right
-        return ActionConfirm(isRight: screenLeft);
+        return ActionConfirm(isRight: patientRight);
     }
 
     private bool ActionConfirm(bool isRight)

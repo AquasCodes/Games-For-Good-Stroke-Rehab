@@ -224,7 +224,7 @@ public class ClimbingInputReader : MonoBehaviour
             }
 
 
-            if (CalibrationManager.FishingMovementUpperBody == 0)
+            if (CalibrationManager.RockClimbingMovementUpperBody == 0)
             {
                 // Elbow extension
                 GameObject shoulder = CalibrationManager.Step5IsRight ? rightShoulder : leftShoulder;
@@ -266,7 +266,7 @@ public class ClimbingInputReader : MonoBehaviour
                         // Debug.Log("arm unextend");
                     }
                 }
-            } else if (CalibrationManager.FishingMovementUpperBody == 1)
+            } else if (CalibrationManager.RockClimbingMovementUpperBody == 1)
             {
                 // Side arm raise
                 GameObject shoulder = CalibrationManager.Step10IsRight ? rightShoulder : leftShoulder;
@@ -309,7 +309,7 @@ public class ClimbingInputReader : MonoBehaviour
                 }
             }
 
-            if (CalibrationManager.FishingMovementLowerBody == 0)
+            if (CalibrationManager.RockClimbingMovementLowerBody == 0)
             {
                 // Back knee bend
                 GameObject topLeg = CalibrationManager.Step0IsRight ? rightTopLeg : leftTopLeg;
@@ -363,7 +363,7 @@ public class ClimbingInputReader : MonoBehaviour
                     }
                 }
             }
-            else if (CalibrationManager.FishingMovementLowerBody == 1)
+            else if (CalibrationManager.RockClimbingMovementLowerBody == 1)
             {
                 // Leg Sweep
                 GameObject topLeg = CalibrationManager.Step2IsRight ? rightTopLeg : leftTopLeg;
@@ -418,7 +418,7 @@ public class ClimbingInputReader : MonoBehaviour
                         break;
                 }
             }
-            else if (CalibrationManager.FishingMovementLowerBody == 2)
+            else if (CalibrationManager.RockClimbingMovementLowerBody == 2)
             {
                 // Leg Sweep Seated
                 GameObject topLeg = CalibrationManager.Step7IsRight ? rightTopLeg : leftTopLeg;

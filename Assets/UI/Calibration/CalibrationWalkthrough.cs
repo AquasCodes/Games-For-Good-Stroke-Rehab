@@ -158,12 +158,12 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
         return true;
     }
 
-    void CaptureLeft() => Capture(screenLeft: true);
-    void CaptureRight() => Capture(screenLeft: false);
+    void CaptureLeft() => Capture(patientRight: false);
+    void CaptureRight() => Capture(patientRight: true);
 
-    void Capture(bool screenLeft)
+    void Capture(bool patientRight)
     {
-        if (!calibration.CaptureSide(screenLeft))
+        if (!calibration.CaptureSide(patientRight))
             status.text = "Can't record this pose: no tracked body";
     }
 
