@@ -20,7 +20,7 @@ MonoBehaviour:
   loopFrames: 1
   cues:
   - atSeconds: 0
-    text: Let's start with the back knee bend. Stand tall, with your legs straight down, side by side.
+    text: Now the back knee bend. Stand tall, with your legs straight down, side by side.
     audioClip: {fileID: 0}
     showFrame: -1
     enabled: 1

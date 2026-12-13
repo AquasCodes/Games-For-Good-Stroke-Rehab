@@ -204,7 +204,7 @@ GameObject:
   - component: {fileID: 11983236}
   - component: {fileID: 11983235}
   m_Layer: 0
-  m_Name: Elbow Extension
+  m_Name: Back Knee Bend
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -403,7 +403,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Elbow extension/ arm reach
+  m_text: Single Leg Stance with Soft Knee
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: a72284dc7adb7144794092dbc87a77b8, type: 2}
   m_sharedMaterial: {fileID: -2240387628095565732, guid: a72284dc7adb7144794092dbc87a77b8, type: 2}
@@ -2440,7 +2440,7 @@ GameObject:
   - component: {fileID: 405400744}
   - component: {fileID: 405400743}
   m_Layer: 0
-  m_Name: Leg Sweep Seated
+  m_Name: Leg Sweep
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2779,7 +2779,7 @@ GameObject:
   - component: {fileID: 498024940}
   - component: {fileID: 498024939}
   m_Layer: 0
-  m_Name: Back Knee Bend
+  m_Name: Elbow Extension
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -3197,7 +3197,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Seated Knee extension with Hip Abduction
+  m_text: Front-to-Side Leg Sweep
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: a72284dc7adb7144794092dbc87a77b8, type: 2}
   m_sharedMaterial: {fileID: -2240387628095565732, guid: a72284dc7adb7144794092dbc87a77b8, type: 2}
@@ -3224,7 +3224,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 24.9
+  m_fontSize: 25
   m_fontSizeBase: 25
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -3844,7 +3844,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Front-to-Side Leg Sweep
+  m_text: Side Arm Raise with Elbow Extended
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: a72284dc7adb7144794092dbc87a77b8, type: 2}
   m_sharedMaterial: {fileID: -2240387628095565732, guid: a72284dc7adb7144794092dbc87a77b8, type: 2}
@@ -10217,7 +10217,7 @@ MonoBehaviour:
   filledBadge: {fileID: -4743828773669895704, guid: ba16c4cb559bcb14f9203d6122d82223, type: 2}
   movements:
   - posture: standing
-    clip: {fileID: 32900000, guid: f5e07ba3dbae10e498ac0ccc915c2e84, type: 3}
+    clip: {fileID: 32900000, guid: 1b0fb2aaec5b8bf479efa04b9089fffc, type: 3}
     rowOpacity: {fileID: 498024939}
     row: {fileID: 498024940}
     badge: {fileID: 1740518229}
@@ -10225,7 +10225,7 @@ MonoBehaviour:
     label: {fileID: 1883325770}
     check: {fileID: 1975966157}
   - posture: standing
-    clip: {fileID: 32900000, guid: c17f638b0167a0c4993422d1ffc3ecec, type: 3}
+    clip: {fileID: 32900000, guid: c64b555a2413d5b478602b25f9a182a5, type: 3}
     rowOpacity: {fileID: 1763667649}
     row: {fileID: 1763667650}
     badge: {fileID: 66948618}
@@ -10233,23 +10233,23 @@ MonoBehaviour:
     label: {fileID: 650745904}
     check: {fileID: 1092973901}
   - posture: standing
-    clip: {fileID: 32900000, guid: 1b0fb2aaec5b8bf479efa04b9089fffc, type: 3}
+    clip: {fileID: 32900000, guid: f5e07ba3dbae10e498ac0ccc915c2e84, type: 3}
     rowOpacity: {fileID: 11983235}
     row: {fileID: 11983236}
     badge: {fileID: 985702205}
     number: {fileID: 539323486}
     label: {fileID: 31942017}
     check: {fileID: 1843071715}
-  - posture: seated
-    clip: {fileID: 32900000, guid: 21cc25745d127a54da30b90559fc3134, type: 3}
+  - posture: standing
+    clip: {fileID: 32900000, guid: c17f638b0167a0c4993422d1ffc3ecec, type: 3}
     rowOpacity: {fileID: 405400743}
     row: {fileID: 405400744}
     badge: {fileID: 767300074}
     number: {fileID: 1732234500}
     label: {fileID: 535120036}
     check: {fileID: 602952295}
-  - posture: standing
-    clip: {fileID: 32900000, guid: c64b555a2413d5b478602b25f9a182a5, type: 3}
+  - posture: seated
+    clip: {fileID: 32900000, guid: 21cc25745d127a54da30b90559fc3134, type: 3}
     rowOpacity: {fileID: 1676523000}
     row: {fileID: 1676523001}
     badge: {fileID: 978311322}
@@ -11112,7 +11112,7 @@ GameObject:
   - component: {fileID: 1676523001}
   - component: {fileID: 1676523000}
   m_Layer: 0
-  m_Name: Side Arm Raise
+  m_Name: Leg Sweep Seated
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -11881,7 +11881,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Side Arm Raise with Elbow Extended
+  m_text: Seated Knee extension with Hip Abduction
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: a72284dc7adb7144794092dbc87a77b8, type: 2}
   m_sharedMaterial: {fileID: -2240387628095565732, guid: a72284dc7adb7144794092dbc87a77b8, type: 2}
@@ -11908,7 +11908,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 25
+  m_fontSize: 24.9
   m_fontSizeBase: 25
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -11974,7 +11974,7 @@ GameObject:
   - component: {fileID: 1763667650}
   - component: {fileID: 1763667649}
   m_Layer: 0
-  m_Name: Leg Sweep
+  m_Name: Side Arm Raise
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -13618,7 +13618,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Single Leg Stance with Soft Knee
+  m_text: Elbow extension/ arm reach
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: a72284dc7adb7144794092dbc87a77b8, type: 2}
   m_sharedMaterial: {fileID: -2240387628095565732, guid: a72284dc7adb7144794092dbc87a77b8, type: 2}

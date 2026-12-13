@@ -20,7 +20,7 @@ MonoBehaviour:
   loopFrames: 1
   cues:
   - atSeconds: 0
-    text: Last one. Stand with both feet planted and both arms down at your sides.
+    text: Another arm movement. Stand with both feet planted and both arms down at your sides.
     audioClip: {fileID: 0}
     showFrame: -1
     enabled: 1
