@@ -88,6 +88,17 @@ public class CalibrationManager : MonoBehaviour
         })
     };
 
+    // Shown on its own screen before each movement, in the same order. Recording there saves the movement's starting pose.
+    // Elbow extension starts bent: the games count a repetition when the arm goes from bent to straight.
+    private static readonly string[] RestPrompts =
+    {
+        "Let's get ready. Stand comfortably, with your elbow bent and your hand resting near your chest.",
+        "Lower your arm and relax. Return to your normal standing position.",
+        "Lower your arm and relax. Stand comfortably, with both feet on the floor.",
+        "Lower your leg and relax. Return to your normal standing position, with both feet on the floor.",
+        "Lower your leg and relax. When you feel steady, sit down with both feet flat on the floor."
+    };
+
     // These orders are consumed by the minigame input readers.
     private static readonly int[] upperBodyMovements = { 0, 1 };
     private static readonly int[] lowerBodyMovements = { 2, 3, 4 };
@@ -114,7 +125,18 @@ public class CalibrationManager : MonoBehaviour
     private const int FinalSelectionStep = 4;
     private readonly bool[] capturedPoses = new bool[PoseCount];
 
-    public bool CanGoToPreviousStep => state == CalibrationState.PoseSelection || poseCalibrationIndex > 0;
+    /// <summary>True on the rest screen before a movement. The pose index is already that movement's first pose.</summary>
+    public bool IsResting { get; private set; }
+
+    /// <summary>
+    /// With rest screens, the starting pose is recorded while resting and every furthest reach on its own step.
+    /// The first step is only there to read. Without rest screens, every step records.
+    /// </summary>
+    public bool CanRecordPose => state == CalibrationState.PoseCalibration &&
+                                 (!arrowKeysChangeStep || IsResting || GetPoseProgress(poseCalibrationIndex).Pose > 0);
+
+    public bool CanGoToPreviousStep => state == CalibrationState.PoseSelection || poseCalibrationIndex > 0 ||
+                                       (arrowKeysChangeStep && !IsResting);
     public bool CanGoToNextStep => state == CalibrationState.PoseCalibration || poseCalibrationIndex < FinalSelectionStep;
 
     /// <summary>True when this pose (0-11) was recorded, not just stepped past.</summary>
@@ -145,6 +167,7 @@ public class CalibrationManager : MonoBehaviour
 
     private void Awake()
     {
+        IsResting = arrowKeysChangeStep;
         inputMap = inputActions.FindActionMap("Calibration", true);
         confirmAction = inputMap.FindAction("Confirm", true);
         confirmLeftAction = inputMap.FindAction("ConfirmLeft", true);
@@ -309,7 +332,7 @@ public class CalibrationManager : MonoBehaviour
 
     /// <summary>
     /// Records the current pose for the patient's own right or left side and moves on.
-    /// Returns false when there is no tracked body to record.
+    /// Returns false when this screen does not record, or when there is no tracked body.
     /// </summary>
     public bool CaptureSide(bool patientRight)
     {
@@ -318,7 +341,7 @@ public class CalibrationManager : MonoBehaviour
 
     private bool ActionConfirm(bool isRight)
     {
-        if (state == CalibrationState.PoseCalibration)
+        if (CanRecordPose)
         {
             if (!TryGetLimbs())
             {
@@ -426,7 +449,7 @@ public class CalibrationManager : MonoBehaviour
             }
             
             capturedPoses[poseCalibrationIndex] = true;
-            AdvancePose();
+            NextStep();
             return true;
         }
 
@@ -441,6 +464,10 @@ public class CalibrationManager : MonoBehaviour
             poseCalibrationIndex = 0;
             state = CalibrationState.PoseSelection;
         }
+        else
+        {
+            IsResting = arrowKeysChangeStep && GetPoseProgress(poseCalibrationIndex).Pose == 0;
+        }
 
         UpdateText();
     }
@@ -449,7 +476,12 @@ public class CalibrationManager : MonoBehaviour
     public void NextStep()
     {
         if (!CanGoToNextStep) return;
-        if (state == CalibrationState.PoseCalibration) AdvancePose();
+        if (IsResting)
+        {
+            IsResting = false;
+            UpdateText();
+        }
+        else if (state == CalibrationState.PoseCalibration) AdvancePose();
         else ChooseMovement();
     }
 
@@ -554,6 +586,16 @@ public class CalibrationManager : MonoBehaviour
 
     public void PreviousStep()
     {
+        if (!CanGoToPreviousStep) return;
+        if (arrowKeysChangeStep && !IsResting && state == CalibrationState.PoseCalibration &&
+            GetPoseProgress(poseCalibrationIndex).Pose == 0)
+        {
+            IsResting = true;
+            UpdateText();
+            return;
+        }
+
+        IsResting = false;
         poseCalibrationIndex--;
         if (poseCalibrationIndex < 0)
         {
@@ -580,8 +622,8 @@ public class CalibrationManager : MonoBehaviour
                 var (movement, pose, count) = GetPoseProgress(poseCalibrationIndex);
                 string poseName = $"{GetDisplayMovementName(movement)} ({pose + 1}/{count})";
                 actionText.text = useExerciseListWording ? poseName : "Pose Name: " + poseName;
-                descriptionText.text = useExerciseListWording
-                    ? Movements[movement].Poses[pose]
+                descriptionText.text = IsResting ? RestPrompts[movement]
+                    : useExerciseListWording ? Movements[movement].Poses[pose]
                     : OriginalPoseInstructions[poseCalibrationIndex];
                 confirmText.text = arrowKeysChangeStep ? "" : "Press 'Left Arrow' or 'Right Arrow' to select a side";
                 
