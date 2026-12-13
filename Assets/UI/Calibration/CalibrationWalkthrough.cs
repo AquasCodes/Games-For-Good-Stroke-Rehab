@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using UnityEngine.Video;
 
@@ -24,14 +25,24 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
     [SerializeField] VideoPlayer demo;
     [SerializeField] RawImage demoImage;
     [SerializeField] TMP_Text demoMessage;
-    [SerializeField] TMP_Text movementCount, movementName, posePrompt, posture, trackingLabel, status;
+    [SerializeField] TMP_Text movementCount, movementName, posePrompt, posture, trackingLabel;
+    [Tooltip("Short hint under the Left and Right buttons: what to do next, or why a pose was not recorded.")]
+    [SerializeField] TMP_Text hint;
     [SerializeField] GameObject postureTag;
     [SerializeField] Image trackingDot;
     [SerializeField] Button skip;
     [SerializeField] Button back, previousStep, nextStep;
-    [Tooltip("Shown while recording poses. Left and Right are the sides as seen on screen.")]
+    [Tooltip("Shown while recording poses. Left and Right choose the player's own side; they do not record.")]
     [SerializeField] GameObject sideButtons;
     [SerializeField] Button leftSide, rightSide;
+    [Tooltip("Records the current pose for the chosen side.")]
+    [SerializeField] Button record;
+    [SerializeField] InputActionReference recordKey;
+    [Header("Step indicator above the instructions")]
+    [SerializeField] GameObject stepIndicator;
+    [SerializeField] TMP_Text stepLabel;
+    [Tooltip("One dot per step. Needs as many as the longest movement has.")]
+    [SerializeField] Image[] stepDots;
     [SerializeField] Sprite ring, filledBadge;
     [SerializeField] Movement[] movements;
 
@@ -42,6 +53,7 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
 
     int activeMovement = -1;
     int step = -1;
+    bool? patientRight;
     bool isPoseStep = true;
     bool wasTracking;
     bool leaving;
@@ -59,8 +71,10 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
         back.onClick.AddListener(BackToCustomization);
         previousStep.onClick.AddListener(calibration.PreviousStep);
         nextStep.onClick.AddListener(calibration.NextStep);
-        leftSide.onClick.AddListener(CaptureLeft);
-        rightSide.onClick.AddListener(CaptureRight);
+        leftSide.onClick.AddListener(ChooseLeft);
+        rightSide.onClick.AddListener(ChooseRight);
+        record.onClick.AddListener(Record);
+        recordKey.action.performed += OnRecordKey;
         for (int i = 0; i < movements.Length; i++)
             movements[i].label.text = CalibrationManager.GetMovementName(i);
         demoImage.enabled = false;
@@ -76,8 +90,10 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
         back.onClick.RemoveListener(BackToCustomization);
         previousStep.onClick.RemoveListener(calibration.PreviousStep);
         nextStep.onClick.RemoveListener(calibration.NextStep);
-        leftSide.onClick.RemoveListener(CaptureLeft);
-        rightSide.onClick.RemoveListener(CaptureRight);
+        leftSide.onClick.RemoveListener(ChooseLeft);
+        rightSide.onClick.RemoveListener(ChooseRight);
+        record.onClick.RemoveListener(Record);
+        recordKey.action.performed -= OnRecordKey;
         demo.Stop();
     }
 
@@ -98,8 +114,10 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
         {
             var (movement, pose, poseCount) = CalibrationManager.GetPoseProgress(index);
             selected = movement;
-            posePrompt.text = $"Pose {pose + 1} of {poseCount}";
+            ShowStepIndicator(index - pose, pose, poseCount);
         }
+        stepIndicator.SetActive(capture);
+        posePrompt.gameObject.SetActive(!capture);
         movementCount.text = capture ? $"Movement {selected + 1} of {movements.Length}" : "Calibration";
         movementName.text = capture ? CalibrationManager.GetMovementName(selected)
             : index == 4 ? "Ready to play" : "Choose movements";
@@ -111,6 +129,7 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
         previousStep.gameObject.SetActive(calibration.CanGoToPreviousStep);
         nextStep.gameObject.SetActive(calibration.CanGoToNextStep);
         sideButtons.SetActive(capture);
+        record.gameObject.SetActive(capture);
         postureTag.SetActive(capture);
         posture.gameObject.SetActive(capture);
         if (capture) posture.text = movements[selected].posture;
@@ -121,6 +140,8 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
         if (activeMovement != selected)
         {
             activeMovement = selected;
+            // The games use one side per movement, so each movement asks for its own.
+            ChooseSide(null);
             PlayDemo(selected);
         }
 
@@ -132,14 +153,14 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
         if (!Leave("HubScene", "The hub is unavailable.")) return;
         if (UserBodyInterface.GetInstance() is { } body)
             body.inputMode = UserBodyInterface.InputModes.MouseAndKeyboard;
-        status.text = "Opening the hub…";
+        ShowHint("Opening the hub…");
     }
 
     void BackToCustomization()
     {
         if (!Leave("CustomizationScene", "Customization is unavailable.")) return;
         CompanionCustomizationScreen.KeepChoices = true;
-        status.text = "Opening customization…";
+        ShowHint("Opening customization…");
     }
 
     bool Leave(string sceneName, string unavailable)
@@ -147,24 +168,69 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
         if (leaving || FastTravelManager.IsTransitioning) return false;
         if (!FastTravelManager.TravelToScene(sceneName))
         {
-            status.text = unavailable;
+            ShowHint(unavailable, true);
             return false;
         }
 
         leaving = true;
         calibration.enabled = false;
-        foreach (Button button in new[] { skip, back, previousStep, nextStep, leftSide, rightSide })
+        foreach (Button button in new[] { skip, back, previousStep, nextStep, leftSide, rightSide, record })
             button.interactable = false;
         return true;
     }
 
-    void CaptureLeft() => Capture(patientRight: false);
-    void CaptureRight() => Capture(patientRight: true);
+    void ChooseLeft() => ChooseSide(false);
+    void ChooseRight() => ChooseSide(true);
 
-    void Capture(bool patientRight)
+    void ChooseSide(bool? right)
     {
-        if (!calibration.CaptureSide(patientRight))
-            status.text = "Can't record this pose: no tracked body";
+        patientRight = right;
+        leftSide.GetComponent<CompanionScribble>().SetTone(right == false);
+        rightSide.GetComponent<CompanionScribble>().SetTone(right == true);
+        RefreshHint();
+    }
+
+    void OnRecordKey(InputAction.CallbackContext _)
+    {
+        if (leaving || !isPoseStep) return;
+        record.GetComponent<CompanionScribble>().PlayPress();
+        Record();
+    }
+
+    void Record()
+    {
+        if (leaving || !isPoseStep) return;
+        if (patientRight is not { } right)
+            ShowHint("Choose Left or Right first", true);
+        else if (!calibration.CaptureSide(right))
+            ShowHint("Can't record yet: no tracked body", true);
+    }
+
+    void RefreshHint()
+    {
+        ShowHint(!isPoseStep ? ""
+            : patientRight is not { } right ? "Choose the side to record"
+            : !skeleton.HasTracking ? "Waiting for a tracked body"
+            : $"Press Enter to record the {(right ? "right" : "left")} side");
+    }
+
+    void ShowHint(string message, bool problem = false)
+    {
+        hint.text = message;
+        hint.color = problem ? Clay : Bark;
+    }
+
+    void ShowStepIndicator(int firstPose, int pose, int poseCount)
+    {
+        stepLabel.text = $"Step {pose + 1} of {poseCount}";
+        for (int i = 0; i < stepDots.Length; i++)
+        {
+            stepDots[i].gameObject.SetActive(i < poseCount);
+            if (i >= poseCount) continue;
+            bool recorded = calibration.IsPoseCaptured(firstPose + i);
+            stepDots[i].color = recorded ? Leaf : i == pose ? Clay : WithAlpha(Bark, .25f);
+            stepDots[i].rectTransform.localScale = Vector3.one * (i == pose ? 1.3f : 1);
+        }
     }
 
     void RefreshTracking()
@@ -172,11 +238,7 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
         wasTracking = skeleton.HasTracking;
         trackingLabel.text = wasTracking ? "Live" : "Waiting for Captury";
         trackingDot.color = wasTracking ? Sky : new Color32(130, 123, 113, 255);
-        status.text = isPoseStep
-            ? (step < 0 ? "Preparing calibration" : $"Pose {step + 1} of {CalibrationManager.PoseCount}") +
-              (wasTracking ? "" : "  •  Waiting for a tracked body")
-            : step == 4 ? (calibration.ChosenMovementsCaptured ? "Calibration complete" : "Calibration incomplete")
-            : $"Movement choice {step + 1} of 4";
+        RefreshHint();
     }
 
     void PlayDemo(int index)

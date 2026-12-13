@@ -117,6 +117,9 @@ public class CalibrationManager : MonoBehaviour
     public bool CanGoToPreviousStep => state == CalibrationState.PoseSelection || poseCalibrationIndex > 0;
     public bool CanGoToNextStep => state == CalibrationState.PoseCalibration || poseCalibrationIndex < FinalSelectionStep;
 
+    /// <summary>True when this pose (0-11) was recorded, not just stepped past.</summary>
+    public bool IsPoseCaptured(int poseIndex) => capturedPoses[poseIndex];
+
     /// <summary>True when every pose of this movement was recorded, not just stepped past.</summary>
     public bool IsMovementCaptured(int movement)
     {
