@@ -604,7 +604,10 @@ public class CalibrationManager : MonoBehaviour
                         _ => "none"
                     };
 
-                    actionText.text = "Select " + excersiseType + " movement for " + minigameName;
+                    // The walkthrough shows this above the choices, where it has to fit on one line.
+                    actionText.text = arrowKeysChangeStep
+                        ? $"{(excersiseType == "upper body" ? "Arm" : "Leg")} movement for {minigameName}"
+                        : "Select " + excersiseType + " movement for " + minigameName;
 
                     int[] choices = excersiseType == "upper body" ? upperBodyMovements : lowerBodyMovements;
                     // One colour per game, dark enough to stay readable on the paper.
