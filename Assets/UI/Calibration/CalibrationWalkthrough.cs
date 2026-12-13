@@ -35,7 +35,7 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
     [Tooltip("Shown while recording poses. Left and Right choose the player's own side; they do not record.")]
     [SerializeField] GameObject sideButtons;
     [SerializeField] Button leftSide, rightSide;
-    [Tooltip("Records the current pose for the chosen side.")]
+    [Tooltip("Records the current pose for the chosen side. Faded and off on steps that are only read, and until a side is chosen and a body is tracked.")]
     [SerializeField] Button record;
     [SerializeField] InputActionReference recordKey;
     [Header("Step indicator above the instructions")]
@@ -55,6 +55,7 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
     int step = -1;
     // Stays chosen for every following pose until the other side is picked.
     bool? patientRight;
+    CanvasGroup recordOpacity;
     bool isPoseStep = true;
     bool wasTracking;
     bool leaving;
@@ -62,6 +63,8 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
     long lastDemoFrame;
     float lastDemoProgress;
     float nextDemoFrame;
+
+    void Awake() => recordOpacity = record.gameObject.AddComponent<CanvasGroup>();
 
     void OnEnable()
     {
@@ -117,7 +120,7 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
             selected = movement;
             ShowStepIndicator(index - pose, pose, poseCount);
         }
-        stepIndicator.SetActive(capture);
+        stepIndicator.SetActive(capture && !calibration.IsResting);
         posePrompt.gameObject.SetActive(!capture);
         movementCount.text = capture ? $"Movement {selected + 1} of {movements.Length}" : "Calibration";
         movementName.text = capture ? CalibrationManager.GetMovementName(selected)
@@ -192,14 +195,17 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
     void OnRecordKey(InputAction.CallbackContext _)
     {
         if (leaving || !isPoseStep) return;
-        record.GetComponent<CompanionScribble>().PlayPress();
+        // When Record is off, Record() explains why under the side buttons.
+        if (record.interactable) record.GetComponent<CompanionScribble>().PlayPress();
         Record();
     }
 
     void Record()
     {
         if (leaving || !isPoseStep) return;
-        if (patientRight is not { } right)
+        if (!calibration.CanRecordPose)
+            ShowHint("Press the right arrow to continue", true);
+        else if (patientRight is not { } right)
             ShowHint("Choose Left or Right first", true);
         else if (!calibration.CaptureSide(right))
             ShowHint("Can't record yet: no tracked body", true);
@@ -207,7 +213,11 @@ public sealed class CalibrationWalkthrough : MonoBehaviour
 
     void RefreshHint()
     {
+        bool canRecord = !leaving && isPoseStep && calibration.CanRecordPose && patientRight.HasValue && skeleton.HasTracking;
+        record.interactable = canRecord;
+        recordOpacity.alpha = canRecord ? 1 : .35f;
         ShowHint(!isPoseStep ? ""
+            : !calibration.CanRecordPose ? "Press the right arrow when ready"
             : patientRight is not { } right ? "Choose the side to record"
             : !skeleton.HasTracking ? "Waiting for a tracked body"
             : $"Press Enter to record the {(right ? "right" : "left")} side");
