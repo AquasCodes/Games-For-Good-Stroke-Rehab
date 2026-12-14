@@ -318,18 +318,24 @@ MonoBehaviour:
     textColor: {r: 1, g: 1, b: 1, a: 1}
     faintTextColor: {r: 0.75, g: 0.78, b: 0.8, a: 1}
     chooserTitle: How do you want to chat?
-    talkTitle: 9  TALK
+    talkTitle: TALK
     talkNote: 'Speak and listen.
 
-      For a quiet place.'
-    textTitle: 0  TEXT
+      For a quiet place.
+
+
+      <b>Press 9</b>'
+    textTitle: TEXT
     textNote: 'Type and read. No sound.
 
-      For a busy place.'
+      For a busy place.
+
+
+      <b>Press 0</b>'
     screenDim: {r: 0, g: 0, b: 0, a: 0.6}
     cardColor: {r: 0.16, g: 0.18, b: 0.24, a: 0.96}
     cardTextColor: {r: 1, g: 1, b: 1, a: 1}
-    cardSize: {x: 230, y: 140}
+    cardSize: {x: 230, y: 175}
     talkButtonSize: {x: 300, y: 60}
     talkButtonColor: {r: 0.16, g: 0.18, b: 0.24, a: 0.92}
     talkButtonActiveColor: {r: 0.2, g: 0.55, b: 0.42, a: 0.95}

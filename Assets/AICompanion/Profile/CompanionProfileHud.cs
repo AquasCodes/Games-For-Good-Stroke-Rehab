@@ -16,7 +16,8 @@ public sealed class CompanionProfileHud : MonoBehaviour
     public enum CompanionPresence { PortraitOnly, CompanionVisible }
 
     const string ResourcePath = "CompanionProfileHud";
-    static readonly string[] GameplayScenes = { "HubScene", "FishingMiniGameScene", "RockClimbingMinigameScene" };
+    // AvatarTest is the sandbox for checking the companion; it is not in the build.
+    static readonly string[] GameplayScenes = { "HubScene", "FishingMiniGameScene", "RockClimbingMinigameScene", "AvatarTest" };
 
     [Header("UI")]
     [SerializeField] Button portraitButton;
