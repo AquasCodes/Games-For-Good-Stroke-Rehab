@@ -318,11 +318,11 @@ MonoBehaviour:
     textColor: {r: 1, g: 1, b: 1, a: 1}
     faintTextColor: {r: 0.75, g: 0.78, b: 0.8, a: 1}
     chooserTitle: How do you want to chat?
-    talkTitle: TALK
+    talkTitle: 9  TALK
     talkNote: 'Speak and listen.
 
       For a quiet place.'
-    textTitle: TEXT
+    textTitle: 0  TEXT
     textNote: 'Type and read. No sound.
 
       For a busy place.'

@@ -164,6 +164,8 @@ public class AvatarBrain : MonoBehaviour
     public State CurrentState { get { return _state; } }
     public bool IsSpeaking { get { return _state == State.Speaking; } }
     public bool TextMode { get { return _mode == ChatMode.Text; } }
+    /// <summary>True while the start screen (TALK or TEXT) is waiting for a choice.</summary>
+    public bool Choosing { get { return isActiveAndEnabled && _mode == ChatMode.Ask && _state != State.Error; } }
     /// <summary>True when the live line is the talk engine right now.</summary>
     public bool LiveActive
     {
@@ -319,12 +321,7 @@ public class AvatarBrain : MonoBehaviour
             return;
         }
 
-        StopAllCoroutines();
-        if (live != null && live.Connected) live.Disconnect();
-        if (_recording != null) { Microphone.End(_mic); _recording = null; }
-        if (voice != null) voice.Stop();
-        _typed = ""; _typing = false; _buttonHeld = false;
-        _state = State.Idle; _status = "";
+        StopChat();
 
         _mode = m;
         Debug.Log("[AvatarKit] mode: " + (m == ChatMode.Text ? "TEXT (type and read)" :
@@ -336,6 +333,26 @@ public class AvatarBrain : MonoBehaviour
 
         if (!_booted) { _booted = true; StartCoroutine(Boot()); }
         else if (LiveActive) StartCoroutine(StartLive(false));
+    }
+
+    /// <summary>End the current chat and go back to the start screen, so the
+    /// person can pick TALK or TEXT again. Does nothing before the first
+    /// choice, or when Start Mode skips the start screen.</summary>
+    public void ReturnToChooser()
+    {
+        if (startMode != ChatMode.Ask || _mode == ChatMode.Ask || _state == State.Error) return;
+        StopChat();
+        _mode = ChatMode.Ask;
+    }
+
+    void StopChat()
+    {
+        StopAllCoroutines();
+        if (live != null) live.Disconnect();
+        if (_recording != null) { Microphone.End(_mic); _recording = null; }
+        if (voice != null) voice.Stop();
+        _typed = ""; _typing = false; _buttonHeld = false;
+        _state = State.Idle; _status = "";
     }
 
     /// <summary>Fold in any journal left over from last session BEFORE the
