@@ -9,10 +9,10 @@ EditorBuildSettings:
     path: Assets/Scenes/MainScenes/TitleScene.unity
     guid: 9a8070bf1cd912b41824554037efa5cf
   - enabled: 1
-    path: Assets/Scenes/CustomizationScene.unity
+    path: Assets/Scenes/MainScenes/CustomizationScene.unity
     guid: ed5a15e0409124a4cb1d3426cf8c16ac
   - enabled: 1
-    path: Assets/Scenes/CaliberationScene2.unity
+    path: Assets/Scenes/MainScenes/CaliberationScene2.unity
     guid: 925561fe0f199264aa9f264942e86a85
   - enabled: 1
     path: Assets/Scenes/MainScenes/HubScene.unity
@@ -21,7 +21,7 @@ EditorBuildSettings:
     path: Assets/Scenes/MainScenes/LoadingScene.unity
     guid: 49c70d90f2ce27e49a5fe1e4a44258d9
   - enabled: 1
-    path: Assets/Scenes/MainScenes/CalibrationScene.unity
+    path: Assets/Scenes/CalibrationScene.unity
     guid: d0de8f5b3f9cfb0498345e9dce74feb1
   - enabled: 1
     path: Assets/Scenes/MainScenes/FishingMiniGameScene.unity

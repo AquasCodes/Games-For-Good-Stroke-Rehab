@@ -15,13 +15,15 @@ public class UIMenuHoverVideo : MonoBehaviour
     private RenderTexture renderTexture;
     private VideoClip clip;
     private float heightMultiplier = 1.25f;
+    private float widthMultiplier = 1f;
 
     /// <summary>Creates the overlay under the given canvas and caches the clip.</summary>
     public void Initialize(Transform canvasRoot, VideoClip hoverClip, float heightScale = 1.25f,
-        float keyThreshold = 0.08f, float keySoftness = 0.08f)
+        float keyThreshold = 0.08f, float keySoftness = 0.08f, float widthScale = 1f)
     {
         clip = hoverClip;
         heightMultiplier = Mathf.Max(0.1f, heightScale);
+        widthMultiplier = Mathf.Max(0.1f, widthScale);
 
         if (canvasRoot == null) return;
 
@@ -107,8 +109,8 @@ public class UIMenuHoverVideo : MonoBehaviour
     }
 
     /// <summary>
-    /// Parents the video under the button and sizes it to the button's width with the
-    /// configured height stretch. Inserted as the first child so the button's label
+    /// Parents the video under the button and sizes it to the button's rect with the
+    /// configured width and height scales. Inserted as the first child so the button's label
     /// (its sibling) renders in front of the video.
     /// </summary>
     private void AttachTo(RectTransform target)
@@ -124,7 +126,7 @@ public class UIMenuHoverVideo : MonoBehaviour
         rect.anchoredPosition = Vector2.zero;
         rect.localScale = Vector3.one;
         rect.localRotation = Quaternion.identity;
-        rect.sizeDelta = new Vector2(target.rect.width, target.rect.height * heightMultiplier);
+        rect.sizeDelta = new Vector2(target.rect.width * widthMultiplier, target.rect.height * heightMultiplier);
     }
 
     private void EnsureRenderTexture()

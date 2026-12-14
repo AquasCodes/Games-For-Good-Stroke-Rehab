@@ -33,7 +33,8 @@ public class UIMenuNavigator : MonoBehaviour
 
     public void Initialize(Transform sidebar, OptionsPanel options, TravelPanel travel,
         InventoryUI inventory, GameObject scoreboard, Transform canvasRoot, VideoClip hoverClip,
-        float hoverHeightScale = 1.25f, float hoverKeyThreshold = 0.08f, float hoverKeySoftness = 0.08f)
+        float hoverHeightScale = 1.25f, float hoverKeyThreshold = 0.08f, float hoverKeySoftness = 0.08f,
+        float hoverWidthScale = 1f)
     {
         sidebarRoot = sidebar;
         optionsPanel = options;
@@ -43,7 +44,7 @@ public class UIMenuNavigator : MonoBehaviour
 
         hoverVideo = GetComponent<UIMenuHoverVideo>();
         if (hoverVideo == null) hoverVideo = gameObject.AddComponent<UIMenuHoverVideo>();
-        hoverVideo.Initialize(canvasRoot, hoverClip, hoverHeightScale, hoverKeyThreshold, hoverKeySoftness);
+        hoverVideo.Initialize(canvasRoot, hoverClip, hoverHeightScale, hoverKeyThreshold, hoverKeySoftness, hoverWidthScale);
     }
 
     private void OnDisable()
