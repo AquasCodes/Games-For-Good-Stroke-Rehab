@@ -194,7 +194,7 @@ Canvas:
   m_SortingBucketNormalizedSize: 0
   m_VertexColorAlwaysGammaSpace: 0
   m_UseReflectionProbes: 0
-  m_AdditionalShaderChannelsFlag: 0
+  m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
   m_SortingOrder: 50
@@ -266,7 +266,7 @@ MonoBehaviour:
   - {fileID: 2800000, guid: 38dcef36bbbad1f4f929243fdfd041db, type: 3}
   - {fileID: 2800000, guid: f45e51bd1e4a65c4eadb22c8bf585cc9, type: 3}
   - {fileID: 2800000, guid: e5412caf2d5d0d64e9a50646fc0a350b, type: 3}
-  distanceInFrontOfPlayer: 2
+  distanceInFrontOfPlayer: 4
 --- !u!1 &2310904572087778879
 GameObject:
   m_ObjectHideFlags: 0
@@ -502,7 +502,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2

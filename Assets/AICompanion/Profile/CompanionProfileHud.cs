@@ -31,7 +31,7 @@ public sealed class CompanionProfileHud : MonoBehaviour
 
     [Header("Placement")]
     [Tooltip("Preferred distance in front of the player; shrinks if the spot is blocked.")]
-    [SerializeField] float distanceInFrontOfPlayer = 2f;
+    [SerializeField] float distanceInFrontOfPlayer = 3f;
 
     // The gameplay cursor is hidden, so the companion is toggled with a key instead of a click.
     const Key ToggleKey = Key.H;
