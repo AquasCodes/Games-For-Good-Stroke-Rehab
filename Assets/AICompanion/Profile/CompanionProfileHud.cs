@@ -16,12 +16,17 @@ public sealed class CompanionProfileHud : MonoBehaviour
     public enum CompanionPresence { PortraitOnly, CompanionVisible }
 
     const string ResourcePath = "CompanionProfileHud";
-    static readonly string[] GameplayScenes = { "HubScene", "FishingMiniGameScene", "RockClimbingMinigameScene" };
+    // AvatarTest is the sandbox for checking the companion; it is not in the build.
+    static readonly string[] GameplayScenes = { "HubScene", "FishingMiniGameScene", "RockClimbingMinigameScene", "AvatarTest" };
 
     [Header("UI")]
     [SerializeField] Button portraitButton;
     [SerializeField] RawImage portraitImage;
     [SerializeField] TMP_Text actionLabel;
+    [Tooltip("The green ring around the portrait, shown while the companion is out in 3D.")]
+    [SerializeField] GameObject activeOutline;
+    [Tooltip("Show the green ring while the companion is out.")]
+    [SerializeField] bool showActiveOutline = true;
     [Tooltip("The key hint under the portrait is hidden for now.")]
     [SerializeField] bool showActionLabel = false;
 
@@ -31,15 +36,21 @@ public sealed class CompanionProfileHud : MonoBehaviour
 
     [Header("Placement")]
     [Tooltip("Preferred distance in front of the player; shrinks if the spot is blocked.")]
-    [SerializeField] float distanceInFrontOfPlayer = 2f;
+    [SerializeField] float distanceInFrontOfPlayer = 3f;
 
     // The gameplay cursor is hidden, so the companion is toggled with a key instead of a click.
     const Key ToggleKey = Key.H;
     // The pencil on the portrait; opens the customization screen over the paused game.
     const Key EditKey = Key.P;
+    // Pick Talk or Text on the companion's start screen. 1-4 already pick ledges in the climbing minigame.
+    const Key TalkKey = Key.Digit9;
+    const Key TextKey = Key.Digit0;
     const string CustomizationScene = "CustomizationScene";
     const PlayerSessionControl.Control EditHolds =
         PlayerSessionControl.Control.Movement | PlayerSessionControl.Control.Look | PlayerSessionControl.Control.Cursor;
+    // While choosing Talk or Text the mouse points at the cards, so it cannot also turn the view. Walking stays on.
+    const PlayerSessionControl.Control ChooserHolds =
+        PlayerSessionControl.Control.Look | PlayerSessionControl.Control.Cursor;
 
     const float MinDistance = 1f;
     const float DistanceStep = .25f;
@@ -53,6 +64,12 @@ public sealed class CompanionProfileHud : MonoBehaviour
     static readonly Collider[] overlapBuffer = new Collider[32];
 
     GameObject companion;
+    AvatarBrain brain;
+    bool brainShowsUI;
+    PauseMenu pauseMenu;
+    // Its own owner, so closing the customization screen does not also give back the chooser's mouse.
+    readonly object chooserOwner = new object();
+    bool holdingChooser;
     float timeScaleBeforeEdit = 1f;
 
     /// <summary>True while the customization screen is open over the game.</summary>
@@ -91,15 +108,47 @@ public sealed class CompanionProfileHud : MonoBehaviour
     void OnDestroy()
     {
         if (IsEditing) EndEdit();
+        HoldChooser(false);
         if (companion != null) Destroy(companion);
     }
 
     void Update()
     {
         var keyboard = Keyboard.current;
-        if (keyboard == null || IsEditing) return;
-        if (keyboard[ToggleKey].wasPressedThisFrame) Toggle();
-        if (keyboard[EditKey].wasPressedThisFrame) OpenEditor();
+        if (keyboard != null && !IsEditing)
+        {
+            if (keyboard[ToggleKey].wasPressedThisFrame) Toggle();
+            if (keyboard[EditKey].wasPressedThisFrame) OpenEditor();
+        }
+        UpdateChooser(keyboard);
+    }
+
+    // The mouse is shown only while the companion waits for a Talk or Text choice.
+    void UpdateChooser(Keyboard keyboard)
+    {
+        if (pauseMenu == null) pauseMenu = FindAnyObjectByType<PauseMenu>();
+        bool covered = IsEditing || (pauseMenu != null && pauseMenu.IsPaused);
+        // The companion's screen draws over every menu and reads clicks itself, so hide it under one.
+        if (brain != null) brain.showUI = brainShowsUI && !covered;
+
+        bool choosing = brain != null && brainShowsUI && brain.Choosing;
+        if (choosing && !covered && keyboard != null)
+        {
+            if (keyboard[TalkKey].wasPressedThisFrame || keyboard[Key.Numpad9].wasPressedThisFrame)
+                brain.ChooseMode(AvatarBrain.ChatMode.Talk);
+            else if (keyboard[TextKey].wasPressedThisFrame || keyboard[Key.Numpad0].wasPressedThisFrame)
+                brain.ChooseMode(AvatarBrain.ChatMode.Text);
+            choosing = brain.Choosing;
+        }
+        HoldChooser(choosing);
+    }
+
+    void HoldChooser(bool hold)
+    {
+        if (hold == holdingChooser) return;
+        holdingChooser = hold;
+        if (hold) PlayerSessionControl.HoldControl(chooserOwner, ChooserHolds);
+        else PlayerSessionControl.ReleaseControl(chooserOwner, ChooserHolds);
     }
 
     // Edit flow: freeze the game, show CustomizationScene on top of it, then come back to the same state.
@@ -142,14 +191,25 @@ public sealed class CompanionProfileHud : MonoBehaviour
     {
         Presence = presence;
         if (presence == CompanionPresence.CompanionVisible) ShowCompanion();
-        else if (companion != null) companion.SetActive(false);
+        else if (companion != null)
+        {
+            // Showing it again starts from the Talk or Text choice; this is also how to switch between them.
+            if (brain != null) brain.ReturnToChooser();
+            companion.SetActive(false);
+        }
         Refresh();
     }
 
     void ShowCompanion()
     {
         if (companionPrefab == null) return;
-        if (companion == null) companion = Instantiate(companionPrefab);
+        if (companion == null)
+        {
+            companion = Instantiate(companionPrefab);
+            brain = companion.GetComponentInChildren<AvatarBrain>(true);
+            brainShowsUI = brain != null && brain.showUI;
+            MatchOutlineToTalkButton();
+        }
         companion.SetActive(false); // so its own colliders never block its placement
         Place(companion.transform);
         companion.SetActive(true);
@@ -237,6 +297,14 @@ public sealed class CompanionProfileHud : MonoBehaviour
         return any;
     }
 
+    // The kit draws the active Talk button's words in its active colour brightened 1.6x; use that same green.
+    void MatchOutlineToTalkButton()
+    {
+        if (brain == null || activeOutline == null || !activeOutline.TryGetComponent(out Image image)) return;
+        Color green = brain.look.talkButtonActiveColor * 1.6f;
+        image.color = new Color(Mathf.Clamp01(green.r), Mathf.Clamp01(green.g), Mathf.Clamp01(green.b), 1f);
+    }
+
     void RefreshPortrait()
     {
         portraitImage.texture = CompanionCustomization.FindSelectedPortrait(portraits);
@@ -246,5 +314,6 @@ public sealed class CompanionProfileHud : MonoBehaviour
     {
         actionLabel.text = "Show/Hide (H)";
         actionLabel.gameObject.SetActive(showActionLabel);
+        if (activeOutline != null) activeOutline.SetActive(showActiveOutline && Presence == CompanionPresence.CompanionVisible);
     }
 }

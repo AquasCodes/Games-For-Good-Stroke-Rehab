@@ -101,6 +101,7 @@ GameObject:
   - component: {fileID: 8039667105257150986}
   - component: {fileID: 7971348922733073013}
   - component: {fileID: 166536856903015594}
+  - component: {fileID: 5499485080327510995}
   m_Layer: 0
   m_Name: Companion
   m_TagString: Untagged
@@ -321,15 +322,21 @@ MonoBehaviour:
     talkTitle: TALK
     talkNote: 'Speak and listen.
 
-      For a quiet place.'
+      For a quiet place.
+
+
+      <b>Press 9</b>'
     textTitle: TEXT
     textNote: 'Type and read. No sound.
 
-      For a busy place.'
+      For a busy place.
+
+
+      <b>Press 0</b>'
     screenDim: {r: 0, g: 0, b: 0, a: 0.6}
     cardColor: {r: 0.16, g: 0.18, b: 0.24, a: 0.96}
     cardTextColor: {r: 1, g: 1, b: 1, a: 1}
-    cardSize: {x: 230, y: 140}
+    cardSize: {x: 230, y: 175}
     talkButtonSize: {x: 300, y: 60}
     talkButtonColor: {r: 0.16, g: 0.18, b: 0.24, a: 0.92}
     talkButtonActiveColor: {r: 0.2, g: 0.55, b: 0.42, a: 0.95}
@@ -471,24 +478,102 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AvatarActions
   actions:
-  - name: Teleport
-    on: 0
-    whenToUse: 
+  - name: go_to_hub
+    on: 1
+    whenToUse: Take the person back to the hub, the main area of Highland Coasts. Use it only when they clearly ask to go back to the hub, the village or the main area. Do not use it just because they mention the hub.
     sendsText: 0
     textName: 
     textMeans: 
     onlyTheseValues: []
     whenAsked:
       m_PersistentCalls:
-        m_Calls: []
+        m_Calls:
+        - m_Target: {fileID: 5499485080327510995}
+          m_TargetAssemblyTypeName: CompanionTravel, Assembly-CSharp
+          m_MethodName: GoToHub
+          m_Mode: 1
+          m_Arguments:
+            m_ObjectArgument: {fileID: 0}
+            m_ObjectArgumentAssemblyTypeName: 
+            m_IntArgument: 0
+            m_FloatArgument: 0
+            m_StringArgument: 
+            m_BoolArgument: 0
+          m_CallState: 2
     whenAskedWithText:
       m_PersistentCalls:
         m_Calls: []
-    thenTellHer: 
+    thenTellHer: The trip to the hub has started. Say one short, cheerful line about heading back to the hub.
+  - name: go_to_fishing
+    on: 1
+    whenToUse: Take the person to the fishing spot to play the fishing game. Use it only when they clearly ask to go fishing or to go to the fishing spot. Do not use it just because they mention fish or fishing.
+    sendsText: 0
+    textName: 
+    textMeans: 
+    onlyTheseValues: []
+    whenAsked:
+      m_PersistentCalls:
+        m_Calls:
+        - m_Target: {fileID: 5499485080327510995}
+          m_TargetAssemblyTypeName: CompanionTravel, Assembly-CSharp
+          m_MethodName: GoToFishing
+          m_Mode: 1
+          m_Arguments:
+            m_ObjectArgument: {fileID: 0}
+            m_ObjectArgumentAssemblyTypeName: 
+            m_IntArgument: 0
+            m_FloatArgument: 0
+            m_StringArgument: 
+            m_BoolArgument: 0
+          m_CallState: 2
+    whenAskedWithText:
+      m_PersistentCalls:
+        m_Calls: []
+    thenTellHer: The trip to the fishing spot has started. Say one short, cheerful line about going fishing.
+  - name: go_to_climbing
+    on: 1
+    whenToUse: Take the person to the cliffs to play the rock climbing game. Use it only when they clearly ask to go climbing or to go to the climbing cliffs. Do not use it just because they mention climbing.
+    sendsText: 0
+    textName: 
+    textMeans: 
+    onlyTheseValues: []
+    whenAsked:
+      m_PersistentCalls:
+        m_Calls:
+        - m_Target: {fileID: 5499485080327510995}
+          m_TargetAssemblyTypeName: CompanionTravel, Assembly-CSharp
+          m_MethodName: GoToClimbing
+          m_Mode: 1
+          m_Arguments:
+            m_ObjectArgument: {fileID: 0}
+            m_ObjectArgumentAssemblyTypeName: 
+            m_IntArgument: 0
+            m_FloatArgument: 0
+            m_StringArgument: 
+            m_BoolArgument: 0
+          m_CallState: 2
+    whenAskedWithText:
+      m_PersistentCalls:
+        m_Calls: []
+    thenTellHer: The trip to the climbing cliffs has started. Say one short, cheerful line about going rock climbing.
   facts: []
   factsTitle: 'What the game knows right now. Use these when the person asks about their progress:'
   keepAvatarWhenSceneChanges: 0
   logRequests: 1
+--- !u!114 &5499485080327510995
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6843486046946985651}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bddc0ccff7814a14ea9670139dbc1259, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CompanionTravel
+  maxWaitForReply: 10
+  readingTime: 2.5
 --- !u!1001 &4305928640624393287
 PrefabInstance:
   m_ObjectHideFlags: 0
