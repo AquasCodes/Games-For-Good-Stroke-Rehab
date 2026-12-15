@@ -23,6 +23,10 @@ public sealed class CompanionProfileHud : MonoBehaviour
     [SerializeField] Button portraitButton;
     [SerializeField] RawImage portraitImage;
     [SerializeField] TMP_Text actionLabel;
+    [Tooltip("The green ring around the portrait, shown while the companion is out in 3D.")]
+    [SerializeField] GameObject activeOutline;
+    [Tooltip("Show the green ring while the companion is out.")]
+    [SerializeField] bool showActiveOutline = true;
     [Tooltip("The key hint under the portrait is hidden for now.")]
     [SerializeField] bool showActionLabel = false;
 
@@ -204,6 +208,7 @@ public sealed class CompanionProfileHud : MonoBehaviour
             companion = Instantiate(companionPrefab);
             brain = companion.GetComponentInChildren<AvatarBrain>(true);
             brainShowsUI = brain != null && brain.showUI;
+            MatchOutlineToTalkButton();
         }
         companion.SetActive(false); // so its own colliders never block its placement
         Place(companion.transform);
@@ -292,6 +297,14 @@ public sealed class CompanionProfileHud : MonoBehaviour
         return any;
     }
 
+    // The kit draws the active Talk button's words in its active colour brightened 1.6x; use that same green.
+    void MatchOutlineToTalkButton()
+    {
+        if (brain == null || activeOutline == null || !activeOutline.TryGetComponent(out Image image)) return;
+        Color green = brain.look.talkButtonActiveColor * 1.6f;
+        image.color = new Color(Mathf.Clamp01(green.r), Mathf.Clamp01(green.g), Mathf.Clamp01(green.b), 1f);
+    }
+
     void RefreshPortrait()
     {
         portraitImage.texture = CompanionCustomization.FindSelectedPortrait(portraits);
@@ -301,5 +314,6 @@ public sealed class CompanionProfileHud : MonoBehaviour
     {
         actionLabel.text = "Show/Hide (H)";
         actionLabel.gameObject.SetActive(showActionLabel);
+        if (activeOutline != null) activeOutline.SetActive(showActiveOutline && Presence == CompanionPresence.CompanionVisible);
     }
 }
